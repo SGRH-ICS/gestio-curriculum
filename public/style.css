@@ -375,3 +375,13 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
   .apps .appm{left:0;right:0;min-width:0}
   .apps .appm a{padding:13px 14px;font-size:15px}
 }
+
+/* ---------- Barra de la calculadora (currículum) ---------- */
+.calcbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(120deg,#fff8ef,#e2f2f9);border:1px solid #fde3bf;border-radius:14px;padding:14px 16px;margin:18px 0 20px}
+.calcbar .ct{display:flex;gap:12px;align-items:flex-start;flex:1 1 320px}
+.calcbar .ct>svg{width:26px;height:26px;color:var(--orange-dark);flex:none;margin-top:2px}
+.calcbar .ct b{display:block;color:var(--navy);font-size:15px}
+.calcbar .ct span{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
+.calcbar .cb{display:flex;gap:8px;flex-wrap:wrap}
+.calcbar .cb .btn{text-decoration:none}
+@media (max-width:640px){.calcbar .cb{width:100%}.calcbar .cb .btn{flex:1 1 100%;justify-content:center}}

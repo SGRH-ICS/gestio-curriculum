@@ -120,7 +120,9 @@ function dadesM(b) {
   if (!APARTATS_DEMO[b.apartat]) fail('Apartat no vàlid.');
   if (!(APARTATS_DEMO[b.apartat][b.tipus] || []).includes(b.subtipus)) fail('Tipus o subtipus no vàlid.');
   const d = { apartat: b.apartat, tipus: b.tipus, subtipus: b.subtipus, nom: t(b.nom), entitat: t(b.entitat, 200), data_inici: t(b.data_inici, 10), data_fi: t(b.data_fi, 10) || null,
-    hores: b.hores === '' || b.hores == null ? null : Number(b.hores), credits: b.credits === '' || b.credits == null ? null : Number(b.credits), modalitat: t(b.modalitat, 30), observacions: t(b.observacions, 1000) };
+    hores: b.hores === '' || b.hores == null ? null : Number(b.hores), credits: b.credits === '' || b.credits == null ? null : Number(b.credits), modalitat: t(b.modalitat, 30), observacions: t(b.observacions, 1000),
+    organisme: t(b.organisme, 100), acreditacio: t(b.acreditacio, 100), resolucio: t(b.resolucio, 60), aprofitament: t(b.aprofitament, 3),
+    hores_pres: b.hores_pres === '' || b.hores_pres == null ? null : Number(b.hores_pres), tematica: t(b.tematica, 150) };
   if (!d.nom) fail('El nom descriptiu és obligatori.');
   if (!d.entitat) fail("L'entitat és obligatòria.");
   if (!d.data_inici) fail("La data d'inici és obligatòria.");

@@ -54,6 +54,15 @@ S'hi entra des d'Inici › Selecció temporal i obre per defecte **Dades sol·li
 
 Els centres i els altres candidats són inventats; només serveixen per veure el funcionament.
 
+## Calculadora de formació continuada
+
+A Gestió de currículum hi ha dos botons:
+
+- **Descarregar currículum complet**: genera al navegador un PDF amb tot el currículum, en el format que llegeix la [calculadora de formació continuada](https://calculadora-fc.github.io/calculadora-fc/).
+- **Calculadora de formació continuada**: obre la calculadora en una pestanya nova per pujar-hi el PDF.
+
+Perquè la calculadora valori bé cada curs, a Formació continuada s'han d'informar el tipus d'organisme, l'acreditació (i el número de resolució si és CCFCPS o SNS), la modalitat, les hores i el certificat d'aprofitament.
+
 ## Dades al núvol (Supabase)
 
 Sense configurar res, la web de GitHub Pages desa les dades només al navegador. Amb Supabase les dades es guarden al núvol: et dones d'alta un sol cop i entres amb el DNI i la clau des de qualsevol ordinador o mòbil.

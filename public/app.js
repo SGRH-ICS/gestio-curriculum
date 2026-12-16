@@ -306,19 +306,43 @@ function vDades() {
 const SECC = {
   acad: { t: 'Dades acadèmiques', camps: ['entitat', 'data_inici', 'data_fi', 'credits'], ajuda: 'Títols universitaris, de formació professional i especialitats. Adjunta el títol o el resguard de pagament de les taxes.' },
   exp:  { t: 'Exp. laboral', camps: ['entitat', 'data_inici', 'data_fi'], ajuda: "Serveis prestats en altres institucions. Adjunta el certificat de serveis prestats o la vida laboral." },
-  fc:   { t: 'Formació continuada', camps: ['entitat', 'data_inici', 'data_fi', 'hores', 'credits', 'modalitat'], ajuda: "Cursos, tallers, jornades i congressos. Indica les hores i, si és acreditat, els crèdits. Adjunta el certificat d'assistència o aprofitament." },
+  fc:   { t: 'Formació continuada', camps: ['entitat', 'data_inici', 'data_fi', 'hores', 'credits', 'modalitat', 'organisme', 'acreditacio', 'resolucio', 'aprofitament', 'hores_pres', 'tematica'], ajuda: "Cursos, tallers, jornades i congressos. Indica les hores i, si és acreditat, els crèdits. Adjunta el certificat d'assistència o aprofitament." },
   doc:  { t: 'Docència', camps: ['entitat', 'data_inici', 'data_fi', 'hores'], ajuda: "Activitat docent i tutories. Adjunta el certificat de l'entitat organitzadora." },
   rec:  { t: 'Recerca', camps: ['entitat', 'data_inici'], ajuda: "Publicacions, comunicacions, pòsters i projectes. A «Observacions» indica l'autoria i la referència." },
   alt:  { t: 'Altres coneixements', camps: ['entitat', 'data_inici', 'hores'], ajuda: 'Coneixements no inclosos en els altres apartats (informàtica, idiomes no oficials…).' },
   cert: { t: 'Altres certificacions', camps: ['entitat', 'data_inici', 'data_fi'], ajuda: 'Acreditacions professionals, premis, participació en comissions…' },
 };
-const CAMPS = { entitat: ['Entitat / centre', 'text', true], data_inici: ["Data d'inici", 'date', true], data_fi: ['Data de finalització', 'date'], hores: ['Hores', 'number'], credits: ['Crèdits', 'number'], modalitat: ['Modalitat', 'select', false, ['Presencial', 'En línia', 'Semipresencial']] };
+const CAMPS = { entitat: ['Entitat / centre', 'text', true], data_inici: ["Data d'inici", 'date', true], data_fi: ['Data de finalització', 'date'], hores: ['Hores', 'number'], credits: ['Crèdits', 'number'], modalitat: ['Modalitat', 'select', false, ['Presencial', 'On-line', 'Semipresencial', 'Videoconferència']],
+  organisme: ["Tipus d'organisme", 'select', false, ['Institut Català de la Salut (ICS)', 'Administració pública', 'Administració local', 'Universitat', 'Fundació vinculada per conveni a la universitat', 'Agència o fundació pública', 'Agència o fundació privada', 'Centre docent', 'Col·legi professional', 'Sindicat', 'Escola de negocis', 'Empresa del sector sanitari', 'Institució sanitària', 'Altres']],
+  acreditacio: ['Activitat acreditada per', 'select', false, ['Consell Català de Formació Continuada de les Professions Sanitàries (CCFCPS)', 'Sistema Nacional de Salut (SNS)', 'Administració pública', 'Universitat', 'El mateix organisme', "Activitat d'interès sanitari", 'Activitat no sanitària', 'AFEDAP', 'FORCEM / FUNDAE', 'Acreditació europea o internacional', 'Sense acreditació']],
+  resolucio: ['Núm. resolució acreditació', 'text'], aprofitament: ["Certificat d'aprofitament", 'select', false, ['Sí', 'No']],
+  hores_pres: ['Hores presencials (semipresencial)', 'number'], tematica: ['Temàtica', 'text'] };
+// Camps que només demana la formació continuada pròpiament dita (no idiomes ni certificats)
+const CAMPS_FC = ['organisme', 'acreditacio', 'resolucio', 'aprofitament', 'hores_pres', 'tematica'];
 const ESTAT_LLARG = { C: 'Correcte. Validat i classificat.', PCL: "Pendent de classificar. Encara no s'ha validat la classificació temàtica.", PVA: 'Pendent de validar. La documentació presentada està pendent de validar.', AII: 'Acreditació documental incompleta o incorrecta. La documentació acreditativa que es va presentar és incorrecta o insuficient.', DUP: "Duplicat. S'ha detectat un altre element igual." };
 const estatPill = e => `<span class="pill e-${e}" title="${esc(ESTAT_LLARG[e])}"><i></i>${e}</span>`;
 const chk = v => `<span class="chk ${v ? 'on' : ''}">${v ? ic('check') : ''}</span>`;
 
 let CV = { ap: 'fc', merits: [], comptes: {}, q: '', adv: false, f: { tipus: '', estat: '', des: '', fins: '' }, sort: { k: 'data_inici', d: -1 }, pag: 1 };
 const PER_PAG = 10;
+
+
+/* ---- Currículum complet en PDF (per a la calculadora de formació continuada) ---- */
+const CALC_URL = 'https://calculadora-fc.github.io/calculadora-fc/';
+async function descarregaCV() {
+  const b = $('#cvpdf');
+  await busy(b, async () => {
+    try {
+      const [{ merits }, cp] = await Promise.all([api('/api/merits'), api('/api/carrera').catch(() => null)]);
+      const vinc = cp && cp.vinculacions ? (cp.vinculacions.find(v => !v.fi) || cp.vinculacions[0]) : null;
+      const blob = CVPDF.curriculumPDF(ME, merits, vinc ? vinc.categoria : '');
+      const nom = `curriculum-complet-${new Date().toISOString().slice(0, 10)}.pdf`, url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      toast('Currículum descarregat: ara puja\'l a la calculadora');
+    } catch (e) { toast(e.message); }
+  });
+}
 
 async function vCurriculum(ap) {
   if (!SECC[ap]) ap = 'fc';
@@ -331,6 +355,9 @@ async function vCurriculum(ap) {
   <h1 class="page-title">Currículum professional</h1>
   <h2 class="sec" style="font-weight:500;margin-top:18px">Informació del professional</h2>
   <dl class="prof"><dt>Cognoms i nom:</dt><dd>${esc((ME.cognom1 + ' ' + ME.cognom2).trim().toUpperCase() + ', ' + ME.nom.toUpperCase())}</dd><dt>DNI/NIE:</dt><dd>${esc(ME.dni)}</dd></dl>
+  <div class="calcbar"><div class="ct">${ic('award')}<div><b>Calcula la teva formació continuada</b><span>Descarrega el currículum complet en PDF i puja'l a la calculadora per saber si arribes als crèdits per a la carrera professional.</span></div></div>
+    <div class="cb"><button class="btn primary" id="cvpdf" onclick="descarregaCV()">${ic('dl')} Descarregar currículum complet</button>
+    <a class="btn" href="${CALC_URL}" target="_blank" rel="noopener">${ic('list')} Calculadora de formació continuada ↗</a></div></div>
   <nav class="tabs cvtabs">${Object.entries(SECC).map(([k, v]) => `<a href="#/curriculum/${k}" class="${k === ap ? 'on' : ''}">${v.t}<span class="c">${CV.comptes[k] || 0}</span></a>`).join('')}</nav>
   <div class="sechead"><h2>${s.t}</h2><a href="javascript:ajudaApartat()">Ajuda sobre com informar ${s.t.toLowerCase()}</a></div>
   <div class="toolbar">
@@ -404,9 +431,9 @@ async function esborra(codi) {
 async function formMerit(codi) {
   const ap = CV.ap, s = SECC[ap], tipusCat = CAT.apartats[ap];
   const m = codi ? await api('/api/merits/' + codi) : { tipus: Object.keys(tipusCat)[0], subtipus: '' };
-  const camp = c => { const [l, t, req, opts] = CAMPS[c]; const v = esc(m[c] ?? '');
-    if (t === 'select') return `<div class="field"><label class="l">${l}</label><select class="in" name="${c}"><option value="">—</option>${opts.map(o => `<option ${o === m[c] ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`;
-    return `<div class="field"><label class="l">${l}${req ? ' <span class="req">*</span>' : ''}</label><input class="in" type="${t}" name="${c}" value="${v}" ${t === 'number' ? 'min="0" step="0.1"' : ''} ${t === 'date' ? `max="${new Date().toISOString().slice(0, 10)}"` : ''}></div>`; };
+  const camp = c => { const [l, t, req, opts] = CAMPS[c]; const v = esc(m[c] ?? ''), fx = CAMPS_FC.includes(c) ? ` data-fc="${c}"` : '';
+    if (t === 'select') return `<div class="field"${fx}><label class="l">${l}</label><select class="in" name="${c}"><option value="">—</option>${opts.map(o => `<option ${o === m[c] ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`;
+    return `<div class="field"${fx}><label class="l">${l}${req ? ' <span class="req">*</span>' : ''}</label><input class="in" type="${t}" name="${c}" value="${v}" ${t === 'number' ? 'min="0" step="0.1"' : ''} ${t === 'date' ? `max="${new Date().toISOString().slice(0, 10)}"` : ''}></div>`; };
   openModal(`<div class="mh"><h3>${codi ? 'Modificar dada ' + codi : 'Afegir noves dades'} · ${s.t}</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div>
   <form id="fm" class="mb" novalidate>
     <div class="grid2">
@@ -424,7 +451,16 @@ async function formMerit(codi) {
   <div class="mf"><button class="btn" onclick="closeModal()">Cancel·lar</button><button class="btn orange" id="desa">${ic('check')} Desar</button></div>`);
   const f = $('#fm'), sub = f.subtipus;
   const omple = () => { sub.innerHTML = tipusCat[f.tipus.value].map(x => `<option ${x === m.subtipus ? 'selected' : ''}>${esc(x)}</option>`).join(''); };
-  f.tipus.onchange = omple; omple();
+  // Camps de la calculadora: només per a «Formació continuada»; resolució si és acreditada i hores presencials si és semipresencial
+  const visFC = () => {
+    const fc = f.tipus.value === 'Formació continuada', v = (n, on) => { const el = f.querySelector(`[data-fc="${n}"]`); if (el) el.style.display = on ? '' : 'none'; };
+    CAMPS_FC.forEach(n => v(n, fc));
+    if (f.acreditacio) v('resolucio', fc && /CCFCPS|SNS/.test(f.acreditacio.value));
+    if (f.modalitat) v('hores_pres', fc && f.modalitat.value === 'Semipresencial');
+  };
+  f.tipus.onchange = () => { omple(); visFC(); }; omple(); visFC();
+  if (f.acreditacio) f.acreditacio.onchange = visFC;
+  if (f.modalitat) f.modalitat.onchange = visFC;
   let fitxer = null; const drop = $('#drop'), inp = $('#file');
   const tria = file => {
     if (!file) return;
