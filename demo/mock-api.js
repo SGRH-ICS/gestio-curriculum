@@ -1,0 +1,136 @@
+/* ===== Versió de demostració: "servidor" simulat dins del navegador =====
+   Fa el mateix que server.js però desa les dades al navegador (localStorage).
+   Si el navegador no deixa desar, les dades es mantenen mentre la pàgina és oberta. */
+const DEMO_KEY = 'gestio-curriculum-demo-v1';
+const MEM = {};
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem(DEMO_KEY)) || null; } catch { return MEM.db || null; } },
+  set(v) { MEM.db = v; try { localStorage.setItem(DEMO_KEY, JSON.stringify(v)); } catch { } },
+};
+function demoDB() { return store.get() || { usuaris: [], merits: [], seq: 6500000, sessio: null }; }
+const APARTATS_DEMO = {
+  acad: { 'Titulació universitària': ['Diplomatura', 'Grau', 'Llicenciatura', 'Màster oficial', 'Postgrau', 'Doctorat'], 'Formació professional': ['Cicle formatiu de grau mitjà', 'Cicle formatiu de grau superior'], 'Especialitat sanitària': ['Infermeria especialista (EIR)', 'Metge especialista (MIR)', 'Altres especialitats'] },
+  exp: { 'Serveis prestats': ['Institució sanitària pública', 'Institució sanitària concertada', 'Sector privat', 'Estranger / UE'] },
+  fc: { 'Formació continuada': ['Curs', 'Taller', 'Jornada', 'Congrés', 'Sessió clínica'], 'Formació certificats habilitants': ['Certificat ACTIC (Competències en tecnologies de la comunicació i la informació)', 'Altres certificats habilitants'], "Títols oficials d'idiomes": ['Català', 'Castellà', 'Anglès', 'Francès', 'Altres'] },
+  doc: { 'Docència': ['Tutoria de pràctiques', 'Docent en activitat acreditada', 'Professor/a associat/da', 'Tutor/a de residents'] },
+  rec: { 'Recerca': ['Article en revista', 'Comunicació oral', 'Pòster', 'Projecte de recerca', 'Tesi doctoral', 'Capítol de llibre'] },
+  alt: { 'Altres coneixements': ['Informàtica', 'Idiomes (no oficial)', 'Gestió', 'Altres'] },
+  cert: { 'Altres certificacions': ['Acreditació professional', 'Premi o reconeixement', 'Comissions i grups de treball', 'Altres'] },
+};
+const ESTATS_DEMO = { C: 'Correcte', PCL: 'Pendent de classificar', PVA: 'Pendent de validar', AII: 'Acreditació documental incompleta o incorrecta', DUP: 'Duplicat' };
+async function hashDemo(text, salt) {
+  salt = salt || Math.random().toString(36).slice(2, 12);
+  let h;
+  try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + text)); h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  catch { h = [...(salt + text)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7).toString(16); }
+  return salt + ':' + h;
+}
+const verifDemo = async (t, s) => (await hashDemo(t, s.split(':')[0])) === s;
+const normR = r => String(r || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const fail = (m, status = 400) => { const e = new Error(m); e.status = status; throw e; };
+const avui = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
+function clauOk(c) { if (typeof c !== 'string' || c.length < 8) fail('La clau ha de tenir com a mínim 8 caràcters.'); if (!/[A-Za-z]/.test(c) || !/\d/.test(c)) fail('La clau ha de contenir lletres i números.'); }
+function perfilDemo(u) { const { clau_hash, resposta_hash, pregunta, intents, bloq, ...p } = u; return p; }
+function dadesU(b) {
+  const t = (v, n) => String(v ?? '').trim().slice(0, n);
+  const d = { nom: t(b.nom, 60), cognom1: t(b.cognom1, 60), cognom2: t(b.cognom2, 60), data_naixement: t(b.data_naixement, 10), telefon: t(b.telefon, 20), email: t(b.email, 120), sexe: t(b.sexe, 10), municipi: t(b.municipi, 80), codi_postal: t(b.codi_postal, 5), adreca: t(b.adreca, 160) };
+  if (!d.nom || !d.cognom1) fail('El nom i el primer cognom són obligatoris.');
+  if (!d.data_naixement || d.data_naixement > new Date().toISOString().slice(0, 10)) fail('La data de naixement no és vàlida.');
+  if (!['Home', 'Dona'].includes(d.sexe)) fail('Cal indicar el sexe.');
+  if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) fail("L'adreça de correu no és vàlida.");
+  if (d.codi_postal && !/^\d{5}$/.test(d.codi_postal)) fail('El codi postal ha de tenir 5 xifres.');
+  return d;
+}
+function dadesM(b) {
+  const t = (v, n = 250) => String(v ?? '').trim().slice(0, n);
+  if (!APARTATS_DEMO[b.apartat]) fail('Apartat no vàlid.');
+  if (!(APARTATS_DEMO[b.apartat][b.tipus] || []).includes(b.subtipus)) fail('Tipus o subtipus no vàlid.');
+  const d = { apartat: b.apartat, tipus: b.tipus, subtipus: b.subtipus, nom: t(b.nom), entitat: t(b.entitat, 200), data_inici: t(b.data_inici, 10), data_fi: t(b.data_fi, 10) || null,
+    hores: b.hores === '' || b.hores == null ? null : Number(b.hores), credits: b.credits === '' || b.credits == null ? null : Number(b.credits), modalitat: t(b.modalitat, 30), observacions: t(b.observacions, 1000) };
+  if (!d.nom) fail('El nom descriptiu és obligatori.');
+  if (!d.entitat) fail("L'entitat és obligatòria.");
+  if (!d.data_inici) fail("La data d'inici és obligatòria.");
+  if (d.data_fi && d.data_fi < d.data_inici) fail("La data de finalització no pot ser anterior a la d'inici.");
+  return d;
+}
+const estatDe = (db, uid, d, teDoc, excl = 0) => db.merits.some(m => m.usuari === uid && m.codi !== excl && m.apartat === d.apartat && m.nom.toLowerCase() === d.nom.toLowerCase() && m.data_inici === d.data_inici) ? 'DUP' : teDoc ? 'PVA' : 'AII';
+function publicM(m) { const { usuari, doc_dades, ...p } = m; return p; }
+
+async function api(path, opts = {}) {
+  await new Promise(r => setTimeout(r, 120)); // petita espera, com un servidor real
+  const db = demoDB(), b = opts.body || {}, method = opts.method || 'GET';
+  const url = new URL(path, 'http://demo'), p = url.pathname;
+  const desa = () => store.set(db);
+  try {
+    if (p === '/api/valida-dni') { const dni = validaDoc(b.dni); if (!dni) return { valid: false, missatge: 'Format o lletra incorrectes.' }; const ex = db.usuaris.some(u => u.dni === dni); return { valid: !ex, dni, missatge: ex ? 'Aquest DNI/NIE ja està registrat.' : "Número d'identificació correcte." }; }
+    if (p === '/api/registre') {
+      const dni = validaDoc(b.dni); if (!dni) fail('El DNI/NIE no és vàlid.');
+      if (db.usuaris.some(u => u.dni === dni)) fail('Aquest DNI/NIE ja està registrat.', 409);
+      clauOk(b.clau); if (b.clau !== b.clau2) fail('Les claus no coincideixen.');
+      if (!String(b.pregunta || '').trim() || normR(b.resposta).length < 2) fail('La pregunta i la resposta de seguretat són obligatòries.');
+      const d = dadesU(b);
+      db.usuaris.push({ id: db.usuaris.length + 1, dni, ...d, pregunta: String(b.pregunta).trim(), clau_hash: await hashDemo(b.clau), resposta_hash: await hashDemo(normR(b.resposta)), intents: 0, bloq: 0 });
+      db.sessio = dni; desa(); return { ok: true, dni };
+    }
+    if (p === '/api/login') {
+      const dni = validaDoc(b.dni), u = dni && db.usuaris.find(x => x.dni === dni);
+      if (u && u.bloq > Date.now()) fail(`Massa intents fallits. Torna-ho a provar d'aquí a ${Math.ceil((u.bloq - Date.now()) / 60000)} minuts.`, 429);
+      if (!u || !(await verifDemo(b.clau || '', u.clau_hash))) { if (u) { u.intents++; if (u.intents >= 5) { u.intents = 0; u.bloq = Date.now() + 15 * 60000; } desa(); } fail("Nom d'usuari o clau incorrectes.", 401); }
+      u.intents = 0; u.bloq = 0; db.sessio = dni; desa(); return { ok: true };
+    }
+    if (p === '/api/logout') { db.sessio = null; desa(); return { ok: true }; }
+    if (p === '/api/recuperar/pregunta') { const dni = validaDoc(b.dni), u = dni && db.usuaris.find(x => x.dni === dni); if (!u) fail('No hi ha cap usuari registrat amb aquest DNI/NIE.', 404); return { pregunta: u.pregunta }; }
+    if (p === '/api/recuperar') {
+      const dni = validaDoc(b.dni), u = dni && db.usuaris.find(x => x.dni === dni); if (!u) fail('Usuari no trobat.', 404);
+      if (!(await verifDemo(normR(b.resposta), u.resposta_hash))) fail('La resposta no és correcta.', 401);
+      clauOk(b.clau); if (b.clau !== b.clau2) fail('Les claus no coincideixen.');
+      u.clau_hash = await hashDemo(b.clau); desa(); return { ok: true };
+    }
+    const u = db.usuaris.find(x => x.dni === db.sessio);
+    if (!u) { const e = new Error('Sessió no iniciada.'); e.status = 401; throw e; }
+    if (p === '/api/jo' && method === 'GET') return perfilDemo(u);
+    if (p === '/api/jo' && method === 'PUT') { Object.assign(u, dadesU(b)); desa(); return perfilDemo(u); }
+    if (p === '/api/canvi-clau') { if (!(await verifDemo(b.actual || '', u.clau_hash))) fail('La clau actual no és correcta.', 401); clauOk(b.clau); if (b.clau !== b.clau2) fail('Les claus noves no coincideixen.'); u.clau_hash = await hashDemo(b.clau); desa(); return { ok: true }; }
+    if (p === '/api/cataleg') return { apartats: APARTATS_DEMO, estats: ESTATS_DEMO };
+    const mine = db.merits.filter(m => m.usuari === u.id);
+    if (p === '/api/merits' && method === 'GET') {
+      const ap = url.searchParams.get('apartat');
+      const comptes = {}; mine.forEach(m => comptes[m.apartat] = (comptes[m.apartat] || 0) + 1);
+      return { merits: mine.filter(m => !ap || m.apartat === ap).map(publicM), comptes };
+    }
+    if (p === '/api/merits' && method === 'POST') {
+      const d = dadesM(b), doc = b.document;
+      if (doc && doc.dades && doc.dades.length > 7 * 1024 * 1024) fail('El document supera els 5 MB.');
+      const estat = estatDe(db, u.id, d, !!doc);
+      const codi = ++db.seq;
+      db.merits.push({ codi, usuari: u.id, ...d, estat, cc: 0, au: 0, doc_nom: doc ? doc.nom : null, doc_dades: doc ? doc.dades : null, creat: avui(), historial: [{ data: avui(), text: 'Alta de la dada per part del professional' }, { data: avui(), text: `Estat: ${estat} – ${ESTATS_DEMO[estat]}` }] });
+      desa(); return { codi, estat };
+    }
+    const mm = p.match(/^\/api\/merits\/(\d+)$/);
+    if (mm) {
+      const m = mine.find(x => x.codi === Number(mm[1])); if (!m) fail('Dada no trobada.', 404);
+      if (method === 'GET') return publicM(m);
+      if (m.estat === 'C') fail('Les dades validades (estat C) no es poden modificar.', 403);
+      if (method === 'PUT') {
+        const d = dadesM({ ...b, apartat: m.apartat }), doc = b.document;
+        const estat = estatDe(db, u.id, d, !!(doc || m.doc_dades), m.codi);
+        Object.assign(m, d); if (doc) { m.doc_nom = doc.nom; m.doc_dades = doc.dades; }
+        m.historial.push({ data: avui(), text: 'Modificació per part del professional' + (doc ? ' (nou document)' : '') });
+        if (estat !== m.estat) m.historial.push({ data: avui(), text: `Estat: ${estat} – ${ESTATS_DEMO[estat]}` });
+        m.estat = estat; desa(); return { codi: m.codi, estat };
+      }
+      if (method === 'DELETE') { db.merits = db.merits.filter(x => x !== m); desa(); return { ok: true }; }
+    }
+    fail('Ruta no trobada.', 404);
+  } catch (e) {
+    if (e.status === 401 && !path.startsWith('/api/login') && !path.startsWith('/api/recuperar') && !path.startsWith('/api/canvi-clau')) { ME = null; if (!location.hash.match(/^#\/(login|alta|recuperar)/)) location.hash = '#/login'; }
+    throw e;
+  }
+}
+function obreDoc(codi) {
+  const m = demoDB().merits.find(x => x.codi === codi); if (!m || !m.doc_dades) return toast('Document no disponible');
+  const bin = atob(m.doc_dades), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  const tipus = /\.pdf$/i.test(m.doc_nom) ? 'application/pdf' : /\.png$/i.test(m.doc_nom) ? 'image/png' : 'image/jpeg';
+  const url = URL.createObjectURL(new Blob([arr], { type: tipus }));
+  const w = window.open(url, '_blank'); if (!w) { const a = document.createElement('a'); a.href = url; a.download = m.doc_nom; a.click(); }
+}

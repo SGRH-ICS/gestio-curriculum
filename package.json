@@ -1,0 +1,10 @@
+{
+  "name": "gestio-curriculum",
+  "version": "1.0.0",
+  "description": "Prototip de gestió de currículum amb inici de sessió i alta d'usuaris (sense dependències)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --experimental-sqlite --no-warnings server.js"
+  },
+  "engines": { "node": ">=22.5" }
+}

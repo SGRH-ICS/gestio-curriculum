@@ -1,0 +1,19 @@
+# Genera demo/gestio-curriculum-demo.html: un sol fitxer que funciona sense servidor.
+import re, pathlib
+root = pathlib.Path(__file__).resolve().parent.parent
+css = (root/'public/style.css').read_text()
+app = (root/'public/app.js').read_text()
+mock = (root/'demo/mock-api.js').read_text()
+viewer = (root/'demo/bd-viewer.js').read_text()
+start = app.index('async function api(path, opts = {})')
+end = app.index('\n}\n', start) + 3
+app = app[:start] + mock + app[end:]
+app = app.replace('\nwindow.addEventListener(\'hashchange\', route);', '\n' + viewer + '\nwindow.addEventListener(\'hashchange\', route);')
+app = re.sub(r'href="/api/merits/\$\{(m\.codi)\}/document" target="_blank" rel="noopener"', r'href="javascript:obreDoc(${\1})"', app)
+html = (root/'public/index.html').read_text()
+html = html.replace('<link rel="stylesheet" href="/style.css">', '<style>\n' + css + '\n</style>')
+html = html.replace('<script src="/app.js"></script>', '<script>\n' + app + '\n</script>')
+html = html.replace('Prototip no oficial · no està vinculat a cap institució.', 'Versió de demostració · les dades es desen només en aquest navegador · <a href="javascript:veureBD()" style="color:#fff;font-weight:600">🗄 Veure la base de dades</a> · <a href="javascript:if(confirm(\'Esborrar totes les dades de la demostració?\')){localStorage.removeItem(DEMO_KEY);location.hash=\'#/login\';location.reload()}" style="color:#fff">Esborrar dades</a>')
+html = html.replace('<title>Portal RRHH · Gestió de currículum (prototip)</title>', '<title>Gestió de currículum · demostració</title>')
+(root/'demo/gestio-curriculum-demo.html').write_text(html)
+print('ok', len(html))
