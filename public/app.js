@@ -319,7 +319,6 @@ async function vCurriculum(ap) {
   <div class="sechead"><h2>${s.t}</h2><a href="javascript:ajudaApartat()">Ajuda sobre com informar ${s.t.toLowerCase()}</a></div>
   <div class="toolbar">
     <button class="btn orange" onclick="formMerit()">${ic('plus')} Afegir noves dades</button>
-    <button class="btn" onclick="CV.q='';CV.adv=false;CV.f={tipus:'',estat:'',des:'',fins:''};CV.pag=1;vCurriculum(CV.ap)">${ic('list')} Mostrar dades introduïdes</button>
     <button class="btn ${CV.adv ? 'primary' : ''}" onclick="CV.adv=!CV.adv;vCurriculum(CV.ap)">${ic('filter')} Cerca avançada</button>
     <span class="sp"></span>
     <div class="search">${ic('search')}<input class="in" id="q" placeholder="Cercar per codi o nom…" value="${esc(CV.q)}"></div>
