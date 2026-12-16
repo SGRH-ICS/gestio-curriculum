@@ -404,3 +404,4 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
   #fm .frow>.l{text-align:left}
   #fm .dates2{flex-wrap:wrap}#fm .dates2 .in{flex:1 1 40%}
 }
+#fm .inerr{border-color:var(--bad)!important;box-shadow:0 0 0 3px rgba(220,38,38,.15)!important}

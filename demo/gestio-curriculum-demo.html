@@ -414,6 +414,7 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
   #fm .frow>.l{text-align:left}
   #fm .dates2{flex-wrap:wrap}#fm .dates2 .in{flex:1 1 40%}
 }
+#fm .inerr{border-color:var(--bad)!important;box-shadow:0 0 0 3px rgba(220,38,38,.15)!important}
 
 </style>
 </head>
@@ -1593,28 +1594,35 @@ async function formMerit(codi) {
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); tria(e.dataTransfer.files[0]); };
-  $('#desa').onclick = () => busy($('#desa'), async () => {
+  // Avís clar: missatge a dalt, avís flotant i camps en vermell (el primer rep el focus)
+  const avisa = (msg, camps = []) => {
+    f.querySelectorAll('.inerr').forEach(el => el.classList.remove('inerr'));
+    showErr(f, msg); toast(msg);
+    const els = camps.map(c => f.querySelector(`[name="${c}"]`)).filter(Boolean);
+    els.forEach(el => el.classList.add('inerr'));
+    if (els[0]) { els[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); els[0].focus({ preventScroll: true }); }
+  };
+  f.addEventListener('input', e => e.target.classList.remove('inerr'));
+  f.addEventListener('change', e => e.target.classList.remove('inerr'));
+  $('#desa').onclick = () => busy($('#desa'), async () => { try {
     const d = { ...formData(f), apartat: ap };
     if (fcForm) {
       d.aprofitament = f.aprofitament.checked ? 'Sí' : 'No';
       d.hores = d.durada === '' ? '' : d.durada_unitat === 'Minuts' ? Math.round(d.durada / 60 * 100) / 100 : d.durada;
       if (!esCurs()) ['durada_unitat', 'modalitat', 'rol', 'organisme', 'acreditacio', 'resolucio', 'tematica', 'durada', 'hores_pres', 'credits', 'aprofitament'].forEach(k => d[k] = '');
-      else {
-        const falta = [['modalitat', 'la modalitat'], ['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].filter(([k]) => !d[k]).map(([, t]) => t);
-        if (falta.length) return showErr(f, 'Falta indicar ' + falta.join(', ') + '.');
-      }
     }
-    if (!d.nom.trim()) return showErr(f, fcForm ? "El nom de l'activitat és obligatori." : 'El nom descriptiu és obligatori.');
-    if (!d.entitat?.trim()) return showErr(f, "L'entitat és obligatòria.");
-    if (!d.data_inici) return showErr(f, fcForm ? "La data d'impartició és obligatòria." : "La data d'inici és obligatòria.");
-    if (d.data_fi && d.data_fi < d.data_inici) return showErr(f, "La data de finalització no pot ser anterior a la d'inici.");
-    if (fitxer) d.document = { nom: fitxer.name, dades: await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = ko; r.readAsDataURL(fitxer); }) };
-    try {
-      const r = await api('/api/merits' + (codi ? '/' + codi : ''), { method: codi ? 'PUT' : 'POST', body: d });
-      closeModal(); toast({ C: 'Desat · estat C (correcte)', PVA: 'Desat · pendent de validar', AII: 'Desat · falta el document acreditatiu', DUP: 'Atenció: ja existeix una dada igual (duplicat)' }[r.estat] || 'Desat');
-      vCurriculum(ap);
-    } catch (er) { showErr(f, er.message); }
-  });
+    const falta = [];
+    if (esCurs()) [['modalitat', 'la modalitat'], ['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].forEach(([k, t]) => !d[k] && falta.push([k, t]));
+    if (!d.nom.trim()) falta.push(['nom', fcForm && esCurs() ? "el nom de l'activitat" : 'el nom']);
+    if (!d.entitat?.trim()) falta.push(['entitat', "l'entitat"]);
+    if (!d.data_inici) falta.push(['data_inici', fcForm ? 'la data (De)' : "la data d'inici"]);
+    if (falta.length) return avisa('Falta omplir: ' + falta.map(x => x[1]).join(', ') + '.', falta.map(x => x[0]));
+    if (d.data_fi && d.data_fi < d.data_inici) return avisa("La data final no pot ser anterior a la d'inici.", ['data_fi']);
+    if (fitxer) d.document = { nom: fitxer.name, dades: await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => ko(new Error("No s'ha pogut llegir el document.")); r.readAsDataURL(fitxer); }) };
+    const r = await api('/api/merits' + (codi ? '/' + codi : ''), { method: codi ? 'PUT' : 'POST', body: d });
+    closeModal(); toast({ C: 'Desat · estat C (correcte)', PVA: 'Desat · pendent de validar', AII: 'Desat · falta el document acreditatiu', DUP: 'Atenció: ja existeix una dada igual (duplicat)' }[r.estat] || 'Desat');
+    vCurriculum(ap);
+  } catch (er) { avisa("No s'ha pogut desar: " + (er && er.message || er)); } });
 }
 function exportCSV() {
   const rows = filtrats(), cols = ['codi', 'tipus', 'subtipus', 'nom', 'entitat', 'data_inici', 'data_fi', 'hores', 'credits', 'estat', 'cc', 'au'];
