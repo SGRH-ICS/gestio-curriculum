@@ -4,7 +4,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 css = (root/'public/style.css').read_text()
 app = (root/'public/app.js').read_text()
 mock = (root/'demo/supabase-config.js').read_text() + '\n' + (root/'demo/mock-api.js').read_text()
-viewer = (root/'demo/bd-viewer.js').read_text()
+viewer = (root/'demo/peu.js').read_text()
 start = app.index('async function api(path, opts = {})')
 end = app.index('\n}\n', start) + 3
 app = app[:start] + mock + app[end:]
@@ -15,7 +15,7 @@ html = html.replace('<link rel="stylesheet" href="/style.css">', '<style>\n' + c
 html = html.replace('<script src="/carrera-core.js"></script>', '<script>\n' + (root/'public/carrera-core.js').read_text() + '\n</script>')
 html = html.replace('<script src="/borsa-core.js"></script>', '<script>\n' + (root/'public/borsa-core.js').read_text() + '\n</script>')
 html = html.replace('<script src="/app.js"></script>', '<script>\n' + app + '\n</script>')
-html = html.replace('Prototip no oficial · no està vinculat a cap institució.', 'Versió de demostració · <span id="bdmode"></span> · <a href="javascript:veureBD()" style="color:#fff;font-weight:600">🗄 Veure la base de dades</a><span id="bdesb"> · <a href="javascript:if(confirm(\'Esborrar totes les dades de la demostració?\')){localStorage.removeItem(DEMO_KEY);location.hash=\'#/login\';location.reload()}" style="color:#fff">Esborrar dades</a></span>')
+html = html.replace('Prototip no oficial · no està vinculat a cap institució.', 'Versió de demostració · <span id="bdmode"></span><span id="bdesb"> · <a href="javascript:if(confirm(\'Esborrar totes les dades de la demostració?\')){localStorage.removeItem(DEMO_KEY);location.hash=\'#/login\';location.reload()}" style="color:#fff">Esborrar dades</a></span>')
 html = html.replace('<title>Portal RRHH · Gestió de currículum (prototip)</title>', '<title>Gestió de currículum · demostració</title>')
 avis = ('<div class="alert err" style="margin-bottom:16px"><b>Web de demostració.</b> No hi escriguis la clau real '
         'de cap sistema de la teva feina ni dades personals reals: inventa-les.</div>')
