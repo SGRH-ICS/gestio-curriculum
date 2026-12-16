@@ -275,3 +275,28 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
 .vac .chkline{display:flex;align-items:center;gap:6px}
 @media (max-width:760px){.gsel,.dispgrid,.grid3,.grid5{grid-template-columns:1fr}.span2{grid-column:auto}}
 @media print{.btabs a:not(.on),nav.tabs a:not(.on){display:none}}
+
+/* Resum imprimible de la sol·licitud */
+#bprint{display:none}
+@media print{
+  html:has(body.pb),body.pb{background:#fff!important}
+  body.pb>*:not(#bprint){display:none!important}
+  body.pb #bprint{display:block;font-family:Inter,system-ui,sans-serif;color:#1d2939;font-size:11.5pt}
+  #bprint .phead{display:flex;justify-content:space-between;border-bottom:3px solid #f7931e;padding-bottom:6px;font-size:9.5pt;color:#5d6b7e}
+  #bprint h1{font-size:17pt;color:#0e5f86;margin:14px 0 8px}
+  #bprint h2{font-size:12.5pt;color:#fff;background:#0e5f86;padding:5px 10px;margin:18px 0 8px;break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #bprint h3{font-size:11pt;color:#0e5f86;margin:12px 0 6px;break-after:avoid}
+  #bprint .pestat{border:1.5px solid #c0392b;color:#c0392b;padding:7px 10px;border-radius:6px}
+  #bprint .pestat.on{border-color:#1e7e45;color:#1e7e45}
+  #bprint .pkv{display:grid;grid-template-columns:190px 1fr;gap:4px 12px;margin:0}
+  #bprint .pkv dt{color:#5d6b7e}#bprint .pkv dd{margin:0;font-weight:500}
+  #bprint .ptab{width:100%;border-collapse:collapse;font-size:10.5pt}
+  #bprint .ptab th{text-align:left;color:#0e5f86;font-weight:600;background:#e2f2f9;padding:5px 8px;border:1px solid #c9dbe6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #bprint .ptab td{padding:5px 8px;border:1px solid #d9e2ea}
+  #bprint .ptab tr{break-inside:avoid}
+  #bprint .pbuit{color:#5d6b7e;font-style:italic;margin:4px 0}
+  #bprint .pnota{font-size:9pt;color:#5d6b7e;margin-top:10px}
+  #bprint .psig{margin-top:40px;display:flex;justify-content:flex-end}
+  #bprint .psig div{width:260px;border-top:1px solid #1d2939;padding-top:4px;text-align:center;font-size:9.5pt}
+  @page{margin:16mm}
+}

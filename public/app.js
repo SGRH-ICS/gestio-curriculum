@@ -700,7 +700,7 @@ async function vBorsa(tab, sub) {
   <div class="btabs">${Object.entries(BTABS).map(([k, v]) => `<a href="#/borsa/${k}" class="${k === tab ? 'on' : ''}">${v}</a>`).join('')}</div>
   ${subs ? `<nav class="tabs" style="margin-bottom:18px">${Object.entries(subs).map(([k, v]) => `<a href="#/borsa/${tab}/${k}" class="${k === sub ? 'on' : ''}">${v}${k === 'estat' ? `<span class="c" style="${BS.activa ? 'background:var(--ok);border-color:var(--ok);color:#fff' : ''}">${BS.activa ? 'Activa' : 'Inactiva'}</span>` : ''}</a>`).join('')}</nav>` : ''}
   <div id="bbody"></div>
-  <div class="bbar noprint"><button class="btn" onclick="window.print()">${ic('print')} Imprimir</button><button class="btn" onclick="ajudaBorsa()">${ic('info')} Ajuda</button><button class="btn orange" id="bdesa">${ic('check')} Desar</button><a class="btn" href="#/inici">← Sortir</a></div>`;
+  <div class="bbar noprint"><button class="btn" onclick="imprimeixBorsa()">${ic('print')} Imprimir</button><button class="btn" onclick="ajudaBorsa()">${ic('info')} Ajuda</button><button class="btn orange" id="bdesa">${ic('check')} Desar</button><a class="btn" href="#/inici">← Sortir</a></div>`;
   $('#bdesa').onclick = () => { const f = $('#bbody form[data-desa]'); if (f) f.requestSubmit(); else toast('Les dades ja estan desades'); };
   const fn = { personals: bPersonals, gerencia: bGerencia, categoria: bCategoria, estat: bEstat, centres: bCentres, disponibilitat: bDisp, consultes: bConsultes }[subs ? sub : tab];
   await fn($('#bbody'));
@@ -895,6 +895,40 @@ function llistaBorsa(i, ordre) {
   ${ord.map((c, k) => `<tr style="${c.jo ? 'background:#fff1df;font-weight:700' : ''}"><td class="code">${ordre === 'az' ? '' : k + 1}</td><td>${esc(c.nom)}${c.jo ? ' (tu)' : ''}</td><td style="text-align:right" class="code">${c.punts.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>
   <p class="hint">Llistat fictici del prototip: la resta de candidats són inventats i es mostren només amb inicials.</p></div>
   <div class="mf"><button class="btn primary" onclick="closeModal()">Tancar</button></div>`);
+}
+
+
+/* ---- Imprimir: resum complet de la sol·licitud ---- */
+async function imprimeixBorsa() {
+  BS = await api('/api/borsa');
+  const p = BS.personals, u = ME, d = BS.preferencies.disponibilitat, r = BS.registre;
+  const kv = l => `<dl class="pkv">${l.map(([k, v]) => `<dt>${k}</dt><dd>${v === '' || v == null ? '—' : esc(v)}</dd>`).join('')}</dl>`;
+  const taula = (caps, files) => files.length ? `<table class="ptab"><thead><tr>${caps.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${files.map(f => `<tr>${f.map(c => `<td>${esc(c ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="pbuit">Cap element seleccionat.</p>';
+  const adreca = [p.tipusVia, p.via, p.numero, p.bloc && 'bloc ' + p.bloc, p.escala && 'esc. ' + p.escala, p.pis && p.pis + 'è', p.porta && 'porta ' + p.porta].filter(Boolean).join(' ');
+  let el = $('#bprint'); if (!el) { el = document.createElement('div'); el.id = 'bprint'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="phead"><div><b>Portal RRHH</b> · Selecció temporal</div><div>Imprès el ${fmtDT(new Date().toISOString().slice(0, 19))}</div></div>
+  <h1>Sol·licitud d'inscripció a la borsa de treball</h1>
+  <div class="pestat ${BS.activa ? 'on' : ''}">Estat: <b>${BS.activa ? 'Sol·licitud activada' : r ? 'Sol·licitud desactivada' : 'Sol·licitud no registrada'}</b>${r ? ` · Registre núm. <b>${esc(r.numero)}</b> de ${fmtDT(r.data)}` : ''}</div>
+  <h2>1. Dades personals</h2>
+  ${kv([['Nom i cognoms', `${u.nom} ${u.cognom1} ${u.cognom2 || ''}`.trim()], [/^[XYZ]/.test(u.dni) ? 'NIE' : 'DNI (NIF)', u.dni], ['Sexe', u.sexe], ['Data de naixement', fmtD(u.data_naixement)], ['Nacionalitat', p.nacionalitat], ['Núm. Seguretat Social', p.nss],
+    ['Domicili', adreca], ['Població', [p.cp, p.poblacio, p.provincia && '(' + p.provincia + ')'].filter(Boolean).join(' ')], ['Telèfon de contacte', p.tel1], ['Telèfon 2', p.tel2], ['Correu electrònic', p.email],
+    ['Discapacitat', p.discapacitat ? `Sí · grau ${p.grau || '—'}%${p.adaptacio ? ' · requereix adaptació' + (p.descripcio ? ': ' + p.descripcio : '') : ''}` : 'No']])}
+  <h2>2. Categories sol·licitades</h2>
+  ${taula(['Categoria', 'Especialitat', 'Data selecció'], BS.categories.map(x => [x.categoria, x.especialitat, fmtD(x.data)]))}
+  <h2>3. Gerències territorials i centres escollits</h2>
+  ${taula(['Gerència territorial', 'Àmbit/Hosp.', 'Unitat de gestió', 'Data selecció'], BS.gerencies.map(x => [x.gerencia, x.ambit, x.unitat, fmtD(x.data)]))}
+  <h2>4. Les meves preferències</h2>
+  <h3>Centres de treball preferits</h3>
+  ${taula(['Gerència territorial', 'Àmbit/Hosp.', 'Unitat de gestió', 'Centre de treball'], BS.preferencies.centres.map(x => [x.gerencia, x.ambit, x.unitat, x.centre]))}
+  <h3>Disponibilitat</h3>
+  ${kv([['Període', d.periode + (d.vacances.length ? ' (' + d.vacances.join(', ') + ')' : '')], ['Dies de la setmana', d.dies], ['Torn', d.torn], ['Dedicació', d.dedicacio]])}
+  <p class="pnota">La manifestació de preferències és voluntària i merament informativa per a nomenaments de fins a 1 mes de durada.</p>
+  <div class="psig"><div>Signatura de la persona sol·licitant</div></div>
+  <p class="pnota">Document generat per un prototip no oficial · sense validesa administrativa.</p>`;
+  document.body.classList.add('pb');
+  const fi = () => { document.body.classList.remove('pb'); window.removeEventListener('afterprint', fi); };
+  window.addEventListener('afterprint', fi);
+  window.print();
 }
 
 function ajudaBorsa() {
