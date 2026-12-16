@@ -323,7 +323,8 @@ async function vCurriculum(ap) {
   <h1 class="page-title">Currículum professional</h1>
   <h2 class="sec" style="font-weight:500;margin-top:18px">Informació del professional</h2>
   <dl class="prof"><dt>Cognoms i nom:</dt><dd>${esc((ME.cognom1 + ' ' + ME.cognom2).trim().toUpperCase() + ', ' + ME.nom.toUpperCase())}</dd><dt>DNI/NIE:</dt><dd>${esc(ME.dni)}</dd></dl>
-  <nav class="tabs">${Object.entries(SECC).map(([k, v]) => `<a href="#/curriculum/${k}" class="${k === ap ? 'on' : ''}">${v.t}<span class="c">${CV.comptes[k] || 0}</span></a>`).join('')}</nav>
+  <label class="tabsel"><span>Apartat del currículum</span><select class="in" onchange="location.hash='#/curriculum/'+this.value">${Object.entries(SECC).map(([k, v]) => `<option value="${k}" ${k === ap ? 'selected' : ''}>${v.t} (${CV.comptes[k] || 0})</option>`).join('')}</select></label>
+  <nav class="tabs cvtabs">${Object.entries(SECC).map(([k, v]) => `<a href="#/curriculum/${k}" class="${k === ap ? 'on' : ''}">${v.t}<span class="c">${CV.comptes[k] || 0}</span></a>`).join('')}</nav>
   <div class="sechead"><h2>${s.t}</h2><a href="javascript:ajudaApartat()">Ajuda sobre com informar ${s.t.toLowerCase()}</a></div>
   <div class="toolbar">
     <button class="btn orange" onclick="formMerit()">${ic('plus')} Afegir noves dades</button>
