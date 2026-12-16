@@ -300,3 +300,46 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
   #bprint .psig div{width:260px;border-top:1px solid #1d2939;padding-top:4px;text-align:center;font-size:9.5pt}
   @page{margin:16mm}
 }
+
+/* ---------- Mòbil ---------- */
+@media (max-width:640px){
+  .wrap{padding:10px 10px 40px}
+  .page{padding:20px 14px;border-radius:16px}
+  .hbar{padding:10px 12px;gap:8px}
+  .brand .mark{width:30px;height:30px;font-size:12px}
+  .hbar h1{font-size:15px;line-height:1.2}
+  .hicons{gap:4px}.hicons button{width:32px;height:32px}.hicons svg{width:16px;height:16px}
+  .userbar{padding:8px 14px;gap:8px}
+  .page-title{font-size:24px}
+
+  /* Pestanyes: una sola fila lliscant */
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;margin-left:-14px;margin-right:-14px;padding:0 14px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+  .tabs a{scroll-snap-align:center;padding:10px 10px;font-size:14px}
+  .btabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;border-bottom:0}
+  .btabs a{border-radius:10px;border:1px solid var(--line);text-align:center;padding:10px 6px;font-size:13.5px}
+
+  /* Barra d'eines */
+  .toolbar{gap:8px}
+  .toolbar .btn{flex:1 1 auto;justify-content:center}
+
+  /* Taules en format targeta */
+  #app .tablewrap{border:0;border-radius:0;overflow:visible}
+  #app .tablewrap table,#app .tablewrap tbody,#app .tablewrap tr,#app .tablewrap td{display:block;width:100%}
+  #app .tablewrap thead{display:none}
+  #app .tablewrap tbody tr{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;margin-bottom:12px;padding:10px 14px;background:#fff!important;box-shadow:0 2px 6px -3px rgba(16,24,40,.12)}
+  #app .tablewrap tbody td{border:0;padding:4px 0;display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;align-items:start;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere}
+  #app .tablewrap tbody td::before{content:attr(data-label);color:var(--muted);font-size:12.5px;font-weight:600;padding-top:1px}
+  #app .tablewrap tbody td[data-label=""]{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  #app .tablewrap tbody td[data-label=""]::before{display:none}
+  #app .tablewrap tbody td.empty{display:block}
+  #app .tablewrap tbody td>.pill,#app .tablewrap tbody td>.btn{justify-self:start}
+  /* Currículum: el nom del curs a dalt i les accions a baix */
+  #app .tablewrap tbody td.nomc{order:-1;display:block;font-size:15.5px;padding:2px 0 8px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+  #app .tablewrap tbody td.nomc::before{display:none}
+  #app .tablewrap tbody td.acts{order:99;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+  #app .tablewrap tbody td.acts .ibtn{width:40px;height:40px}
+  #app .tablewrap tbody td select.in{width:100%}
+  .foot{flex-wrap:wrap}
+}

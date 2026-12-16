@@ -362,7 +362,7 @@ function taula() {
   ${page.map(m => `<tr>
     <td class="acts" style="white-space:nowrap"><button class="ibtn" title="Veure el detall" onclick="detall(${m.codi})">${ic('zoom')}</button><button class="ibtn" title="Historial d'estats" onclick="detall(${m.codi},true)">${ic('info')}</button>${m.doc_nom ? `<a class="ibtn pdf" title="Obrir el document: ${esc(m.doc_nom)}" href="/api/merits/${m.codi}/document" target="_blank" rel="noopener">${ic('pdf')}</a>` : ''}</td>
     <td class="code">${m.codi}</td><td>${esc(m.tipus)}</td><td>${esc(m.subtipus)}</td>
-    <td><b style="font-weight:600">${esc(m.nom)}</b>${m.entitat ? `<div class="sub">${esc(m.entitat)}</div>` : ''}</td>
+    <td class="nomc"><b style="font-weight:600">${esc(m.nom)}</b>${m.entitat ? `<div class="sub">${esc(m.entitat)}</div>` : ''}</td>
     <td class="code" style="white-space:nowrap">${fmtD(m.data_inici)}</td><td>${estatPill(m.estat)}</td><td>${chk(m.cc)}</td><td>${chk(m.au)}</td></tr>`).join('')}
   </tbody></table></div>
   <div class="foot"><span>Mostrats: ${(CV.pag - 1) * PER_PAG + 1} - ${(CV.pag - 1) * PER_PAG + page.length} / Total reg.: ${total}</span><span class="sp"></span>
@@ -953,5 +953,18 @@ async function route() {
   } catch (er) { toast(er.message); }
   window.scrollTo(0, 0);
 }
+
+/* ===== Mòbil: etiquetes per a les taules en format targeta i pestanyes lliscants ===== */
+function adaptaMobil() {
+  document.querySelectorAll('#app .tablewrap table').forEach(t => {
+    const caps = [...t.querySelectorAll('thead th')].map(th => th.textContent.replace(/[▲▼]/g, '').trim());
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (!td.hasAttribute('data-label')) td.setAttribute('data-label', td.colSpan > 1 ? '' : caps[i] || ''); }));
+  });
+  document.querySelectorAll('#app .tabs').forEach(tb => {
+    const on = tb.querySelector('a.on');
+    if (on && tb.scrollWidth > tb.clientWidth && !tb.dataset.c) { tb.dataset.c = 1; tb.scrollLeft = on.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2; }
+  });
+}
+new MutationObserver(adaptaMobil).observe(document.getElementById('app'), { childList: true, subtree: true });
 window.addEventListener('hashchange', route);
 route();
