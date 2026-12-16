@@ -120,7 +120,6 @@ label.l .req{color:var(--bad)}
 .prof{display:grid;grid-template-columns:150px 1fr;gap:8px 18px;background:var(--row);border-radius:12px;padding:16px 20px;margin-bottom:26px;max-width:640px}
 .prof dt{color:var(--link);font-weight:500}.prof dd{margin:0;font-weight:600}
 .tabs{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--line);margin-bottom:22px}
-.tabsel{display:none}
 .tabs a{padding:10px 11px;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:2.5px solid transparent;margin-bottom:-1px;white-space:nowrap;display:flex;align-items:center;gap:7px}
 .tabs a:hover{color:var(--ink)}
 .tabs a.on{color:var(--navy);border-color:var(--orange)}
@@ -324,13 +323,13 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
   .page-title{font-size:24px}
 
   /* Pestanyes: una sola fila lliscant */
-  .tabs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-left:-14px;margin-right:-14px;padding:0 14px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-left:-14px;margin-right:-14px;padding:0 14px}
   .tabs a{margin-bottom:0}
-  /* Currículum: desplegable en lloc de pestanyes */
-  nav.cvtabs{display:none}
-  .tabsel{display:block;margin:6px 0 20px}
-  .tabsel span{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
-  .tabsel select{font-weight:600;color:var(--navy);font-size:16px;padding:12px 40px 12px 14px;border:2px solid var(--orange);border-radius:12px}
+  /* Currículum: píndoles lliscants */
+  nav.cvtabs{gap:8px;border-bottom:0;padding:4px 14px 10px;margin-bottom:16px}
+  nav.cvtabs a{border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:#fff;color:var(--muted);font-size:14px}
+  nav.cvtabs a.on{background:var(--orange);border-color:var(--orange);color:#fff}
+  nav.cvtabs a.on .c{background:#fff;color:var(--orange-dark);border-color:#fff}
   .tabs::-webkit-scrollbar{display:none}
   .tabs{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
   .tabs a{padding:10px 10px;font-size:14px}
@@ -1217,7 +1216,6 @@ async function vCurriculum(ap) {
   <h1 class="page-title">Currículum professional</h1>
   <h2 class="sec" style="font-weight:500;margin-top:18px">Informació del professional</h2>
   <dl class="prof"><dt>Cognoms i nom:</dt><dd>${esc((ME.cognom1 + ' ' + ME.cognom2).trim().toUpperCase() + ', ' + ME.nom.toUpperCase())}</dd><dt>DNI/NIE:</dt><dd>${esc(ME.dni)}</dd></dl>
-  <label class="tabsel"><span>Apartat del currículum</span><select class="in" onchange="location.hash='#/curriculum/'+this.value">${Object.entries(SECC).map(([k, v]) => `<option value="${k}" ${k === ap ? 'selected' : ''}>${v.t} (${CV.comptes[k] || 0})</option>`).join('')}</select></label>
   <nav class="tabs cvtabs">${Object.entries(SECC).map(([k, v]) => `<a href="#/curriculum/${k}" class="${k === ap ? 'on' : ''}">${v.t}<span class="c">${CV.comptes[k] || 0}</span></a>`).join('')}</nav>
   <div class="sechead"><h2>${s.t}</h2><a href="javascript:ajudaApartat()">Ajuda sobre com informar ${s.t.toLowerCase()}</a></div>
   <div class="toolbar">
