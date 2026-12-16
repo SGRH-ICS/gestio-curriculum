@@ -63,6 +63,7 @@ async function sbApi(path, opts) {
     clauOk(b.clau); if (b.clau !== b.clau2) fail('Les claus noves no coincideixen.');
     await rpc('rrhh_canvi_clau', { p_token: sbToken(), p_actual: b.actual || '', p_nova: b.clau }); return { ok: true };
   }
+  if (p === '/api/clau-temporal') return { email: await rpc('rrhh_clau_temporal', { p_token: sbToken() }) };
   const db = await sbCarrega(), u = db.usuaris[0];
   let canvi = false;
   const res = await rutes(db, u, p, url, b, method, () => { canvi = true; });
@@ -103,8 +104,15 @@ const verifDemo = async (t, s) => (await hashDemo(t, s.split(':')[0])) === s;
 const normR = r => String(r || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const fail = (m, status = 400) => { const e = new Error(m); e.status = status; throw e; };
 const avui = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
+function clauAleatoria() {
+  const L = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ', N = '23456789', r = new Uint32Array(10); crypto.getRandomValues(r);
+  const c = [...r].map((x, i) => i < 7 ? L[x % L.length] : N[x % N.length]);
+  for (let i = c.length - 1; i > 0; i--) { const j = r[i] % (i + 1); [c[i], c[j]] = [c[j], c[i]]; }
+  return c.join('');
+}
+const emmascara = e => e.split('@')[0].slice(0, 2) + '***@' + e.split('@')[1];
 function clauOk(c) { if (typeof c !== 'string' || c.length < 8) fail('La clau ha de tenir com a mínim 8 caràcters.'); if (!/[A-Za-z]/.test(c) || !/\d/.test(c)) fail('La clau ha de contenir lletres i números.'); }
-function perfilDemo(u) { const { clau_hash, resposta_hash, pregunta, intents, bloq, ...p } = u; return p; }
+function perfilDemo(u) { const { clau_hash, resposta_hash, pregunta, intents, bloq, clau_temp, clau_temp_caduca, ...p } = u; return p; }
 function dadesU(b) {
   const t = (v, n) => String(v ?? '').trim().slice(0, n);
   const d = { nom: t(b.nom, 60), cognom1: t(b.cognom1, 60), cognom2: t(b.cognom2, 60), data_naixement: t(b.data_naixement, 10), telefon: t(b.telefon, 20), email: t(b.email, 120), sexe: t(b.sexe, 10), municipi: t(b.municipi, 80), codi_postal: t(b.codi_postal, 5), adreca: t(b.adreca, 160) };
@@ -170,7 +178,18 @@ async function api(path, opts = {}) {
     }
     const u = db.usuaris.find(x => x.dni === db.sessio);
     if (!u) { const e = new Error('Sessió no iniciada.'); e.status = 401; throw e; }
-    if (p === '/api/canvi-clau') { if (!(await verifDemo(b.actual || '', u.clau_hash))) fail('La clau actual no és correcta.', 401); clauOk(b.clau); if (b.clau !== b.clau2) fail('Les claus noves no coincideixen.'); u.clau_hash = await hashDemo(b.clau); desa(); return { ok: true }; }
+    if (p === '/api/canvi-clau') {
+      const temp = u.clau_temp && u.clau_temp_caduca > Date.now() && await verifDemo(b.actual || '', u.clau_temp);
+      if (!temp && !(await verifDemo(b.actual || '', u.clau_hash))) fail('La clau actual no és correcta.', 401);
+      clauOk(b.clau); if (b.clau !== b.clau2) fail('Les claus noves no coincideixen.');
+      u.clau_hash = await hashDemo(b.clau); delete u.clau_temp; delete u.clau_temp_caduca; desa(); return { ok: true };
+    }
+    if (p === '/api/clau-temporal') {
+      // Sense servidor no es pot enviar cap correu: es mostra la clau en un correu simulat
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.email || '')) fail('No tens cap correu electrònic vàlid a Dades personals.');
+      const clau = clauAleatoria(); u.clau_temp = await hashDemo(clau); u.clau_temp_caduca = Date.now() + 30 * 60000; desa();
+      return { email: emmascara(u.email), simulat: true, clau };
+    }
     return await rutes(db, u, p, url, b, method, desa);
   } catch (e) {
     if (e.status === 401 && !path.startsWith('/api/login') && !path.startsWith('/api/recuperar') && !path.startsWith('/api/canvi-clau')) { ME = null; if (!location.hash.match(/^#\/(login|alta|recuperar)/)) location.hash = '#/login'; }

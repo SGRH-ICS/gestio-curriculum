@@ -416,6 +416,15 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
 }
 #fm .inerr{border-color:var(--bad)!important;box-shadow:0 0 0 3px rgba(220,38,38,.15)!important}
 
+/* Canvi de clau: clau temporal per correu */
+.oblit{margin:-4px 0 14px}
+.linkbtn{background:none;border:0;padding:0;color:var(--navy);font:inherit;font-size:13.5px;font-weight:600;text-decoration:underline;cursor:pointer}
+.linkbtn:disabled{opacity:.6;cursor:wait}
+.oblit .note{margin-top:10px}
+.note.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+.mailsim{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:#f8fafc;font-size:14px}
+.mailsim p{margin:6px 0}.mailsim code{font-size:16px;font-weight:700;letter-spacing:1px;background:#fff;border:1px solid var(--line);padding:2px 8px;border-radius:6px}
+
 </style>
 </head>
 <body>
@@ -943,6 +952,7 @@ async function sbApi(path, opts) {
     clauOk(b.clau); if (b.clau !== b.clau2) fail('Les claus noves no coincideixen.');
     await rpc('rrhh_canvi_clau', { p_token: sbToken(), p_actual: b.actual || '', p_nova: b.clau }); return { ok: true };
   }
+  if (p === '/api/clau-temporal') return { email: await rpc('rrhh_clau_temporal', { p_token: sbToken() }) };
   const db = await sbCarrega(), u = db.usuaris[0];
   let canvi = false;
   const res = await rutes(db, u, p, url, b, method, () => { canvi = true; });
@@ -983,8 +993,15 @@ const verifDemo = async (t, s) => (await hashDemo(t, s.split(':')[0])) === s;
 const normR = r => String(r || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const fail = (m, status = 400) => { const e = new Error(m); e.status = status; throw e; };
 const avui = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
+function clauAleatoria() {
+  const L = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ', N = '23456789', r = new Uint32Array(10); crypto.getRandomValues(r);
+  const c = [...r].map((x, i) => i < 7 ? L[x % L.length] : N[x % N.length]);
+  for (let i = c.length - 1; i > 0; i--) { const j = r[i] % (i + 1); [c[i], c[j]] = [c[j], c[i]]; }
+  return c.join('');
+}
+const emmascara = e => e.split('@')[0].slice(0, 2) + '***@' + e.split('@')[1];
 function clauOk(c) { if (typeof c !== 'string' || c.length < 8) fail('La clau ha de tenir com a mínim 8 caràcters.'); if (!/[A-Za-z]/.test(c) || !/\d/.test(c)) fail('La clau ha de contenir lletres i números.'); }
-function perfilDemo(u) { const { clau_hash, resposta_hash, pregunta, intents, bloq, ...p } = u; return p; }
+function perfilDemo(u) { const { clau_hash, resposta_hash, pregunta, intents, bloq, clau_temp, clau_temp_caduca, ...p } = u; return p; }
 function dadesU(b) {
   const t = (v, n) => String(v ?? '').trim().slice(0, n);
   const d = { nom: t(b.nom, 60), cognom1: t(b.cognom1, 60), cognom2: t(b.cognom2, 60), data_naixement: t(b.data_naixement, 10), telefon: t(b.telefon, 20), email: t(b.email, 120), sexe: t(b.sexe, 10), municipi: t(b.municipi, 80), codi_postal: t(b.codi_postal, 5), adreca: t(b.adreca, 160) };
@@ -1050,7 +1067,18 @@ async function api(path, opts = {}) {
     }
     const u = db.usuaris.find(x => x.dni === db.sessio);
     if (!u) { const e = new Error('Sessió no iniciada.'); e.status = 401; throw e; }
-    if (p === '/api/canvi-clau') { if (!(await verifDemo(b.actual || '', u.clau_hash))) fail('La clau actual no és correcta.', 401); clauOk(b.clau); if (b.clau !== b.clau2) fail('Les claus noves no coincideixen.'); u.clau_hash = await hashDemo(b.clau); desa(); return { ok: true }; }
+    if (p === '/api/canvi-clau') {
+      const temp = u.clau_temp && u.clau_temp_caduca > Date.now() && await verifDemo(b.actual || '', u.clau_temp);
+      if (!temp && !(await verifDemo(b.actual || '', u.clau_hash))) fail('La clau actual no és correcta.', 401);
+      clauOk(b.clau); if (b.clau !== b.clau2) fail('Les claus noves no coincideixen.');
+      u.clau_hash = await hashDemo(b.clau); delete u.clau_temp; delete u.clau_temp_caduca; desa(); return { ok: true };
+    }
+    if (p === '/api/clau-temporal') {
+      // Sense servidor no es pot enviar cap correu: es mostra la clau en un correu simulat
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.email || '')) fail('No tens cap correu electrònic vàlid a Dades personals.');
+      const clau = clauAleatoria(); u.clau_temp = await hashDemo(clau); u.clau_temp_caduca = Date.now() + 30 * 60000; desa();
+      return { email: emmascara(u.email), simulat: true, clau };
+    }
     return await rutes(db, u, p, url, b, method, desa);
   } catch (e) {
     if (e.status === 401 && !path.startsWith('/api/login') && !path.startsWith('/api/recuperar') && !path.startsWith('/api/canvi-clau')) { ME = null; if (!location.hash.match(/^#\/(login|alta|recuperar)/)) location.hash = '#/login'; }
@@ -1355,11 +1383,25 @@ function vInici() {
 function vClau() {
   header('Sistema de gestió de recursos humans', mainMenu('clau'), 'Inici › Canvi de clau');
   $('#app').innerHTML = `<div style="max-width:520px"><h1 class="page-title">Canvi de clau</h1><p class="page-sub">Per seguretat, primer escriu la clau actual.</p>
-  <form id="f">${pwField('actual', 'Clau actual', 'autocomplete="current-password" required')}${pwField('clau', 'Nova clau', 'autocomplete="new-password" required')}${pwField('clau2', 'Repetir nova clau', 'autocomplete="new-password" required')}
+  <form id="f">${pwField('actual', 'Clau actual', 'autocomplete="current-password" required')}
+  <div class="oblit"><button type="button" class="linkbtn" id="temp">No recordes la clau actual? Envia'm una clau temporal al correu</button><div id="tempInfo"></div></div>
+  ${pwField('clau', 'Nova clau', 'autocomplete="new-password" required')}${pwField('clau2', 'Repetir nova clau', 'autocomplete="new-password" required')}
   <div class="actions"><button class="btn orange">Desar la nova clau</button></div></form></div>`;
   const f = $('#f'); bindMeter(f.clau);
+  $('#temp').onclick = () => busy($('#temp'), async () => {
+    try {
+      const r = await api('/api/clau-temporal', { method: 'POST' });
+      f.querySelector('.alert')?.remove();
+      $('#tempInfo').innerHTML = `<div class="note ok">${ic('check')}<div>T'hem enviat una <b>clau temporal</b> a <b>${esc(r.email)}</b>. És vàlida durant <b>30 minuts</b>: escriu-la a «Clau actual» i tria una clau nova. Si no la trobes, mira el correu brossa.</div></div>`;
+      if (r.simulat) openModal(`<div class="mh"><h3>Correu simulat</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div><div class="mb">
+        <p class="hint">En aquesta versió de proves sense servidor de correu no s'envia cap correu real. Aquest és el missatge que rebries a <b>${esc(r.email)}</b>:</p>
+        <div class="mailsim"><p><b>Assumpte:</b> Clau temporal per canviar la clau</p><p>Clau temporal: <code>${esc(r.clau)}</code></p><p>És vàlida durant 30 minuts.</p></div></div>
+        <div class="mf"><button class="btn primary" onclick="closeModal()">Entesos</button></div>`);
+      f.actual.value = ''; f.actual.focus();
+    } catch (er) { showErr(f, er.message); toast(er.message); }
+  });
   f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('button.orange'), async () => {
-    try { await api('/api/canvi-clau', { method: 'POST', body: formData(f) }); f.reset(); f.querySelector('.alert')?.remove(); toast('Clau canviada correctament'); }
+    try { await api('/api/canvi-clau', { method: 'POST', body: formData(f) }); f.reset(); f.querySelector('.alert')?.remove(); $('#tempInfo').innerHTML = ''; toast('Clau canviada correctament'); }
     catch (er) { showErr(f, er.message); } }); };
 }
 function vDades() {

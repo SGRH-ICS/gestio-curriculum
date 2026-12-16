@@ -272,11 +272,25 @@ function vInici() {
 function vClau() {
   header('Sistema de gestió de recursos humans', mainMenu('clau'), 'Inici › Canvi de clau');
   $('#app').innerHTML = `<div style="max-width:520px"><h1 class="page-title">Canvi de clau</h1><p class="page-sub">Per seguretat, primer escriu la clau actual.</p>
-  <form id="f">${pwField('actual', 'Clau actual', 'autocomplete="current-password" required')}${pwField('clau', 'Nova clau', 'autocomplete="new-password" required')}${pwField('clau2', 'Repetir nova clau', 'autocomplete="new-password" required')}
+  <form id="f">${pwField('actual', 'Clau actual', 'autocomplete="current-password" required')}
+  <div class="oblit"><button type="button" class="linkbtn" id="temp">No recordes la clau actual? Envia'm una clau temporal al correu</button><div id="tempInfo"></div></div>
+  ${pwField('clau', 'Nova clau', 'autocomplete="new-password" required')}${pwField('clau2', 'Repetir nova clau', 'autocomplete="new-password" required')}
   <div class="actions"><button class="btn orange">Desar la nova clau</button></div></form></div>`;
   const f = $('#f'); bindMeter(f.clau);
+  $('#temp').onclick = () => busy($('#temp'), async () => {
+    try {
+      const r = await api('/api/clau-temporal', { method: 'POST' });
+      f.querySelector('.alert')?.remove();
+      $('#tempInfo').innerHTML = `<div class="note ok">${ic('check')}<div>T'hem enviat una <b>clau temporal</b> a <b>${esc(r.email)}</b>. És vàlida durant <b>30 minuts</b>: escriu-la a «Clau actual» i tria una clau nova. Si no la trobes, mira el correu brossa.</div></div>`;
+      if (r.simulat) openModal(`<div class="mh"><h3>Correu simulat</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div><div class="mb">
+        <p class="hint">En aquesta versió de proves sense servidor de correu no s'envia cap correu real. Aquest és el missatge que rebries a <b>${esc(r.email)}</b>:</p>
+        <div class="mailsim"><p><b>Assumpte:</b> Clau temporal per canviar la clau</p><p>Clau temporal: <code>${esc(r.clau)}</code></p><p>És vàlida durant 30 minuts.</p></div></div>
+        <div class="mf"><button class="btn primary" onclick="closeModal()">Entesos</button></div>`);
+      f.actual.value = ''; f.actual.focus();
+    } catch (er) { showErr(f, er.message); toast(er.message); }
+  });
   f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('button.orange'), async () => {
-    try { await api('/api/canvi-clau', { method: 'POST', body: formData(f) }); f.reset(); f.querySelector('.alert')?.remove(); toast('Clau canviada correctament'); }
+    try { await api('/api/canvi-clau', { method: 'POST', body: formData(f) }); f.reset(); f.querySelector('.alert')?.remove(); $('#tempInfo').innerHTML = ''; toast('Clau canviada correctament'); }
     catch (er) { showErr(f, er.message); } }); };
 }
 function vDades() {

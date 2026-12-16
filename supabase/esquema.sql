@@ -38,6 +38,16 @@ create table if not exists public.rrhh_documents (
   primary key (dni, codi)
 );
 
+-- Clau temporal enviada per correu (canvi de clau quan no recordes l'actual)
+alter table public.rrhh_usuaris add column if not exists clau_temp_hash    text;
+alter table public.rrhh_usuaris add column if not exists clau_temp_caduca  timestamptz;
+alter table public.rrhh_usuaris add column if not exists clau_temp_enviada timestamptz;
+alter table public.rrhh_usuaris add column if not exists clau_temp_dia     date;
+alter table public.rrhh_usuaris add column if not exists clau_temp_n       int not null default 0;
+
+-- Per enviar correus des de la base de dades (crida HTTP a Resend)
+create extension if not exists pg_net with schema extensions;
+
 alter table public.rrhh_usuaris   enable row level security;
 alter table public.rrhh_sessions  enable row level security;
 alter table public.rrhh_documents enable row level security;
@@ -164,12 +174,69 @@ end $$;
 create or replace function public.rrhh_canvi_clau(p_token text, p_actual text, p_nova text) returns void
 language plpgsql security definer set search_path = public, extensions
 as $$
-declare v_dni text := rrhh_sessio(p_token); v_hash text;
+declare v_dni text := rrhh_sessio(p_token); u rrhh_usuaris;
 begin
-  select clau_hash into v_hash from rrhh_usuaris where dni = v_dni;
-  if v_hash <> extensions.crypt(coalesce(p_actual, ''), v_hash) then raise exception 'La clau actual no és correcta.'; end if;
+  select * into u from rrhh_usuaris where dni = v_dni;
+  -- val la clau actual o bé la clau temporal rebuda per correu (si no ha caducat)
+  if u.clau_hash <> extensions.crypt(coalesce(p_actual, ''), u.clau_hash)
+     and not (u.clau_temp_hash is not null and u.clau_temp_caduca > now()
+              and u.clau_temp_hash = extensions.crypt(coalesce(p_actual, ''), u.clau_temp_hash)) then
+    raise exception 'La clau actual no és correcta.';
+  end if;
   perform rrhh_comprova_clau(p_nova);
-  update rrhh_usuaris set clau_hash = extensions.crypt(p_nova, extensions.gen_salt('bf')) where dni = v_dni;
+  update rrhh_usuaris set clau_hash = extensions.crypt(p_nova, extensions.gen_salt('bf')),
+         clau_temp_hash = null, clau_temp_caduca = null where dni = v_dni;
+end $$;
+
+-- Genera una clau temporal aleatòria i l'envia al correu del perfil.
+-- La clau no torna mai al navegador: només viatja per correu.
+-- Necessita el secret 'resend_api_key' guardat al Vault de Supabase.
+create or replace function public.rrhh_clau_temporal(p_token text) returns text
+language plpgsql security definer set search_path = public, extensions
+as $$
+declare
+  v_dni text := rrhh_sessio(p_token); u rrhh_usuaris; v_email text; v_key text; v_clau text := '';
+  v_lletres text := 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ'; v_nums text := '23456789'; i int;
+begin
+  select * into u from rrhh_usuaris where dni = v_dni for update;
+  v_email := lower(trim(u.perfil->>'email'));
+  if v_email is null or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+    raise exception 'No tens cap correu electrònic vàlid a Dades personals.';
+  end if;
+  if u.clau_temp_enviada > now() - interval '2 minutes' then
+    raise exception 'Ja t''hem enviat una clau fa poc. Espera un parell de minuts i revisa també el correu brossa.';
+  end if;
+  if u.clau_temp_dia = current_date and u.clau_temp_n >= 5 then
+    raise exception 'Has arribat al màxim de 5 enviaments per avui.';
+  end if;
+  select decrypted_secret into v_key from vault.decrypted_secrets where name = 'resend_api_key' limit 1;
+  if v_key is null then
+    raise exception 'L''enviament de correus encara no està configurat (falta la clau de Resend a Supabase).';
+  end if;
+  -- 7 lletres i 3 números, en ordre aleatori
+  for i in 1..10 loop
+    if i <= 7 then v_clau := v_clau || substr(v_lletres, 1 + (get_byte(extensions.gen_random_bytes(1), 0) % length(v_lletres)), 1);
+    else v_clau := v_clau || substr(v_nums, 1 + (get_byte(extensions.gen_random_bytes(1), 0) % length(v_nums)), 1); end if;
+  end loop;
+  select string_agg(c, '' order by extensions.gen_random_uuid()) into v_clau from regexp_split_to_table(v_clau, '') c;
+  update rrhh_usuaris set clau_temp_hash = extensions.crypt(v_clau, extensions.gen_salt('bf')),
+         clau_temp_caduca = now() + interval '30 minutes', clau_temp_enviada = now(),
+         clau_temp_n = case when clau_temp_dia = current_date then clau_temp_n + 1 else 1 end, clau_temp_dia = current_date
+   where dni = v_dni;
+  perform net.http_post(
+    url := 'https://api.resend.com/emails',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || v_key),
+    body := jsonb_build_object(
+      'from', 'Portal RRHH (prototip) <onboarding@resend.dev>',
+      'to', jsonb_build_array(v_email),
+      'subject', 'Clau temporal per canviar la clau',
+      'text', 'Hola,' || chr(10) || chr(10) ||
+              'Has demanat una clau temporal al Portal RRHH (prototip no oficial).' || chr(10) || chr(10) ||
+              'Clau temporal: ' || v_clau || chr(10) || chr(10) ||
+              'És vàlida durant 30 minuts. Ves a Canvi de clau, escriu-la a «Clau actual» i tria una clau nova.' || chr(10) ||
+              'Si no l''has demanat tu, ignora aquest missatge: la teva clau no ha canviat.'));
+  -- correu emmascarat per mostrar-lo a la pantalla (ex.: la***@exemple.cat)
+  return left(split_part(v_email, '@', 1), 2) || '***@' || split_part(v_email, '@', 2);
 end $$;
 
 create or replace function public.rrhh_llegeix(p_token text) returns jsonb
@@ -216,7 +283,7 @@ end $$;
 revoke execute on function public.rrhh_hash_token(text), public.rrhh_sessio(text), public.rrhh_nova_sessio(text), public.rrhh_comprova_clau(text) from public, anon, authenticated;
 revoke execute on function public.rrhh_dni_existeix(text), public.rrhh_registre(text, text, text, text, jsonb), public.rrhh_login(text, text),
   public.rrhh_logout(text), public.rrhh_pregunta(text), public.rrhh_recupera(text, text, text), public.rrhh_canvi_clau(text, text, text),
-  public.rrhh_llegeix(text), public.rrhh_desa(text, jsonb, jsonb), public.rrhh_doc_desa(text, int, text, text), public.rrhh_doc_llegeix(text, int) from public;
+  public.rrhh_llegeix(text), public.rrhh_desa(text, jsonb, jsonb), public.rrhh_doc_desa(text, int, text, text), public.rrhh_doc_llegeix(text, int), public.rrhh_clau_temporal(text) from public;
 grant execute on function public.rrhh_dni_existeix(text), public.rrhh_registre(text, text, text, text, jsonb), public.rrhh_login(text, text),
   public.rrhh_logout(text), public.rrhh_pregunta(text), public.rrhh_recupera(text, text, text), public.rrhh_canvi_clau(text, text, text),
-  public.rrhh_llegeix(text), public.rrhh_desa(text, jsonb, jsonb), public.rrhh_doc_desa(text, int, text, text), public.rrhh_doc_llegeix(text, int) to anon, authenticated;
+  public.rrhh_llegeix(text), public.rrhh_desa(text, jsonb, jsonb), public.rrhh_doc_desa(text, int, text, text), public.rrhh_doc_llegeix(text, int), public.rrhh_clau_temporal(text) to anon, authenticated;

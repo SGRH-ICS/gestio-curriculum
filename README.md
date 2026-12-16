@@ -90,3 +90,19 @@ data/              base de dades i documents (es crea sola)
 ```
 
 > Prototip no oficial, no vinculat a cap institució.
+
+## Clau temporal per correu (Canvi de clau)
+
+A **Canvi de clau**, l'enllaç «No recordes la clau actual?» genera una clau temporal
+aleatòria (vàlida 30 minuts) i l'envia al correu de *Dades personals*. Amb aquesta clau
+escrita a «Clau actual» es pot posar una clau nova. Màxim un enviament cada 2 minuts i 5 al dia.
+
+- **Mode núvol (Supabase):** el correu s'envia des de la base de dades amb
+  [Resend](https://resend.com) (pla gratuït). Cal:
+  1. Tornar a executar `supabase/esquema.sql` al SQL Editor (activa `pg_net`).
+  2. Crear una API key a Resend i guardar-la al Vault de Supabase, al SQL Editor:
+     `select vault.create_secret('LA_TEVA_CLAU_DE_RESEND', 'resend_api_key');`
+     La clau queda només a Supabase: no la posis mai al repositori.
+  Sense domini verificat, Resend només envia al correu amb què t'has registrat a Resend.
+- **Mode local i versió de proves sense servidor:** no s'envia cap correu; la clau es
+  mostra en un «correu simulat» a la pantalla.

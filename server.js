@@ -83,6 +83,9 @@ CREATE TABLE IF NOT EXISTS historial (
   text TEXT NOT NULL
 );
 `);
+// Migració: clau temporal (canvi de clau quan no recordes l'actual)
+{ const cols = db.prepare('PRAGMA table_info(usuaris)').all().map(c => c.name);
+  for (const [c, t] of [['clau_temp_hash', 'TEXT'], ['clau_temp_caduca', 'INTEGER']]) if (!cols.includes(c)) db.exec(`ALTER TABLE usuaris ADD COLUMN ${c} ${t}`); }
 // Migració: camps de formació continuada que llegeix la calculadora
 { const cols = db.prepare('PRAGMA table_info(merits)').all().map(c => c.name);
   for (const [c, t] of [['organisme', 'TEXT'], ['acreditacio', 'TEXT'], ['resolucio', 'TEXT'], ['aprofitament', 'TEXT'], ['hores_pres', 'REAL'], ['tematica', 'TEXT'], ['rol', 'TEXT'], ['durada', 'REAL'], ['durada_unitat', 'TEXT']])
@@ -323,11 +326,23 @@ async function api(req, res, url) {
   }
   if (p === '/api/canvi-clau' && m === 'POST') {
     const b = await llegeixBody(req);
-    if (typeof b.actual !== 'string' || !verifica(b.actual, u.clau_hash)) return err(res, 401, 'La clau actual no és correcta.');
+    const temp = typeof b.actual === 'string' && u.clau_temp_hash && u.clau_temp_caduca > Date.now() && verifica(b.actual, u.clau_temp_hash);
+    if (!temp && (typeof b.actual !== 'string' || !verifica(b.actual, u.clau_hash))) return err(res, 401, 'La clau actual no és correcta.');
     const e = validaClau(b.clau); if (e) return err(res, 400, e);
     if (b.clau !== b.clau2) return err(res, 400, 'Les claus noves no coincideixen.');
-    db.prepare('UPDATE usuaris SET clau_hash=? WHERE id=?').run(hash(b.clau), u.id);
+    db.prepare('UPDATE usuaris SET clau_hash=?, clau_temp_hash=NULL, clau_temp_caduca=NULL WHERE id=?').run(hash(b.clau), u.id);
     return send(res, 200, { ok: true });
+  }
+  if (p === '/api/clau-temporal' && m === 'POST') {
+    // En local no hi ha servei de correu: es retorna la clau per mostrar-la en un correu simulat
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.email || '')) return err(res, 400, 'No tens cap correu electrònic vàlid a Dades personals.');
+    const L = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ', N = '23456789';
+    const c = Array.from({ length: 10 }, (_, i) => i < 7 ? L[crypto.randomInt(L.length)] : N[crypto.randomInt(N.length)]);
+    for (let i = c.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [c[i], c[j]] = [c[j], c[i]]; }
+    const clau = c.join('');
+    db.prepare('UPDATE usuaris SET clau_temp_hash=?, clau_temp_caduca=? WHERE id=?').run(hash(clau), Date.now() + 30 * 60000, u.id);
+    const [a, d] = u.email.split('@');
+    return send(res, 200, { email: a.slice(0, 2) + '***@' + d, simulat: true, clau });
   }
 
 
