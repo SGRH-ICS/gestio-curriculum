@@ -43,6 +43,17 @@ Des de l'inici (Desenvolupament → Carrera professional), amb el menú **Profes
 
 La lògica és a `public/carrera-core.js` i la fan servir tant el servidor com la demo.
 
+## Selecció temporal (borsa de treball)
+
+S'hi entra des d'Inici › Selecció temporal i obre per defecte **Dades sol·licitud**. Té quatre pestanyes:
+
+- **Dades personals**: domicili, contacte i discapacitat (nom, document i data de naixement venen del perfil).
+- **Dades sol·licitud**: gerències i centres, categories (amb cercador, requisits i comprovació amb el currículum) i activar/desactivar la sol·licitud, que genera un número de registre.
+- **Les meves preferències**: centres de treball concrets i disponibilitat (període, dies, torn i dedicació).
+- **Consultes**: puntuació orientativa per categoria (currículum + serveis prestats) i posició en un llistat fictici per gerència.
+
+Els centres i els altres candidats són inventats; només serveixen per veure el funcionament.
+
 ## Seguretat
 - Les claus i les respostes de seguretat es desen xifrades amb *scrypt* i *salt* (mai en text pla).
 - Galetes `HttpOnly` i `SameSite=Strict`, protecció bàsica CSRF i validació de tots els camps al servidor.

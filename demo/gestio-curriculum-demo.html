@@ -249,6 +249,43 @@ details.sect summary{font-weight:700;cursor:pointer;margin-bottom:12px;font-size
   .page{box-shadow:none;padding:0;margin:0}
 }
 
+/* ---- Selecció temporal ---- */
+.btabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:2px solid var(--navy);margin:18px 0 16px}
+.btabs a{padding:10px 18px;border-radius:10px 10px 0 0;background:#fff;color:var(--navy);font-weight:600;text-decoration:none;border:1px solid var(--line);border-bottom:0;font-size:14.5px}
+.btabs a:hover{background:var(--sky)}
+.btabs a.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.bbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}
+.bbar .btn svg{width:16px;height:16px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:0 14px}
+.gsel{display:grid;grid-template-columns:1fr 1.3fr;gap:18px}
+.gbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;max-height:420px;overflow:auto}
+.ghead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line);position:sticky;top:-14px;background:#fff;z-index:1}
+.gbox .chkline{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px}
+details.tree{margin:2px 0}
+details.tree>summary{cursor:pointer;font-weight:600;color:var(--navy);padding:6px 0;display:flex;align-items:center;gap:6px;list-style:none}
+details.tree>summary::before{content:'▸';color:var(--muted);transition:transform .15s}
+details.tree[open]>summary::before{transform:rotate(90deg)}
+details.tree>summary svg{width:16px;height:16px}
+details.tree.sub{margin-left:22px}
+details.tree.sub>summary{font-weight:500;color:var(--text)}
+.tleaf{margin-left:24px}
+.trow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 6px;border-radius:8px;font-size:14px}
+.trow:hover{background:var(--row)}
+.catsearch{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.estatbar{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:12px;background:#fdecea;color:var(--bad);border:1px solid #f5c2bd}
+.estatbar.on{background:var(--ok-bg);color:var(--ok);border-color:#b7e4c7}
+.estatbar svg{width:18px;height:18px}.estatbar .sp{flex:1}
+.registre{margin:20px auto;max-width:340px;border:2px dashed var(--navy);border-radius:12px;padding:16px 20px;text-align:center;color:var(--navy);font-size:14px;background:#fff}
+.registre hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.registre span{color:var(--muted)}
+.dispgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.dgrp{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:14px}
+.dgrp .chkline{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px}
+.vac{display:flex;gap:16px;margin:-8px 0 14px 18px;font-size:13.5px}
+.vac .chkline{display:flex;align-items:center;gap:6px}
+@media (max-width:760px){.gsel,.dispgrid,.grid3,.grid5{grid-template-columns:1fr}.span2{grid-column:auto}}
+@media print{.btabs a:not(.on),nav.tabs a:not(.on){display:none}}
+
 </style>
 </head>
 <body>
@@ -402,6 +439,146 @@ details.sect summary{font-weight:700;cursor:pointer;margin-bottom:12px;font-size
 
 </script>
 <script>
+/* Lògica compartida de Selecció temporal (borsa de treball).
+   La fa servir el servidor (require) i la versió de demostració (inclosa a la pàgina). */
+(function (root) {
+  'use strict';
+
+  const GERENCIES = ['Alt Pirineu-Aran', 'Barcelona', 'Catalunya Central', 'Centre Corporatiu', 'Girona', 'Lleida', 'Metropolitana Nord', 'Metropolitana Sud', 'Penedès', 'Tarragona', "Terres de l'Ebre"];
+  const GERENCIES_PREF = [...GERENCIES, 'Centres penitenciaris'];
+  function ambits(g) {
+    if (g === 'Centre Corporatiu') return ['Serveis centrals (exemple)'];
+    if (g === 'Centres penitenciaris') return ['Centres penitenciaris (exemple)'];
+    if (g === 'Penedès' || g === 'Alt Pirineu-Aran') return [`SAP ${g} (exemple)`];
+    return [`Hospital de ${g} (exemple)`, `SAP ${g} (exemple)`];
+  }
+  const unitats = a => /^Hospital/.test(a) ? ['Tots', 'Urgències', 'Hospitalització', 'Consultes externes', 'Administració'] : /^SAP/.test(a) ? ['Tots', 'EAP Nord', 'EAP Sud', 'Administració'] : ['Tots'];
+  const centresTreball = a => /^Hospital/.test(a) ? ['Edifici general', 'Edifici maternoinfantil', 'Edifici de traumatologia'] : /^SAP/.test(a) ? ['CAP Centre (exemple)', 'CAP Est (exemple)', 'CUAP (exemple)'] : ['Seu principal'];
+
+  const CATEGORIES = {
+    'Àrea funcional sanitària': [
+      { nom: 'Infermer/a', esp: ['Infermeria pediàtrica', 'Infermeria obstetricoginecològica', 'Infermeria familiar i comunitària', 'Infermeria de salut mental'], req: 'Grau o diplomatura en Infermeria' },
+      { nom: "Tècnic/a en cures auxiliars d'infermeria", req: "Títol de tècnic/a en cures auxiliars d'infermeria o equivalent" },
+      { nom: 'Fisioterapeuta', req: 'Grau o diplomatura en Fisioteràpia' },
+      { nom: 'Tècnic/a superior en imatge per al diagnòstic', req: 'Títol de tècnic/a superior en imatge per al diagnòstic' },
+      { nom: 'Tècnic/a superior de laboratori', req: 'Títol de tècnic/a superior en laboratori clínic i biomèdic' },
+      { nom: 'Metge/essa', esp: ['Medicina familiar i comunitària', 'Pediatria', 'Medicina interna', 'Anestesiologia'], req: 'Grau o llicenciatura en Medicina i títol d\'especialista' },
+    ],
+    'Àrea funcional de gestió i serveis': [
+      { nom: 'Auxiliar administratiu/iva', req: "Graduat en educació secundària obligatòria o equivalent" },
+      { nom: 'Administratiu/iva', req: 'Batxillerat, tècnic/a superior o equivalent' },
+      { nom: 'Zelador/a', req: "Certificat d'escolaritat o equivalent" },
+      { nom: 'Telefonista', req: 'Graduat en educació secundària obligatòria o equivalent' },
+      { nom: 'Cuiner/a', req: 'Títol de tècnic/a en cuina i gastronomia o equivalent' },
+      { nom: 'Tècnic/a de manteniment', req: 'Títol de tècnic/a en instal·lacions o equivalent' },
+    ],
+  };
+  const totesCategories = () => Object.entries(CATEGORIES).flatMap(([area, l]) => l.map(c => ({ ...c, area })));
+  const PROVINCIES = ['Barcelona', 'Girona', 'Lleida', 'Tarragona', 'Altres'];
+  const VIES = ['Carrer', 'Avinguda', 'Plaça', 'Passeig', 'Ronda', 'Travessera', 'Camí', 'Carretera', 'Altres'];
+  const DISP = {
+    periode: ['Tot l\'any', 'Preferentment només períodes de vacances'], vacances: ['Setmana Santa', 'Estiu', 'Nadal'],
+    dies: ['Qualsevol dia', 'Preferentment només caps de setmana i festius'],
+    torn: ['Qualsevol torn', 'Preferentment només tarda', 'Preferentment només nit', 'Preferentment només tarda/nit'],
+    dedicacio: ['Temps complet', 'Preferentment temps parcial'],
+  };
+
+  const avui = () => new Date().toISOString().slice(0, 10);
+  const err = m => { const e = new Error(m); e.status = 400; return e; };
+  const t = (v, n = 120) => String(v ?? '').trim().slice(0, n);
+
+  function seed(user) {
+    return {
+      personals: { nacionalitat: 'Espanya', nss: '', tipusVia: 'Carrer', via: user.adreca || '', numero: '', bloc: '', escala: '', pis: '', porta: '', provincia: 'Barcelona', poblacio: user.municipi || '', cp: user.codi_postal || '', tel1: user.telefon || '', tel2: '', email: user.email || '', discapacitat: false, grau: '', adaptacio: false, descripcio: '' },
+      gerencies: [], categories: [],
+      preferencies: { centres: [], disponibilitat: { periode: DISP.periode[0], vacances: [], dies: DISP.dies[0], torn: DISP.torn[0], dedicacio: DISP.dedicacio[0] } },
+      registre: null, activa: false, historial: [],
+    };
+  }
+
+  /* Desa una secció. Torna l'estat actualitzat o llança un error amb el missatge. */
+  function aplica(state, seccio, d) {
+    d = d || {};
+    if (seccio === 'personals') {
+      const p = {
+        nacionalitat: t(d.nacionalitat, 40), nss: t(d.nss, 12).replace(/\D/g, ''), tipusVia: VIES.includes(d.tipusVia) ? d.tipusVia : 'Carrer', via: t(d.via, 120),
+        numero: t(d.numero, 8), bloc: t(d.bloc, 8), escala: t(d.escala, 8), pis: t(d.pis, 8), porta: t(d.porta, 8),
+        provincia: PROVINCIES.includes(d.provincia) ? d.provincia : '', poblacio: t(d.poblacio, 80), cp: t(d.cp, 5),
+        tel1: t(d.tel1, 20), tel2: t(d.tel2, 20), email: t(d.email, 120),
+        discapacitat: !!d.discapacitat, grau: d.discapacitat ? t(d.grau, 3) : '', adaptacio: !!d.discapacitat && !!d.adaptacio, descripcio: d.discapacitat && d.adaptacio ? t(d.descripcio, 500) : '',
+      };
+      const falten = [['via', 'adreça'], ['provincia', 'província'], ['poblacio', 'població'], ['cp', 'codi postal'], ['tel1', 'telèfon de contacte']].filter(([k]) => !p[k]).map(x => x[1]);
+      if (falten.length) throw err('Falten camps obligatoris: ' + falten.join(', ') + '.');
+      if (!/^\d{5}$/.test(p.cp)) throw err('El codi postal ha de tenir 5 xifres.');
+      if (!/^[\d +]{9,20}$/.test(p.tel1)) throw err('El telèfon de contacte no és vàlid.');
+      if (p.tel2 && !/^[\d +]{9,20}$/.test(p.tel2)) throw err('El telèfon 2 no és vàlid.');
+      if (p.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)) throw err("L'adreça de correu no és vàlida.");
+      if (p.nss && p.nss.length !== 12) throw err('El número de la Seguretat Social ha de tenir 12 xifres.');
+      if (p.discapacitat && !(Number(p.grau) >= 33 && Number(p.grau) <= 100)) throw err('Si al·legues discapacitat, el grau ha de ser entre 33 % i 100 %.');
+      state.personals = p;
+    } else if (seccio === 'gerencies') {
+      const l = (Array.isArray(d) ? d : []).filter(x => GERENCIES.includes(x.gerencia) && ambits(x.gerencia).includes(x.ambit));
+      const vist = new Set();
+      state.gerencies = l.filter(x => { const k = x.gerencia + '|' + x.ambit; if (vist.has(k)) return false; vist.add(k); return true; })
+        .map(x => ({ gerencia: x.gerencia, ambit: x.ambit, unitat: 'Tots', data: x.data || avui() }));
+    } else if (seccio === 'categories') {
+      const tot = totesCategories(), vist = new Set();
+      state.categories = (Array.isArray(d) ? d : []).filter(x => { const c = tot.find(c => c.nom === x.categoria); if (!c) return false; if (x.especialitat && !(c.esp || []).includes(x.especialitat)) return false; const k = x.categoria + '|' + (x.especialitat || ''); if (vist.has(k)) return false; vist.add(k); return true; })
+        .map(x => ({ categoria: x.categoria, especialitat: x.especialitat || '', data: x.data || avui() }));
+    } else if (seccio === 'preferencies') {
+      const vist = new Set();
+      const centres = (Array.isArray(d.centres) ? d.centres : []).filter(x => GERENCIES_PREF.includes(x.gerencia) && ambits(x.gerencia).includes(x.ambit) && unitats(x.ambit).includes(x.unitat) && (x.centre === 'Tots' || centresTreball(x.ambit).includes(x.centre)))
+        .filter(x => { const k = [x.gerencia, x.ambit, x.unitat, x.centre].join('|'); if (vist.has(k)) return false; vist.add(k); return true; })
+        .map(x => ({ gerencia: x.gerencia, ambit: x.ambit, unitat: x.unitat, centre: x.centre }));
+      const ds = d.disponibilitat || {}, pick = (k, v) => DISP[k].includes(v) ? v : DISP[k][0];
+      const periode = pick('periode', ds.periode);
+      state.preferencies = { centres, disponibilitat: { periode, vacances: periode === DISP.periode[1] ? (ds.vacances || []).filter(v => DISP.vacances.includes(v)) : [], dies: pick('dies', ds.dies), torn: pick('torn', ds.torn), dedicacio: pick('dedicacio', ds.dedicacio) } };
+      if (periode === DISP.periode[1] && !state.preferencies.disponibilitat.vacances.length) throw err('Si tries «períodes de vacances», marca almenys un període.');
+    } else throw err('Secció no vàlida.');
+    return state;
+  }
+
+  function canviaEstat(state, accio) {
+    const ara = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    if (accio === 'activar') {
+      const p = state.personals;
+      if (!p.via || !p.cp || !p.tel1 || !p.poblacio) throw err('Abans d\'activar la sol·licitud has de completar i desar les dades personals obligatòries.');
+      if (!state.gerencies.length) throw err('Selecciona almenys una gerència territorial i desa-la.');
+      if (!state.categories.length) throw err('Selecciona almenys una categoria i desa-la.');
+      if (!state.registre) state.registre = { numero: `RT/${String(Math.floor(Math.random() * 9e6) + 1e6).slice(0, 7)}/${ara.slice(0, 4)}`, data: ara };
+      state.activa = true; state.historial.unshift({ data: ara, text: 'Sol·licitud activada' });
+    } else if (accio === 'desactivar') {
+      if (!state.activa) throw err('La sol·licitud ja està desactivada.');
+      state.activa = false; state.historial.unshift({ data: ara, text: 'Sol·licitud desactivada pel candidat/a' });
+    } else throw err('Acció no vàlida.');
+    return state;
+  }
+
+  /* Puntuació orientativa a partir del currículum i dels serveis prestats. */
+  function puntuacio(merits, diesServei) {
+    const ok = (merits || []).filter(m => m.estat !== 'AII' && m.estat !== 'DUP');
+    const exp = Math.min(40, Math.round((diesServei || 0) / 30 * 0.1 * 100) / 100);
+    const fc = Math.min(20, Math.round(ok.filter(m => m.apartat === 'fc').reduce((a, m) => a + (Number(m.hores) || 0), 0) * 0.05 * 100) / 100);
+    const acad = Math.min(10, ok.filter(m => m.apartat === 'acad').length * 2);
+    const dr = Math.min(5, ok.filter(m => m.apartat === 'doc' || m.apartat === 'rec').length * 0.5);
+    return { parts: [['Experiència professional (0,1 per mes)', exp], ['Formació continuada (0,05 per hora)', fc], ['Formació acadèmica (2 per titulació)', acad], ['Docència i recerca (0,5 per mèrit)', dr]], total: Math.round((exp + fc + acad + dr) * 100) / 100 };
+  }
+  /* Llistat fictici de la borsa per a una categoria i gerència, amb la posició del candidat. */
+  function llistat(categoria, gerencia, meuNom, mevaPunt) {
+    let s = [...(categoria + gerencia)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+    const rnd = () => (s = (s * 1103515245 + 12345) >>> 0) / 2 ** 32;
+    const L = 'ABCDEFGHIJLMNOPRSTV';
+    const l = Array.from({ length: 24 }, () => ({ nom: `${L[Math.floor(rnd() * L.length)]}. ${L[Math.floor(rnd() * L.length)]}. ${L[Math.floor(rnd() * L.length)]}.`, punts: Math.round(rnd() * 60 * 100) / 100, jo: false }));
+    l.push({ nom: meuNom, punts: mevaPunt, jo: true });
+    return l;
+  }
+
+  const api = { GERENCIES, GERENCIES_PREF, ambits, unitats, centresTreball, CATEGORIES, totesCategories, PROVINCIES, VIES, DISP, seed, aplica, canviaEstat, puntuacio, llistat };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BORSA = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 'use strict';
 /* =================== Utilitats =================== */
 const $ = s => document.querySelector(s);
@@ -529,6 +706,14 @@ async function api(path, opts = {}) {
     if (p === '/api/jo' && method === 'GET') return perfilDemo(u);
     if (p === '/api/jo' && method === 'PUT') { Object.assign(u, dadesU(b)); desa(); return perfilDemo(u); }
     if (p === '/api/canvi-clau') { if (!(await verifDemo(b.actual || '', u.clau_hash))) fail('La clau actual no és correcta.', 401); clauOk(b.clau); if (b.clau !== b.clau2) fail('Les claus noves no coincideixen.'); u.clau_hash = await hashDemo(b.clau); desa(); return { ok: true }; }
+    if (p.startsWith('/api/borsa')) {
+      db.borsa = db.borsa || {};
+      if (!db.borsa[u.id]) { db.borsa[u.id] = BORSA.seed(u); desa(); }
+      const st = db.borsa[u.id];
+      if (p === '/api/borsa' && method === 'GET') return st;
+      if (p === '/api/borsa' && method === 'PUT') { BORSA.aplica(st, b.seccio, b.dades); desa(); return st; }
+      if (p === '/api/borsa/estat') { BORSA.canviaEstat(st, b.accio); desa(); return st; }
+    }
     if (p.startsWith('/api/carrera')) {
       db.carrera = db.carrera || {};
       if (!db.carrera[u.id]) { db.carrera[u.id] = CARRERA.seed(u); desa(); }
@@ -794,7 +979,7 @@ function vInici() {
   $('#app').innerHTML = `
   <h1 class="page-title">Hola, ${esc(ME.nom)}</h1><p class="page-sub">Què vols fer avui?</p>
   <div class="menus">
-    ${card('briefcase', 'Selecció i provisió', [dis('Convocatòries de selecció'), dis('Selecció temporal – Borsa de treball'), dis('Trasllat obert i permanent')])}
+    ${card('briefcase', 'Selecció i provisió', [dis('Convocatòries de selecció'), `<a href="#/borsa">Selecció temporal – Borsa de treball <span>→</span></a>`, dis('Trasllat obert i permanent')])}
     ${card('clip', "Gestió de l'acompliment", [dis("Qüestionaris d'avaluació")])}
     ${card('award', 'Desenvolupament', [`<a href="#/carrera">Carrera professional <span>→</span></a>`, dis('Formació')])}
     ${card('edit', 'Gestió curricular', [`<a href="#/curriculum/fc">Gestió de currículum <span>→</span></a>`])}
@@ -1216,6 +1401,239 @@ function cpNivells(app, titol) {
     </tbody></table></div></details>${sortir()}`;
 }
 
+/* =================== Selecció temporal (borsa de treball) =================== */
+let BS = null, BT = { tab: 'sollicitud', sub: 'gerencia' }, BSEL = new Set();
+const BTABS = { personals: 'Dades personals', sollicitud: 'Dades sol·licitud', preferencies: 'Les meves preferències', consultes: 'Consultes' };
+const BSUBS = { sollicitud: { gerencia: 'Gerència territorial', categoria: 'Categoria', estat: 'Activar/Desactivar sol·licitud' }, preferencies: { centres: 'Centre de treball', disponibilitat: 'Disponibilitat' } };
+const borsaMenu = () => [['Inici', '#/inici'], ['Candidats', '', true, [{ t: 'La meva sol·licitud', h: '#/borsa/sollicitud' }]],
+  ['Ajuda', '', false, [{ t: "Ajuda d'aquesta pantalla", h: 'javascript:ajudaBorsa()' }, { t: 'Requisits de les categories', h: 'javascript:requisitsCat()' }]]];
+async function desaBorsa(seccio, dades, msg) {
+  BS = await api('/api/borsa', { method: 'PUT', body: { seccio, dades } });
+  if (msg) toast(msg);
+  return BS;
+}
+const trash = fn => `<button class="ibtn" style="color:var(--bad)" title="Treure" onclick="${fn}">${ic('trash')}</button>`;
+const taulaB = (caps, files, buit = "No s'ha trobat cap element") => `<div class="tablewrap"><table><thead><tr><th style="width:44px"></th>${caps.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>
+  ${files.length ? files.join('') : `<tr><td colspan="${caps.length + 1}" class="empty" style="padding:18px">${buit}</td></tr>`}</tbody></table></div>
+  <div class="foot"><span>Mostrats: ${files.length ? 1 : 0} - ${files.length} / Total reg.: ${files.length}</span></div>`;
+
+async function vBorsa(tab, sub) {
+  if (!BTABS[tab]) tab = 'sollicitud';
+  if (BSUBS[tab] && !BSUBS[tab][sub]) sub = Object.keys(BSUBS[tab])[0];
+  BT = { tab, sub };
+  header('Selecció temporal', borsaMenu(), 'Candidats › La meva sol·licitud');
+  BS = await api('/api/borsa');
+  const subs = BSUBS[tab];
+  $('#app').innerHTML = `<h1 class="page-title">Inscripció i manteniment de dades</h1>
+  <div class="btabs">${Object.entries(BTABS).map(([k, v]) => `<a href="#/borsa/${k}" class="${k === tab ? 'on' : ''}">${v}</a>`).join('')}</div>
+  ${subs ? `<nav class="tabs" style="margin-bottom:18px">${Object.entries(subs).map(([k, v]) => `<a href="#/borsa/${tab}/${k}" class="${k === sub ? 'on' : ''}">${v}${k === 'estat' ? `<span class="c" style="${BS.activa ? 'background:var(--ok);border-color:var(--ok);color:#fff' : ''}">${BS.activa ? 'Activa' : 'Inactiva'}</span>` : ''}</a>`).join('')}</nav>` : ''}
+  <div id="bbody"></div>
+  <div class="bbar noprint"><button class="btn" onclick="window.print()">${ic('print')} Imprimir</button><button class="btn" onclick="ajudaBorsa()">${ic('info')} Ajuda</button><button class="btn orange" id="bdesa">${ic('check')} Desar</button><a class="btn" href="#/inici">← Sortir</a></div>`;
+  $('#bdesa').onclick = () => { const f = $('#bbody form[data-desa]'); if (f) f.requestSubmit(); else toast('Les dades ja estan desades'); };
+  const fn = { personals: bPersonals, gerencia: bGerencia, categoria: bCategoria, estat: bEstat, centres: bCentres, disponibilitat: bDisp, consultes: bConsultes }[subs ? sub : tab];
+  await fn($('#bbody'));
+}
+
+/* ---- Dades personals ---- */
+function bPersonals(el) {
+  const p = BS.personals, u = ME, v = k => esc(p[k] ?? '');
+  const ro = (l, val, b) => `<div class="field"><label class="l" style="${b ? '' : 'font-weight:500'}">${l}</label><input class="in" readonly value="${esc(val)}"></div>`;
+  const inp = (l, k, b, x = '') => `<div class="field"><label class="l" style="${b ? '' : 'font-weight:500'}">${l}${b ? ' <span class="req">*</span>' : ''}</label><input class="in" name="${k}" value="${v(k)}" ${x}></div>`;
+  const sel = (l, k, opts, b) => `<div class="field"><label class="l">${l}${b ? ' <span class="req">*</span>' : ''}</label><select class="in" name="${k}">${opts.map(o => `<option ${o === p[k] ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+  el.innerHTML = `<div class="note" style="margin-bottom:16px">${ic('info')}<div>Els camps marcats amb <span class="req">*</span> són obligatoris. El nom, els cognoms, el document, el sexe i la data de naixement es canvien a <a href="#/dades">Dades personals</a> del portal.</div></div>
+  <form data-desa novalidate>
+    <details open class="sect"><summary>Dades bàsiques</summary><div class="grid3">
+      ${ro('Nom', u.nom, 1)}${ro('Cognom 1', u.cognom1, 1)}${ro('Cognom 2', u.cognom2 || '')}
+      ${ro('Tipus de document', /^[XYZ]/.test(u.dni) ? 'NIE' : 'DNI (NIF)', 1)}${ro('DNI/NIE', u.dni, 1)}${ro('País emissor', 'Espanya')}
+      ${ro('Sexe', u.sexe, 1)}${ro('Data de naixement', fmtD(u.data_naixement), 1)}<div></div>
+      ${inp('Nacionalitat', 'nacionalitat')}${inp('Número de la Seguretat Social', 'nss', 0, 'maxlength="12" inputmode="numeric" placeholder="12 xifres"')}</div></details>
+    <details open class="sect"><summary>Domicili</summary>
+      <div class="grid3">${sel('Tipus de via', 'tipusVia', BORSA.VIES, 1)}<div class="field span2"><label class="l">Adreça <span class="req">*</span></label><input class="in" name="via" value="${v('via')}" placeholder="Nom del carrer"></div></div>
+      <div class="grid5">${inp('Número', 'numero')}${inp('Bloc', 'bloc')}${inp('Escala', 'escala')}${inp('Pis', 'pis')}${inp('Porta', 'porta')}</div>
+      <div class="grid3">${sel('Província', 'provincia', BORSA.PROVINCIES, 1)}${inp('Població', 'poblacio', 1, 'list="munis"')}${inp('CP', 'cp', 1, 'maxlength="5" inputmode="numeric"')}</div>
+      <datalist id="munis">${MUNICIPIS.map(m => `<option>${esc(m)}</option>`).join('')}</datalist></details>
+    <details open class="sect"><summary>Dades de contacte</summary><div class="grid3">${inp('Telèfon de contacte', 'tel1', 1, 'type="tel"')}${inp('Telèfon 2', 'tel2', 0, 'type="tel"')}${inp('Correu electrònic', 'email', 0, 'type="email"')}</div></details>
+    <details open class="sect"><summary>Discapacitat</summary>
+      <label class="chkline"><input type="checkbox" name="discapacitat" ${p.discapacitat ? 'checked' : ''}> Al·lego condició legal de discapacitat i capacitat per al lloc o llocs sol·licitats</label>
+      <div class="grid3" id="disc" style="margin-top:8px">${inp('Grau de discapacitat (%)', 'grau', 0, 'type="number" min="33" max="100"')}
+        <div class="field"><label class="l" style="font-weight:500">Requereix adaptació</label><label class="chkline"><input type="checkbox" name="adaptacio" ${p.adaptacio ? 'checked' : ''}> Sí</label></div>
+        <div class="field"><label class="l" style="font-weight:500">Descripció de l'adaptació</label><textarea class="in" name="descripcio" rows="2">${v('descripcio')}</textarea></div></div></details>
+  </form>`;
+  const f = el.querySelector('form');
+  const sync = () => { const d = f.discapacitat.checked; f.grau.disabled = !d; f.adaptacio.disabled = !d; f.descripcio.disabled = !d || !f.adaptacio.checked; };
+  f.discapacitat.onchange = sync; f.adaptacio.onchange = sync; sync();
+  f.onsubmit = e => { e.preventDefault(); const d = formData(f); d.discapacitat = f.discapacitat.checked; d.adaptacio = f.adaptacio.checked;
+    busy($('#bdesa'), async () => { try { await desaBorsa('personals', d, 'Dades personals desades'); f.querySelector('.alert')?.remove(); } catch (er) { showErr(f, er.message); } }); };
+}
+
+/* ---- Dades sol·licitud: Gerència territorial ---- */
+function bGerencia(el) {
+  const arbre = () => [...BSEL].length ? [...BSEL].map(g => `<details open class="tree"><summary>${ic('home')} ${esc(g)}</summary>${BORSA.ambits(g).map(a => `<label class="chkline tleaf"><input type="checkbox" data-g="${esc(g)}" value="${esc(a)}" checked> ${esc(a)}</label>`).join('')}</details>`).join('')
+    : '<p class="hint" style="padding:6px 0">Marca una o més gerències a l\'esquerra.</p>';
+  el.innerHTML = `<div class="note" style="margin-bottom:16px">${ic('info')}<div>Primer selecciona la gerència o gerències territorials i després l'hospital o el SAP on vulguis treballar. A continuació prem <b>Seleccionar centre</b> i apareixeran a la graella inferior.<br>Centres penitenciaris: les persones que hi vulguin treballar ho han d'indicar a la pestanya «Les meves preferències».</div></div>
+  <div class="gsel">
+    <div class="gbox"><div class="ghead"><b>Gerències territorials</b><button class="btn sm ghost" id="gall">Seleccionar/treure totes</button></div>
+      ${BORSA.GERENCIES.map(g => `<label class="chkline"><input type="checkbox" class="gchk" value="${esc(g)}" ${BSEL.has(g) ? 'checked' : ''}> ${esc(g)}</label>`).join('')}</div>
+    <div class="gbox"><div class="ghead"><b>Centre de treball</b><button class="btn sm ghost" id="aall">Seleccionar/treure tots</button></div><div id="arbre">${arbre()}</div></div>
+  </div>
+  <div class="actions" style="justify-content:center;margin:16px 0 22px"><button class="btn primary" id="selc">${ic('dl')} Seleccionar centre</button></div>
+  <h2 class="sec">Centres seleccionats</h2>
+  ${taulaB(['Gerència territorial', 'Àmbit/Hosp.', 'Unitat de gestió', 'Data selecció'], BS.gerencies.map((x, i) => `<tr><td>${trash(`treuGer(${i})`)}</td><td>${esc(x.gerencia)}</td><td>${esc(x.ambit)}</td><td>${esc(x.unitat)}</td><td class="code">${fmtD(x.data)}</td></tr>`))}`;
+  const refresca = () => { $('#arbre').innerHTML = arbre(); };
+  el.querySelectorAll('.gchk').forEach(c => c.onchange = () => { c.checked ? BSEL.add(c.value) : BSEL.delete(c.value); refresca(); });
+  $('#gall').onclick = () => { const tot = BSEL.size < BORSA.GERENCIES.length; BSEL = new Set(tot ? BORSA.GERENCIES : []); el.querySelectorAll('.gchk').forEach(c => c.checked = tot); refresca(); };
+  $('#aall').onclick = () => { const cs = el.querySelectorAll('#arbre input'); const tot = [...cs].some(c => !c.checked); cs.forEach(c => c.checked = tot); };
+  $('#selc').onclick = () => busy($('#selc'), async () => {
+    const nous = [...el.querySelectorAll('#arbre input:checked')].map(c => ({ gerencia: c.dataset.g, ambit: c.value }));
+    if (!nous.length) return toast('Marca primer una gerència i un centre');
+    const abans = BS.gerencies.length;
+    try { await desaBorsa('gerencies', [...BS.gerencies, ...nous]); BSEL.clear(); toast(BS.gerencies.length > abans ? `${BS.gerencies.length - abans} centre(s) afegit(s)` : 'Aquests centres ja estaven seleccionats'); vBorsa('sollicitud', 'gerencia'); } catch (er) { toast(er.message); }
+  });
+}
+async function treuGer(i) { if (!confirm('Vols treure aquest centre de la sol·licitud?')) return; await desaBorsa('gerencies', BS.gerencies.filter((_, j) => j !== i), 'Centre tret'); vBorsa('sollicitud', 'gerencia'); }
+
+/* ---- Dades sol·licitud: Categoria ---- */
+function bCategoria(el) {
+  const arbre = q => {
+    const n = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); q = n(q || '');
+    return Object.entries(BORSA.CATEGORIES).map(([area, l]) => {
+      const vis = l.filter(c => !q || n(c.nom).includes(q) || (c.esp || []).some(e => n(e).includes(q)));
+      if (!vis.length) return '';
+      return `<details ${q ? 'open' : ''} class="tree"><summary>${ic('clip')} ${esc(area)}</summary>${vis.map(c => {
+        const ja = e => BS.categories.some(x => x.categoria === c.nom && x.especialitat === (e || ''));
+        const fulla = (e) => `<div class="tleaf trow"><span>${esc(e || c.nom)}</span>${ja(e) ? '<span class="pill e-C"><i></i>Seleccionada</span>' : `<button class="btn sm" onclick='afegeixCat(${JSON.stringify(c.nom)},${JSON.stringify(e || '')})'>${ic('plus')} Afegir</button>`}</div>`;
+        return c.esp ? `<details class="tree sub" ${q ? 'open' : ''}><summary>${esc(c.nom)}</summary>${fulla('')}${c.esp.map(e => fulla(e)).join('')}</details>` : fulla('');
+      }).join('')}</details>`;
+    }).join('') || '<p class="hint">Cap categoria coincideix amb la cerca.</p>';
+  };
+  el.innerHTML = `<div class="catsearch"><label class="l" style="margin:0">Cercar categoria</label><div class="search" style="flex:1;max-width:360px">${ic('search')}<input class="in" id="cq" placeholder="Ex.: infermer, zelador…"></div></div>
+  <div class="gbox" style="margin-bottom:8px"><div class="ghead"><b>Categoria</b></div><div id="carbre">${arbre('')}</div></div>
+  <div style="text-align:right;margin-bottom:18px"><a href="javascript:requisitsCat()">Veure requisits per a cada categoria</a></div>
+  <h2 class="sec">Categories seleccionades</h2>
+  ${taulaB(['Categoria', 'Especialitat', 'Data selecció'], BS.categories.map((x, i) => `<tr><td>${trash(`treuCat(${i})`)}</td><td>${esc(x.categoria)}</td><td>${esc(x.especialitat || '')}</td><td class="code">${fmtD(x.data)}</td></tr>`))}
+  <div class="actions"><button class="btn primary" onclick="comprovaReq()" ${BS.categories.length ? '' : 'disabled'}>${ic('check')} Comprovar requisits categories seleccionades</button></div>`;
+  $('#cq').oninput = e => { $('#carbre').innerHTML = arbre(e.target.value); };
+}
+async function afegeixCat(cat, esp) { try { await desaBorsa('categories', [...BS.categories, { categoria: cat, especialitat: esp }], 'Categoria afegida'); vBorsa('sollicitud', 'categoria'); } catch (er) { toast(er.message); } }
+async function treuCat(i) { if (!confirm('Vols treure aquesta categoria?')) return; await desaBorsa('categories', BS.categories.filter((_, j) => j !== i), 'Categoria treta'); vBorsa('sollicitud', 'categoria'); }
+function requisitsCat() {
+  openModal(`<div class="mh"><h3>Requisits per a cada categoria</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div><div class="mb">
+  ${Object.entries(BORSA.CATEGORIES).map(([a, l]) => `<h2 class="sec" style="font-size:15px">${esc(a)}</h2><table style="margin-bottom:16px"><tbody>${l.map(c => `<tr><td style="width:40%"><b>${esc(c.nom)}</b>${c.esp ? `<div class="sub">${c.esp.map(esc).join(', ')}</div>` : ''}</td><td>${esc(c.req)}</td></tr>`).join('')}</tbody></table>`).join('')}
+  <p class="hint">A totes les categories cal acreditar el coneixement de llengua catalana del nivell que correspongui. Requisits orientatius del prototip.</p></div>
+  <div class="mf"><button class="btn primary" onclick="closeModal()">Tancar</button></div>`);
+}
+async function comprovaReq() {
+  const { merits } = await api('/api/merits'), acad = merits.filter(m => m.apartat === 'acad' && m.estat !== 'DUP');
+  const cat = merits.filter(m => m.apartat === 'fc' && m.tipus === "Títols oficials d'idiomes" && m.subtipus === 'Català');
+  const tot = BORSA.totesCategories();
+  openModal(`<div class="mh"><h3>Comprovació de requisits</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div><div class="mb">
+  <p style="margin-top:0">Titulacions al teu currículum: ${acad.length ? acad.map(m => `<b>${esc(m.nom)}</b> ${estatPill(m.estat)}`).join(', ') : '<span style="color:var(--bad)">cap</span>'} · Català: ${cat.length ? cat.map(m => esc(m.nom)).join(', ') : '<span style="color:var(--bad)">no informat</span>'}</p>
+  <table><thead><tr><th>Categoria</th><th>Requisit</th><th>Resultat</th></tr></thead><tbody>
+  ${BS.categories.map(x => { const c = tot.find(t => t.nom === x.categoria); const ok = acad.some(m => m.estat === 'C' || m.estat === 'PVA' || m.estat === 'PCL') && cat.length;
+    return `<tr><td>${esc(x.categoria)}${x.especialitat ? `<div class="sub">${esc(x.especialitat)}</div>` : ''}</td><td>${esc(c.req)}</td><td>${ok ? '<span class="pill e-C"><i></i>Documentació informada</span>' : '<span class="pill e-AII"><i></i>Falta documentació</span>'}</td></tr>`; }).join('')}
+  </tbody></table><p class="hint">Comprovació orientativa: mira si tens la titulació i el català informats al currículum. La validació definitiva la fa RRHH.</p></div>
+  <div class="mf"><a class="btn" href="#/curriculum/acad" onclick="closeModal()">Anar al currículum</a><button class="btn primary" onclick="closeModal()">Tancar</button></div>`);
+}
+
+/* ---- Dades sol·licitud: Activar/Desactivar ---- */
+function bEstat(el) {
+  const r = BS.registre;
+  el.innerHTML = `<div class="estatbar ${BS.activa ? 'on' : ''}">${ic('info')}<b>${BS.activa ? 'Sol·licitud activada' : r ? 'Sol·licitud desactivada' : 'Sol·licitud no registrada'}</b><span class="sp"></span>
+    <button class="btn ${BS.activa ? '' : 'orange'}" id="best">${BS.activa ? 'Desactivar sol·licitud' : r ? 'Activar sol·licitud' : 'Registrar i activar sol·licitud'}</button></div>
+  ${r ? `<div class="registre"><div>Portal RRHH (prototip)</div><div>Selecció temporal</div><hr><div><span>Número:</span> <b>${esc(r.numero)}</b></div><div><span>Data:</span> <b>${fmtDT(r.data)}</b></div><hr><div>Registre d'entrada</div></div>`
+       : `<div class="note" style="margin:18px 0">${ic('info')}<div>Per registrar la sol·licitud cal tenir desades les <b>dades personals</b> obligatòries, almenys una <b>gerència territorial</b> i almenys una <b>categoria</b>.<br>
+          ${BS.gerencies.length ? '✓' : '✗'} Gerències: ${BS.gerencies.length} · ${BS.categories.length ? '✓' : '✗'} Categories: ${BS.categories.length} · ${BS.personals.tel1 && BS.personals.via && BS.personals.cp ? '✓ Dades personals completes' : '✗ Dades personals incompletes'}</div></div>`}
+  ${BS.historial.length ? `<h2 class="sec" style="font-size:15px">Historial</h2><ul class="timeline">${BS.historial.map(h => `<li><time>${fmtDT(h.data)}</time>${esc(h.text)}</li>`).join('')}</ul>` : ''}`;
+  $('#best').onclick = () => {
+    if (BS.activa && !confirm('Si desactives la sol·licitud no rebràs ofertes de nomenament fins que la tornis a activar. Vols continuar?')) return;
+    busy($('#best'), async () => { try { BS = await api('/api/borsa/estat', { method: 'POST', body: { accio: BS.activa ? 'desactivar' : 'activar' } }); toast(BS.activa ? 'Sol·licitud activada' : 'Sol·licitud desactivada'); vBorsa('sollicitud', 'estat'); } catch (er) { toast(er.message); } });
+  };
+}
+
+/* ---- Les meves preferències ---- */
+const notaPref = () => `<div class="note" style="margin-top:18px">${ic('info')}<div><b>Nota:</b> la manifestació de preferències és totalment voluntària. La seva finalitat és merament informativa per a nomenaments de fins a 1 mes de durada.</div></div>`;
+function bCentres(el) {
+  const c = BS.preferencies.centres;
+  el.innerHTML = `<div class="gsel">
+    <div class="gbox">
+      <div class="field"><label class="l">Gerència territorial</label><select class="in" id="pg"><option value="">Selecciona…</option>${BORSA.GERENCIES_PREF.map(g => `<option>${esc(g)}</option>`).join('')}</select></div>
+      <div class="field"><label class="l">Àmbit/Hosp.</label><select class="in" id="pa" disabled><option>Selecciona primer la gerència</option></select></div>
+      <div class="field"><label class="l">Unitat de gestió</label><select class="in" id="pu" disabled><option>— Tots —</option></select></div></div>
+    <div class="gbox"><div class="ghead"><b>Centre de treball</b><button class="btn sm ghost" id="pall">Seleccionar tots</button></div><div id="pc"><p class="hint">Tria una gerència i un àmbit.</p></div></div>
+  </div>
+  <div class="actions" style="justify-content:flex-start;margin:14px 0 20px"><button class="btn primary" id="psel">${ic('dl')} Seleccionar centre de treball</button></div>
+  ${taulaB(['Gerència territorial', 'Àmbit/Hosp.', 'Unitat de gestió', 'Centre de treball'], c.map((x, i) => `<tr><td>${trash(`treuPref(${i})`)}</td><td>${esc(x.gerencia)}</td><td>${esc(x.ambit)}</td><td>${esc(x.unitat)}</td><td>${esc(x.centre)}</td></tr>`))}${notaPref()}`;
+  const pg = $('#pg'), pa = $('#pa'), pu = $('#pu'), pc = $('#pc');
+  const centres = () => { pc.innerHTML = pa.value ? ['Tots', ...BORSA.centresTreball(pa.value)].map(x => `<label class="chkline"><input type="checkbox" value="${esc(x)}"> ${esc(x)}</label>`).join('') : '<p class="hint">Tria una gerència i un àmbit.</p>'; };
+  pg.onchange = () => { pa.disabled = !pg.value; pa.innerHTML = pg.value ? BORSA.ambits(pg.value).map(a => `<option>${esc(a)}</option>`).join('') : '<option>Selecciona primer la gerència</option>'; pa.onchange(); };
+  pa.onchange = () => { pu.disabled = !pg.value; pu.innerHTML = pg.value ? BORSA.unitats(pa.value).map(u => `<option>${esc(u)}</option>`).join('') : '<option>— Tots —</option>'; centres(); };
+  $('#pall').onclick = () => pc.querySelectorAll('input').forEach(i => i.checked = true);
+  $('#psel').onclick = () => busy($('#psel'), async () => {
+    const sel = [...pc.querySelectorAll('input:checked')].map(i => i.value);
+    if (!pg.value || !sel.length) return toast('Tria una gerència, un àmbit i almenys un centre');
+    const nous = (sel.includes('Tots') ? ['Tots'] : sel).map(centre => ({ gerencia: pg.value, ambit: pa.value, unitat: pu.value, centre }));
+    try { await desaBorsa('preferencies', { ...BS.preferencies, centres: [...c, ...nous] }, 'Preferència afegida'); vBorsa('preferencies', 'centres'); } catch (er) { toast(er.message); }
+  });
+}
+async function treuPref(i) { await desaBorsa('preferencies', { ...BS.preferencies, centres: BS.preferencies.centres.filter((_, j) => j !== i) }, 'Preferència treta'); vBorsa('preferencies', 'centres'); }
+function bDisp(el) {
+  const d = BS.preferencies.disponibilitat, D = BORSA.DISP;
+  const radios = (k, l) => `<div class="dgrp"><label class="l">${l}</label>${D[k].map(o => `<label class="chkline"><input type="radio" name="${k}" value="${esc(o)}" ${d[k] === o ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div>`;
+  el.innerHTML = `<form data-desa class="dispgrid">
+    <div>${radios('periode', 'Període')}<div class="vac">${D.vacances.map(v => `<label class="chkline"><input type="checkbox" name="vacances" value="${v}" ${d.vacances.includes(v) ? 'checked' : ''}> ${v}</label>`).join('')}</div>${radios('torn', 'Torn')}</div>
+    <div>${radios('dies', 'Dies de la setmana')}${radios('dedicacio', 'Dedicació')}</div>
+  </form>${notaPref()}`;
+  const f = el.querySelector('form');
+  const sync = () => { const vac = f.periode.value === D.periode[1]; f.querySelectorAll('[name=vacances]').forEach(c => c.disabled = !vac); };
+  const llegeix = () => ({ ...BS.preferencies, disponibilitat: { periode: f.periode.value, vacances: [...f.querySelectorAll('[name=vacances]:checked')].map(c => c.value), dies: f.dies.value, torn: f.torn.value, dedicacio: f.dedicacio.value } });
+  f.onchange = e => { if (e.target.name === 'periode' && f.periode.value === D.periode[1] && !f.querySelector('[name=vacances]:checked')) f.querySelector('[name=vacances][value=Estiu]').checked = true; sync();
+    desaBorsa('preferencies', llegeix(), 'Disponibilitat desada').catch(er => toast(er.message)); };
+  f.onsubmit = e => { e.preventDefault(); desaBorsa('preferencies', llegeix(), 'Disponibilitat desada').catch(er => toast(er.message)); };
+  sync();
+}
+
+/* ---- Consultes ---- */
+let BPUNT = null;
+async function bConsultes(el) {
+  const [{ merits }, cp] = await Promise.all([api('/api/merits'), api('/api/carrera')]);
+  BPUNT = BORSA.puntuacio(merits, CARRERA.serveisPrestats(cp.vinculacions).dies);
+  const gers = [...new Set(BS.gerencies.map(g => g.gerencia))];
+  el.innerHTML = `<nav class="tabs" style="margin-bottom:18px"><a class="on">Categoria/Puntuació</a></nav>
+  ${taulaB(['Categoria', 'Especialitat', 'Gerència territorial', ''], BS.categories.map((x, i) => `<tr><td><button class="ibtn" title="Detall de la puntuació" onclick="detallPunt(${i})">${ic('zoom')}</button></td><td>${esc(x.categoria)}</td><td>${esc(x.especialitat)}</td>
+    <td><select class="in" id="cg${i}" style="padding:6px 10px">${gers.length ? '' : '<option value="">Selecciona la gerència a llistar</option>'}${(gers.length ? gers : BORSA.GERENCIES).map(g => `<option>${esc(g)}</option>`).join('')}</select></td>
+    <td style="white-space:nowrap"><button class="btn sm" title="Llistat per ordre alfabètic" onclick="llistaBorsa(${i},'az')">A-Z</button> <button class="btn sm" title="Llistat per puntuació" onclick="llistaBorsa(${i},'19')">1-9</button></td></tr>`), 'Encara no has seleccionat cap categoria a «Dades sol·licitud».')}
+  <div class="note" style="margin-top:16px">${ic('info')}<div>Les categories que tinguin alguna exclusió o suspensió vigent es mostrarien en <span style="color:var(--bad);font-weight:600">text vermell</span>. Ara mateix no en tens cap.</div></div>`;
+}
+function detallPunt(i) {
+  const x = BS.categories[i];
+  openModal(`<div class="mh"><h3>Puntuació · ${esc(x.categoria)}</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div><div class="mb">
+  <table><tbody>${BPUNT.parts.map(([k, v]) => `<tr><td>${k}</td><td style="text-align:right" class="code">${v.toFixed(2)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td style="text-align:right"><b>${BPUNT.total.toFixed(2)}</b></td></tr></tbody></table>
+  <p class="hint">Puntuació orientativa calculada amb el currículum (sense els mèrits AII o duplicats) i els serveis prestats de l'expedient.</p></div>
+  <div class="mf"><a class="btn" href="#/curriculum/fc" onclick="closeModal()">Millorar el currículum</a><button class="btn primary" onclick="closeModal()">Tancar</button></div>`);
+}
+function llistaBorsa(i, ordre) {
+  const x = BS.categories[i], g = $('#cg' + i).value;
+  if (!g) return toast('Selecciona la gerència a llistar');
+  const l = BORSA.llistat(x.categoria + x.especialitat, g, `${ME.cognom1.toUpperCase()} ${(ME.cognom2 || '').toUpperCase()}, ${ME.nom.toUpperCase()}`.replace('  ', ' '), BPUNT.total);
+  const perPunts = [...l].sort((a, b) => b.punts - a.punts), pos = perPunts.findIndex(c => c.jo) + 1;
+  const ord = ordre === 'az' ? [...l].sort((a, b) => a.nom.localeCompare(b.nom)) : perPunts;
+  openModal(`<div class="mh"><h3>Borsa · ${esc(x.categoria)} · ${esc(g)}</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div><div class="mb">
+  <div class="alert ok">La teva posició per puntuació: <b>${pos}</b> de ${l.length} · ${BPUNT.total.toFixed(2)} punts${BS.activa ? '' : ' · <b>la sol·licitud està desactivada</b>'}</div>
+  <div class="tablewrap" style="max-height:52vh;overflow:auto"><table><thead><tr><th>#</th><th>Candidat/a</th><th style="text-align:right">Puntuació</th></tr></thead><tbody>
+  ${ord.map((c, k) => `<tr style="${c.jo ? 'background:#fff1df;font-weight:700' : ''}"><td class="code">${ordre === 'az' ? '' : k + 1}</td><td>${esc(c.nom)}${c.jo ? ' (tu)' : ''}</td><td style="text-align:right" class="code">${c.punts.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="hint">Llistat fictici del prototip: la resta de candidats són inventats i es mostren només amb inicials.</p></div>
+  <div class="mf"><button class="btn primary" onclick="closeModal()">Tancar</button></div>`);
+}
+
+function ajudaBorsa() {
+  const t = { personals: 'Revisa i completa el domicili i el telèfon de contacte, que són obligatoris. Prem «Desar» per guardar-ho.',
+    sollicitud: "1) A «Gerència territorial» marca on vols treballar i prem «Seleccionar centre». 2) A «Categoria» afegeix les categories per a les quals t'inscrius. 3) A «Activar/Desactivar» registra i activa la sol·licitud. Mentre estigui desactivada no rebràs ofertes.",
+    preferencies: "Opcional. Indica centres concrets i la teva disponibilitat (període, dies, torn i dedicació) per a nomenaments de fins a un mes. Els canvis de disponibilitat es desen sols.",
+    consultes: 'Consulta la teva puntuació per categoria (lupa) i la posició a la borsa per gerència, per ordre alfabètic (A-Z) o per puntuació (1-9).' }[BT.tab];
+  openModal(`<div class="mh"><h3>Ajuda · ${BTABS[BT.tab]}</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div><div class="mb"><p style="margin:0">${t}</p></div><div class="mf"><button class="btn primary" onclick="closeModal()">Entesos</button></div>`);
+}
+
+
 /* =================== Router =================== */
 async function route() {
   closeModal();
@@ -1225,7 +1643,7 @@ async function route() {
   if (publiques[page]) { if (ME && page === 'login') return location.hash = '#/inici'; return publiques[page](); }
   if (!ME) return location.hash = '#/login';
   try {
-    await ({ inici: vInici, clau: vClau, dades: vDades, curriculum: () => vCurriculum(arg), carrera: () => vCarrera(arg) }[page] || vInici)();
+    await ({ inici: vInici, clau: vClau, dades: vDades, curriculum: () => vCurriculum(arg), carrera: () => vCarrera(arg), borsa: () => vBorsa(arg, h.split('/')[3]) }[page] || vInici)();
   } catch (er) { toast(er.message); }
   window.scrollTo(0, 0);
 }

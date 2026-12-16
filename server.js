@@ -8,6 +8,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const CARRERA = require('./public/carrera-core.js');
+const BORSA = require('./public/borsa-core.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
@@ -68,6 +69,10 @@ CREATE TABLE IF NOT EXISTS merits (
   modificat TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS carrera (
+  usuari_id INTEGER PRIMARY KEY REFERENCES usuaris(id) ON DELETE CASCADE,
+  dades TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS borsa (
   usuari_id INTEGER PRIMARY KEY REFERENCES usuaris(id) ON DELETE CASCADE,
   dades TEXT NOT NULL
 );
@@ -312,6 +317,19 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true });
   }
 
+
+  // --- Selecció temporal (borsa de treball) ---
+  if (p.startsWith('/api/borsa')) {
+    const fila = db.prepare('SELECT dades FROM borsa WHERE usuari_id=?').get(u.id);
+    const state = fila ? JSON.parse(fila.dades) : BORSA.seed(u);
+    const desa = () => db.prepare('INSERT INTO borsa(usuari_id, dades) VALUES (?,?) ON CONFLICT(usuari_id) DO UPDATE SET dades=excluded.dades').run(u.id, JSON.stringify(state));
+    if (!fila) desa();
+    try {
+      if (p === '/api/borsa' && m === 'GET') return send(res, 200, state);
+      if (p === '/api/borsa' && m === 'PUT') { const b = await llegeixBody(req); BORSA.aplica(state, b.seccio, b.dades); desa(); return send(res, 200, state); }
+      if (p === '/api/borsa/estat' && m === 'POST') { const b = await llegeixBody(req); BORSA.canviaEstat(state, b.accio); desa(); return send(res, 200, state); }
+    } catch (e) { if (e.status) return err(res, e.status, e.message); throw e; }
+  }
   // --- Carrera professional ---
   if (p.startsWith('/api/carrera')) {
     const fila = db.prepare('SELECT dades FROM carrera WHERE usuari_id=?').get(u.id);
