@@ -349,3 +349,25 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
   #app .tablewrap tbody td select.in{width:100%}
   .foot{flex-wrap:wrap}
 }
+
+/* ---------- Desplegable d'aplicacions (barra de l'usuari) ---------- */
+.apps .appbtn{text-transform:none;letter-spacing:0;display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--sky-line);border-radius:999px;padding:5px 12px;font:inherit;font-weight:600;color:var(--navy);font-size:13px;cursor:pointer;white-space:nowrap}
+.apps .appbtn:hover,.apps.open .appbtn{border-color:var(--navy);background:#fff}
+.apps .appbtn svg{width:15px;height:15px}
+.apps .appm{display:none;position:absolute;right:0;top:calc(100% + 6px);min-width:250px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 18px 40px -12px rgba(16,24,40,.35);z-index:60}
+.apps.open .appm{display:block}
+.apps:hover>.appm{display:none}.apps.open:hover>.appm{display:block}
+.apps .appm a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+.apps .appm a:hover{background:var(--row)}
+.apps .appm a.on{background:var(--sky);color:var(--navy)}
+.apps .appm a svg{width:18px;height:18px;color:var(--navy)}
+@media (max-width:640px){
+  .cpcards{grid-template-columns:1fr!important}
+  .cpkpis{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
+  .cpkpis div{padding:10px 10px}.cpkpis span{font-size:11.5px;line-height:1.25}.cpkpis b{font-size:18px}
+  .userbar{position:relative}
+  .apps{order:3;width:100%}
+  .apps .appbtn{width:100%;justify-content:center;padding:9px 12px;font-size:14px}
+  .apps .appm{left:0;right:0;min-width:0}
+  .apps .appm a{padding:13px 14px;font-size:15px}
+}

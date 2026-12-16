@@ -69,6 +69,14 @@ function pwField(name, label, opts = '') {
 
 /* =================== Capçalera =================== */
 let ME = null, CAT = null;
+/* Desplegable de la dreta per canviar d'aplicació (el mateix que hi ha a l'Inici) */
+const APPS = [['inici', 'home', 'Inici', '#/inici'], ['curriculum', 'edit', 'Gestió de currículum', '#/curriculum/fc'], ['carrera', 'award', 'Carrera professional', '#/carrera'],
+  ['borsa', 'briefcase', 'Selecció temporal', '#/borsa'], ['dades', 'user', 'Dades personals', '#/dades'], ['clau', 'check', 'Canvi de clau', '#/clau']];
+function appsMenu() {
+  const pg = (location.hash.split('/')[1] || 'inici'), act = APPS.find(a => a[0] === pg) || APPS[0];
+  return `<div class="dd apps"><button type="button" class="appbtn" onclick="this.parentNode.classList.toggle('open')" aria-label="Canviar d'aplicació">${ic(act[1])}<span>${act[2]}</span> ▾</button>
+    <div class="appm">${APPS.map(a => `<a href="${a[3]}" class="${a === act ? 'on' : ''}">${ic(a[1])}${a[2]}</a>`).join('')}</div></div>`;
+}
 function header(title, menu, crumb) {
   const logged = !!ME;
   $('#header').innerHTML = `
@@ -83,7 +91,7 @@ function header(title, menu, crumb) {
   </div>
   <nav class="menu">${menu.map(menuItem).join('')}</nav>
   <div class="userbar"><span class="crumb">${crumb || ''}</span>
-    ${logged ? `<span class="tag">Carrera professional</span><span class="who"><span class="av">${esc(ME.nom[0] + ME.cognom1[0])}</span>${esc((ME.cognom1 + ' ' + ME.cognom2).trim().toUpperCase() + ', ' + ME.nom.toUpperCase())}</span>`
+    ${logged ? `${appsMenu()}<span class="who"><span class="av">${esc(ME.nom[0] + ME.cognom1[0])}</span>${esc((ME.cognom1 + ' ' + ME.cognom2).trim().toUpperCase() + ', ' + ME.nom.toUpperCase())}</span>`
              : `<span class="who" style="font-weight:500;color:var(--muted)">${ic('user', '').replace('<svg', '<svg width="16" height="16"')} Desconnectat: <a href="#/login">Iniciar sessió</a></span>`}
   </div>`;
 }
@@ -943,6 +951,7 @@ function ajudaBorsa() {
 /* =================== Router =================== */
 async function route() {
   closeModal();
+  document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open'));
   const h = location.hash || '#/login', [, page, arg] = h.split('/');
   const publiques = { login: vLogin, alta: vAlta, recuperar: vRecuperar };
   if (!ME) { try { ME = await api('/api/jo'); } catch { ME = null; } }
