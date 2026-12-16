@@ -454,7 +454,7 @@ function vLogin() {
   <div class="auth">
     <div class="card">
       <h2 class="sec">Connexió per a usuaris registrats</h2>
-      <p class="page-sub" style="margin-bottom:18px">Si ja t'has registrat abans, identifica't per iniciar la sessió.</p>
+      <p class="page-sub" style="margin-bottom:18px">Si ja t'has registrat abans, identifica't per iniciar la sessió.</p><div class="alert err" style="margin-bottom:16px"><b>Web de demostració.</b> No hi escriguis la clau real de cap sistema de la teva feina: inventa\'n una. Les dades només es desen en aquest navegador.</div>
       <form id="f" novalidate>
         <div class="field"><label class="l">Nom d'usuari (DNI o NIE)</label><input class="in" name="dni" autocomplete="username" placeholder="000000000T" required></div>
         ${pwField('clau_login', 'Clau', 'autocomplete="current-password" required').replace(' <span class="req">*</span>', '')}
