@@ -7,6 +7,80 @@ const store = {
   get() { try { return JSON.parse(localStorage.getItem(DEMO_KEY)) || null; } catch { return MEM.db || null; } },
   set(v) { MEM.db = v; try { localStorage.setItem(DEMO_KEY, JSON.stringify(v)); } catch { } },
 };
+
+/* ===== Mode núvol (Supabase) =====
+   Si supabase-config.js té url i clau, les dades es desen a Supabase i es poden
+   consultar des de qualsevol navegador. Si no, tot funciona en mode local. */
+const SB = (typeof SUPABASE !== 'undefined' && SUPABASE.url && SUPABASE.key) ? SUPABASE : null;
+const SB_TOKEN = 'gestio-curriculum-sessio';
+const sbToken = () => { try { return localStorage.getItem(SB_TOKEN) || ''; } catch { return MEM.token || ''; } };
+const sbSetToken = t => { MEM.token = t; try { t ? localStorage.setItem(SB_TOKEN, t) : localStorage.removeItem(SB_TOKEN); } catch { } };
+async function rpc(fn, args) {
+  const h = { 'Content-Type': 'application/json', apikey: SB.key };
+  if (SB.key.startsWith('eyJ')) h.Authorization = 'Bearer ' + SB.key;
+  let r;
+  try { r = await fetch(SB.url.replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers: h, body: JSON.stringify(args || {}) }); }
+  catch { fail('No es pot connectar amb la base de dades. Revisa la connexió a internet.', 503); }
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch { }
+  if (!r.ok) {
+    if (r.status === 404 || (j && j.code === 'PGRST202')) fail("La base de dades encara no està preparada: cal executar supabase/esquema.sql a Supabase.", 500);
+    const m = (j && j.message) || 'Error de la base de dades.';
+    fail(m, m === 'Sessió no iniciada.' ? 401 : 400);
+  }
+  return j;
+}
+async function sbApi(path, opts) {
+  const b = opts.body || {}, method = opts.method || 'GET', url = new URL(path, 'http://demo'), p = url.pathname;
+  if (p === '/api/valida-dni') {
+    const dni = validaDoc(b.dni); if (!dni) return { valid: false, missatge: 'Format o lletra incorrectes.' };
+    const ex = await rpc('rrhh_dni_existeix', { p_dni: dni });
+    return { valid: !ex, dni, missatge: ex ? 'Aquest DNI/NIE ja està registrat.' : "Número d'identificació correcte." };
+  }
+  if (p === '/api/registre') {
+    const dni = validaDoc(b.dni); if (!dni) fail('El DNI/NIE no és vàlid.');
+    clauOk(b.clau); if (b.clau !== b.clau2) fail('Les claus no coincideixen.');
+    if (!String(b.pregunta || '').trim() || normR(b.resposta).length < 2) fail('La pregunta i la resposta de seguretat són obligatòries.');
+    const d = dadesU(b);
+    sbSetToken(await rpc('rrhh_registre', { p_dni: dni, p_clau: b.clau, p_pregunta: String(b.pregunta).trim(), p_resposta: normR(b.resposta), p_perfil: d }));
+    return { ok: true, dni };
+  }
+  if (p === '/api/login') {
+    const dni = validaDoc(b.dni); if (!dni) fail("Nom d'usuari o clau incorrectes.", 401);
+    const r = await rpc('rrhh_login', { p_dni: dni, p_clau: b.clau || '' });
+    if (r.error) fail(r.error, 401);
+    sbSetToken(r.token); return { ok: true };
+  }
+  if (p === '/api/logout') { await rpc('rrhh_logout', { p_token: sbToken() }).catch(() => { }); sbSetToken(''); return { ok: true }; }
+  if (p === '/api/recuperar/pregunta') { const dni = validaDoc(b.dni); if (!dni) fail('No hi ha cap usuari registrat amb aquest DNI/NIE.', 404); return { pregunta: await rpc('rrhh_pregunta', { p_dni: dni }) }; }
+  if (p === '/api/recuperar') {
+    const dni = validaDoc(b.dni); if (!dni) fail('Usuari no trobat.', 404);
+    clauOk(b.clau); if (b.clau !== b.clau2) fail('Les claus no coincideixen.');
+    const e = await rpc('rrhh_recupera', { p_dni: dni, p_resposta: normR(b.resposta), p_clau: b.clau }); if (e) fail(e, 401);
+    return { ok: true };
+  }
+  if (!sbToken()) fail('Sessió no iniciada.', 401);
+  if (p === '/api/canvi-clau') {
+    clauOk(b.clau); if (b.clau !== b.clau2) fail('Les claus noves no coincideixen.');
+    await rpc('rrhh_canvi_clau', { p_token: sbToken(), p_actual: b.actual || '', p_nova: b.clau }); return { ok: true };
+  }
+  const db = await sbCarrega(), u = db.usuaris[0];
+  let canvi = false;
+  const res = await rutes(db, u, p, url, b, method, () => { canvi = true; });
+  if (canvi) await sbDesa(db);
+  return res;
+}
+async function sbCarrega() {
+  const r = await rpc('rrhh_llegeix', { p_token: sbToken() }), d = r.dades || {};
+  return { usuaris: [{ ...r.perfil, id: 1, dni: r.dni }], merits: (d.merits || []).map(m => ({ ...m, usuari: 1 })), seq: d.seq || 6500000, sessio: r.dni,
+    carrera: d.carrera ? { 1: d.carrera } : {}, borsa: d.borsa ? { 1: d.borsa } : {} };
+}
+async function sbDesa(db) {
+  const tok = sbToken();
+  for (const m of db.merits) if (m.doc_dades) { await rpc('rrhh_doc_desa', { p_token: tok, p_codi: m.codi, p_nom: m.doc_nom, p_dades: m.doc_dades }); m.doc_dades = null; }
+  const { id, dni, ...perfil } = db.usuaris[0];
+  await rpc('rrhh_desa', { p_token: tok, p_perfil: perfil, p_dades: { merits: db.merits.map(({ usuari, doc_dades, ...m }) => m), seq: db.seq, carrera: db.carrera[1] || null, borsa: db.borsa[1] || null } });
+}
+
 function demoDB() { return store.get() || { usuaris: [], merits: [], seq: 6500000, sessio: null }; }
 const APARTATS_DEMO = {
   acad: { 'Titulació universitària': ['Diplomatura', 'Grau', 'Llicenciatura', 'Màster oficial', 'Postgrau', 'Doctorat'], 'Formació professional': ['Cicle formatiu de grau mitjà', 'Cicle formatiu de grau superior'], 'Especialitat sanitària': ['Infermeria especialista (EIR)', 'Metge especialista (MIR)', 'Altres especialitats'] },
@@ -62,6 +136,7 @@ async function api(path, opts = {}) {
   const url = new URL(path, 'http://demo'), p = url.pathname;
   const desa = () => store.set(db);
   try {
+    if (SB) return await sbApi(path, opts);
     if (p === '/api/valida-dni') { const dni = validaDoc(b.dni); if (!dni) return { valid: false, missatge: 'Format o lletra incorrectes.' }; const ex = db.usuaris.some(u => u.dni === dni); return { valid: !ex, dni, missatge: ex ? 'Aquest DNI/NIE ja està registrat.' : "Número d'identificació correcte." }; }
     if (p === '/api/registre') {
       const dni = validaDoc(b.dni); if (!dni) fail('El DNI/NIE no és vàlid.');
@@ -88,65 +163,73 @@ async function api(path, opts = {}) {
     }
     const u = db.usuaris.find(x => x.dni === db.sessio);
     if (!u) { const e = new Error('Sessió no iniciada.'); e.status = 401; throw e; }
-    if (p === '/api/jo' && method === 'GET') return perfilDemo(u);
-    if (p === '/api/jo' && method === 'PUT') { Object.assign(u, dadesU(b)); desa(); return perfilDemo(u); }
     if (p === '/api/canvi-clau') { if (!(await verifDemo(b.actual || '', u.clau_hash))) fail('La clau actual no és correcta.', 401); clauOk(b.clau); if (b.clau !== b.clau2) fail('Les claus noves no coincideixen.'); u.clau_hash = await hashDemo(b.clau); desa(); return { ok: true }; }
-    if (p.startsWith('/api/borsa')) {
-      db.borsa = db.borsa || {};
-      if (!db.borsa[u.id]) { db.borsa[u.id] = BORSA.seed(u); desa(); }
-      const st = db.borsa[u.id];
-      if (p === '/api/borsa' && method === 'GET') return st;
-      if (p === '/api/borsa' && method === 'PUT') { BORSA.aplica(st, b.seccio, b.dades); desa(); return st; }
-      if (p === '/api/borsa/estat') { BORSA.canviaEstat(st, b.accio); desa(); return st; }
-    }
-    if (p.startsWith('/api/carrera')) {
-      db.carrera = db.carrera || {};
-      if (!db.carrera[u.id]) { db.carrera[u.id] = CARRERA.seed(u); desa(); }
-      const st = db.carrera[u.id];
-      const resp = () => ({ ...st, campanyes: CARRERA.CAMPANYES, grups: CARRERA.GRUPS, nivellsReq: CARRERA.NIVELLS });
-      if (p === '/api/carrera' && method === 'GET') return resp();
-      if (p === '/api/carrera/sollicituds' && method === 'POST') { const s = CARRERA.novaSollicitud(st, b, u, db.merits.filter(m => m.usuari === u.id)); desa(); return s; }
-      const ms = p.match(/^\/api\/carrera\/sollicituds\/([\w-]+)\/(renuncia|resoldre)$/);
-      if (ms) { const s = ms[2] === 'renuncia' ? CARRERA.renuncia(st, ms[1]) : CARRERA.simulaResolucio(st, ms[1]); desa(); return s; }
-    }
-    if (p === '/api/cataleg') return { apartats: APARTATS_DEMO, estats: ESTATS_DEMO };
-    const mine = db.merits.filter(m => m.usuari === u.id);
-    if (p === '/api/merits' && method === 'GET') {
-      const ap = url.searchParams.get('apartat');
-      const comptes = {}; mine.forEach(m => comptes[m.apartat] = (comptes[m.apartat] || 0) + 1);
-      return { merits: mine.filter(m => !ap || m.apartat === ap).map(publicM), comptes };
-    }
-    if (p === '/api/merits' && method === 'POST') {
-      const d = dadesM(b), doc = b.document;
-      if (doc && doc.dades && doc.dades.length > 7 * 1024 * 1024) fail('El document supera els 5 MB.');
-      const estat = estatDe(db, u.id, d, !!doc);
-      const codi = ++db.seq;
-      db.merits.push({ codi, usuari: u.id, ...d, estat, cc: 0, au: 0, doc_nom: doc ? doc.nom : null, doc_dades: doc ? doc.dades : null, creat: avui(), historial: [{ data: avui(), text: 'Alta de la dada per part del professional' }, { data: avui(), text: `Estat: ${estat} – ${ESTATS_DEMO[estat]}` }] });
-      desa(); return { codi, estat };
-    }
-    const mm = p.match(/^\/api\/merits\/(\d+)$/);
-    if (mm) {
-      const m = mine.find(x => x.codi === Number(mm[1])); if (!m) fail('Dada no trobada.', 404);
-      if (method === 'GET') return publicM(m);
-      if (m.estat === 'C') fail('Les dades validades (estat C) no es poden modificar.', 403);
-      if (method === 'PUT') {
-        const d = dadesM({ ...b, apartat: m.apartat }), doc = b.document;
-        const estat = estatDe(db, u.id, d, !!(doc || m.doc_dades), m.codi);
-        Object.assign(m, d); if (doc) { m.doc_nom = doc.nom; m.doc_dades = doc.dades; }
-        m.historial.push({ data: avui(), text: 'Modificació per part del professional' + (doc ? ' (nou document)' : '') });
-        if (estat !== m.estat) m.historial.push({ data: avui(), text: `Estat: ${estat} – ${ESTATS_DEMO[estat]}` });
-        m.estat = estat; desa(); return { codi: m.codi, estat };
-      }
-      if (method === 'DELETE') { db.merits = db.merits.filter(x => x !== m); desa(); return { ok: true }; }
-    }
-    fail('Ruta no trobada.', 404);
+    return await rutes(db, u, p, url, b, method, desa);
   } catch (e) {
     if (e.status === 401 && !path.startsWith('/api/login') && !path.startsWith('/api/recuperar') && !path.startsWith('/api/canvi-clau')) { ME = null; if (!location.hash.match(/^#\/(login|alta|recuperar)/)) location.hash = '#/login'; }
     throw e;
   }
 }
-function obreDoc(codi) {
-  const m = demoDB().merits.find(x => x.codi === codi); if (!m || !m.doc_dades) return toast('Document no disponible');
+
+/* Rutes amb sessió iniciada: les fan servir el mode local i el mode Supabase */
+async function rutes(db, u, p, url, b, method, desa) {
+  if (p === '/api/jo' && method === 'GET') return perfilDemo(u);
+  if (p === '/api/jo' && method === 'PUT') { Object.assign(u, dadesU(b)); desa(); return perfilDemo(u); }
+  if (p.startsWith('/api/borsa')) {
+    db.borsa = db.borsa || {};
+    if (!db.borsa[u.id]) { db.borsa[u.id] = BORSA.seed(u); desa(); }
+    const st = db.borsa[u.id];
+    if (p === '/api/borsa' && method === 'GET') return st;
+    if (p === '/api/borsa' && method === 'PUT') { BORSA.aplica(st, b.seccio, b.dades); desa(); return st; }
+    if (p === '/api/borsa/estat') { BORSA.canviaEstat(st, b.accio); desa(); return st; }
+  }
+  if (p.startsWith('/api/carrera')) {
+    db.carrera = db.carrera || {};
+    if (!db.carrera[u.id]) { db.carrera[u.id] = CARRERA.seed(u); desa(); }
+    const st = db.carrera[u.id];
+    const resp = () => ({ ...st, campanyes: CARRERA.CAMPANYES, grups: CARRERA.GRUPS, nivellsReq: CARRERA.NIVELLS });
+    if (p === '/api/carrera' && method === 'GET') return resp();
+    if (p === '/api/carrera/sollicituds' && method === 'POST') { const s = CARRERA.novaSollicitud(st, b, u, db.merits.filter(m => m.usuari === u.id)); desa(); return s; }
+    const ms = p.match(/^\/api\/carrera\/sollicituds\/([\w-]+)\/(renuncia|resoldre)$/);
+    if (ms) { const s = ms[2] === 'renuncia' ? CARRERA.renuncia(st, ms[1]) : CARRERA.simulaResolucio(st, ms[1]); desa(); return s; }
+  }
+  if (p === '/api/cataleg') return { apartats: APARTATS_DEMO, estats: ESTATS_DEMO };
+  const mine = db.merits.filter(m => m.usuari === u.id);
+  if (p === '/api/merits' && method === 'GET') {
+    const ap = url.searchParams.get('apartat');
+    const comptes = {}; mine.forEach(m => comptes[m.apartat] = (comptes[m.apartat] || 0) + 1);
+    return { merits: mine.filter(m => !ap || m.apartat === ap).map(publicM), comptes };
+  }
+  if (p === '/api/merits' && method === 'POST') {
+    const d = dadesM(b), doc = b.document;
+    if (doc && doc.dades && doc.dades.length > 7 * 1024 * 1024) fail('El document supera els 5 MB.');
+    const estat = estatDe(db, u.id, d, !!doc);
+    const codi = ++db.seq;
+    db.merits.push({ codi, usuari: u.id, ...d, estat, cc: 0, au: 0, doc_nom: doc ? doc.nom : null, doc_dades: doc ? doc.dades : null, creat: avui(), historial: [{ data: avui(), text: 'Alta de la dada per part del professional' }, { data: avui(), text: `Estat: ${estat} – ${ESTATS_DEMO[estat]}` }] });
+    desa(); return { codi, estat };
+  }
+  const mm = p.match(/^\/api\/merits\/(\d+)$/);
+  if (mm) {
+    const m = mine.find(x => x.codi === Number(mm[1])); if (!m) fail('Dada no trobada.', 404);
+    if (method === 'GET') return publicM(m);
+    if (m.estat === 'C') fail('Les dades validades (estat C) no es poden modificar.', 403);
+    if (method === 'PUT') {
+      const d = dadesM({ ...b, apartat: m.apartat }), doc = b.document;
+      const estat = estatDe(db, u.id, d, !!(doc || m.doc_nom), m.codi);
+      Object.assign(m, d); if (doc) { m.doc_nom = doc.nom; m.doc_dades = doc.dades; }
+      m.historial.push({ data: avui(), text: 'Modificació per part del professional' + (doc ? ' (nou document)' : '') });
+      if (estat !== m.estat) m.historial.push({ data: avui(), text: `Estat: ${estat} – ${ESTATS_DEMO[estat]}` });
+      m.estat = estat; desa(); return { codi: m.codi, estat };
+    }
+    if (method === 'DELETE') { db.merits = db.merits.filter(x => x !== m); desa(); return { ok: true }; }
+  }
+  fail('Ruta no trobada.', 404);
+}
+
+async function obreDoc(codi) {
+  let m = SB ? await rpc('rrhh_doc_llegeix', { p_token: sbToken(), p_codi: codi }).catch(e => (toast(e.message), null)) : demoDB().merits.find(x => x.codi === codi);
+  if (m && SB) m = { doc_nom: m.nom, doc_dades: m.dades };
+  if (!m || !m.doc_dades) return toast('Document no disponible');
   const bin = atob(m.doc_dades), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
   const tipus = /\.pdf$/i.test(m.doc_nom) ? 'application/pdf' : /\.png$/i.test(m.doc_nom) ? 'image/png' : 'image/jpeg';
   const url = URL.createObjectURL(new Blob([arr], { type: tipus }));

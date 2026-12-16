@@ -54,6 +54,17 @@ S'hi entra des d'Inici › Selecció temporal i obre per defecte **Dades sol·li
 
 Els centres i els altres candidats són inventats; només serveixen per veure el funcionament.
 
+## Dades al núvol (Supabase)
+
+Sense configurar res, la web de GitHub Pages desa les dades només al navegador. Amb Supabase les dades es guarden al núvol: et dones d'alta un sol cop i entres amb el DNI i la clau des de qualsevol ordinador o mòbil.
+
+1. Crea un projecte gratuït a [supabase.com](https://supabase.com).
+2. A **SQL Editor › New query**, enganxa tot [`supabase/esquema.sql`](supabase/esquema.sql) i prem **Run**.
+3. A **Project Settings › API**, copia la *Project URL* i la clau *anon public* (o *publishable*) a `demo/supabase-config.js`. No hi posis mai la clau *service_role* / *secret*.
+4. Executa `python3 demo/build.py` i puja els canvis.
+
+Seguretat: les taules no són accessibles des del navegador; tot passa per funcions que comproven la sessió. Les claus i les respostes de seguretat es guarden xifrades amb bcrypt, hi ha bloqueig després de 5 intents fallits i cada persona només pot llegir les seves dades. Tot i així, és un prototip: no hi posis dades reals.
+
 ## Seguretat
 - Les claus i les respostes de seguretat es desen xifrades amb *scrypt* i *salt* (mai en text pla).
 - Galetes `HttpOnly` i `SameSite=Strict`, protecció bàsica CSRF i validació de tots els camps al servidor.
