@@ -5,8 +5,9 @@ Aplicació web amb **inici de sessió**, **alta de nou usuari**, **recuperació 
 Totes les dades es desen en una base de dades **SQLite** (`data/curriculum.db`) i els documents adjunts a `data/documents/`.
 
 ## Web publicada (GitHub Pages)
-La carpeta `docs/` conté la versió de demostració (`docs/index.html`), que funciona sense servidor.
-Per publicar-la: **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `/docs` → Save**.
+La versió de demostració (`index.html` a l'arrel, i una còpia a `docs/index.html`) funciona sense servidor.
+Web: https://victorargiless.github.io/gestio-curriculum/
+Per publicar-la: **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)` o `/docs` → Save**.
 Cada vegada que es puja un canvi a `main`, la web s'actualitza sola en 1-2 minuts.
 
 Després de canviar `public/` o `demo/`, regenera la demo amb `python3 demo/build.py`.
@@ -16,7 +17,7 @@ Després de canviar `public/` o `demo/`, regenera la demo amb `python3 demo/buil
 
 ## Posar-la en marxa
 ```bash
-cd sgrh-curriculum
+cd gestio-curriculum
 npm start
 ```
 Obre **http://localhost:3000** al navegador (qualsevol: Chrome, Edge, Firefox, Safari).

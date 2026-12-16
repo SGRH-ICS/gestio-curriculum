@@ -22,4 +22,5 @@ html = html.replace('<p class="page-sub" style="margin-bottom:18px">Si ja t\'has
 (root/'demo/gestio-curriculum-demo.html').write_text(html)
 (root/'docs').mkdir(exist_ok=True)
 (root/'docs/index.html').write_text(html)
+(root/'index.html').write_text(html)  # GitHub Pages servit des de l'arrel
 print('ok', len(html))
