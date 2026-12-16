@@ -221,7 +221,7 @@ dl.kv dt{color:var(--muted)}dl.kv dd{margin:0;font-weight:500}
 .infogrid.boxes b{display:block;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px}
 .cpkpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
 .cpkpis div{background:linear-gradient(160deg,#fff8ef,#fff);border:1px solid #fde3bf;border-radius:var(--r);padding:16px 18px}
-.cpkpis span{display:block;color:var(--muted);font-size:13px}.cpkpis b{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.cpkpis span{display:block;color:var(--muted);font-size:13px}.cpkpis small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.cpkpis b.kpest{font-size:17px}.cpkpis b{font-size:24px;font-weight:800;letter-spacing:-.02em}
 .cpcards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .cpcard{display:flex;gap:14px;align-items:center;padding:18px;border:1px solid var(--sky-line);border-radius:var(--r);background:linear-gradient(180deg,#f2f9fc,#e8f4f9);text-decoration:none;color:var(--ink);transition:.15s}
 .cpcard:hover{border-color:var(--navy);transform:translateY(-1px);box-shadow:0 8px 18px -10px rgba(10,60,90,.4)}
@@ -373,8 +373,12 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
 .apps .appm a svg{width:18px;height:18px;color:var(--navy)}
 @media (max-width:640px){
   .cpcards{grid-template-columns:1fr!important}
-  .cpkpis{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
-  .cpkpis div{padding:10px 10px}.cpkpis span{font-size:11.5px;line-height:1.25}.cpkpis b{font-size:18px}
+  .pill{white-space:normal;max-width:100%}
+  .nivells{padding:6px 12px}
+  .cpkpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+  .cpkpis div{padding:12px 14px}.cpkpis span{font-size:12.5px;line-height:1.25}.cpkpis b{font-size:19px}
+  .cpkpis .kpmain{grid-column:1/-1;background:none;border:0;padding:2px 0 6px}
+  .cpkpis .kpmain span{font-size:13px}.cpkpis .kpmain b{font-size:30px;color:var(--navy);display:block;margin-top:2px}
   .userbar{position:relative}
   .apps{order:3;width:100%}
   .apps .appbtn{width:100%;justify-content:center;padding:9px 12px;font-size:14px}
@@ -1417,12 +1421,13 @@ async function vCarrera(sub = '') {
 
 function cpInici(app) {
   const sp = CARRERA.serveisPrestats(CP.vinculacions), ult = CARRERA.ultimNivell(CP), act = CP.sollicituds.find(s => s.estat === 'REG');
+  const ultSol = act || [...CP.sollicituds].sort((a, b) => String(b.data).localeCompare(String(a.data)))[0];
   const card = (h, icn, t, d, extra = '') => `<a class="cpcard" href="${h}"><span class="ic">${ic(icn)}</span><span><b>${t}</b><small>${d}</small></span>${extra}</a>`;
   app.innerHTML = `<h1 class="page-title">Carrera professional</h1><p class="page-sub">Consulta el teu expedient, sol·licita un nivell i segueix-ne la resolució.</p>
   <div class="cpkpis">
-    <div><span>Serveis prestats</span><b>${sp.anys} a ${sp.mesos} m</b></div>
+    <div class="kpmain"><span>Temps treballat (serveis prestats)</span><b>${sp.anys} anys i ${sp.mesos} mesos</b></div>
     <div><span>Últim nivell assolit</span><b>${ult ? 'Nivell ' + ult.nivell : '0'}</b></div>
-    <div><span>Sol·licitud en curs</span><b>${act ? act.id : '—'}</b></div>
+    <div><span>Estat de la sol·licitud</span><b class="kpest">${ultSol ? CARRERA.ESTATS_SOL[ultSol.estat] : 'Sense sol·licitud'}</b>${ultSol ? `<small>${esc(ultSol.id)}</small>` : ''}</div>
   </div>
   <div class="cpcards">
     ${card('#/carrera/expedient', 'user', 'Expedient', 'Dades administratives i històric de vinculacions')}

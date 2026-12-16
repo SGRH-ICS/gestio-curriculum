@@ -502,12 +502,13 @@ async function vCarrera(sub = '') {
 
 function cpInici(app) {
   const sp = CARRERA.serveisPrestats(CP.vinculacions), ult = CARRERA.ultimNivell(CP), act = CP.sollicituds.find(s => s.estat === 'REG');
+  const ultSol = act || [...CP.sollicituds].sort((a, b) => String(b.data).localeCompare(String(a.data)))[0];
   const card = (h, icn, t, d, extra = '') => `<a class="cpcard" href="${h}"><span class="ic">${ic(icn)}</span><span><b>${t}</b><small>${d}</small></span>${extra}</a>`;
   app.innerHTML = `<h1 class="page-title">Carrera professional</h1><p class="page-sub">Consulta el teu expedient, sol·licita un nivell i segueix-ne la resolució.</p>
   <div class="cpkpis">
-    <div><span>Serveis prestats</span><b>${sp.anys} a ${sp.mesos} m</b></div>
+    <div class="kpmain"><span>Temps treballat (serveis prestats)</span><b>${sp.anys} anys i ${sp.mesos} mesos</b></div>
     <div><span>Últim nivell assolit</span><b>${ult ? 'Nivell ' + ult.nivell : '0'}</b></div>
-    <div><span>Sol·licitud en curs</span><b>${act ? act.id : '—'}</b></div>
+    <div><span>Estat de la sol·licitud</span><b class="kpest">${ultSol ? CARRERA.ESTATS_SOL[ultSol.estat] : 'Sense sol·licitud'}</b>${ultSol ? `<small>${esc(ultSol.id)}</small>` : ''}</div>
   </div>
   <div class="cpcards">
     ${card('#/carrera/expedient', 'user', 'Expedient', 'Dades administratives i històric de vinculacions')}
