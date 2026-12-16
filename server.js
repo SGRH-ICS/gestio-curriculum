@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS historial (
 `);
 // Migració: camps de formació continuada que llegeix la calculadora
 { const cols = db.prepare('PRAGMA table_info(merits)').all().map(c => c.name);
-  for (const [c, t] of [['organisme', 'TEXT'], ['acreditacio', 'TEXT'], ['resolucio', 'TEXT'], ['aprofitament', 'TEXT'], ['hores_pres', 'REAL'], ['tematica', 'TEXT']])
+  for (const [c, t] of [['organisme', 'TEXT'], ['acreditacio', 'TEXT'], ['resolucio', 'TEXT'], ['aprofitament', 'TEXT'], ['hores_pres', 'REAL'], ['tematica', 'TEXT'], ['rol', 'TEXT'], ['durada', 'REAL'], ['durada_unitat', 'TEXT']])
     if (!cols.includes(c)) db.exec(`ALTER TABLE merits ADD COLUMN ${c} ${t}`); }
 
 // Els codis dels mèrits comencen en un número de 7 xifres
@@ -220,12 +220,18 @@ function dadesMerit(b, res) {
     hores: b.hores === '' || b.hores == null ? null : Number(b.hores), credits: b.credits === '' || b.credits == null ? null : Number(b.credits),
     modalitat: txt(b.modalitat, 30), observacions: txt(b.observacions, 1000),
     organisme: txt(b.organisme, 100), acreditacio: txt(b.acreditacio, 100), resolucio: txt(b.resolucio, 60), aprofitament: txt(b.aprofitament, 3),
-    hores_pres: b.hores_pres === '' || b.hores_pres == null ? null : Number(b.hores_pres), tematica: txt(b.tematica, 150) };
+    hores_pres: b.hores_pres === '' || b.hores_pres == null ? null : Number(b.hores_pres), tematica: txt(b.tematica, 150),
+    rol: txt(b.rol, 40), durada: b.durada === '' || b.durada == null ? null : Number(b.durada), durada_unitat: txt(b.durada_unitat, 10),
+    estat_manual: ESTATS[b.estat_manual] ? b.estat_manual : '' };
+  if (apartat === 'fc' && tipus === 'Formació continuada') {
+    const falta = [['modalitat', 'la modalitat'], ['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].filter(([k]) => !d[k]).map(([, t]) => t);
+    if (falta.length) return err(res, 400, 'Falta indicar ' + falta.join(', ') + '.'), null;
+  }
   if (!d.nom) return err(res, 400, 'El nom descriptiu és obligatori.'), null;
   if (!d.entitat) return err(res, 400, "L'entitat és obligatòria."), null;
   if (!d.data_inici || !dataOk(d.data_inici) || !dataOk(d.data_fi)) return err(res, 400, "La data d'inici és obligatòria."), null;
   if (d.data_fi && d.data_fi < d.data_inici) return err(res, 400, "La data de finalització no pot ser anterior a la d'inici."), null;
-  for (const k of ['hores', 'credits', 'hores_pres']) if (d[k] != null && (!isFinite(d[k]) || d[k] < 0 || d[k] > 100000)) return err(res, 400, `El valor de ${k} no és vàlid.`), null;
+  for (const k of ['hores', 'credits', 'hores_pres', 'durada']) if (d[k] != null && (!isFinite(d[k]) || d[k] < 0 || d[k] > 100000)) return err(res, 400, `El valor de ${k} no és vàlid.`), null;
   return d;
 }
 const ESTATS = { C: 'Correcte', PCL: 'Pendent de classificar', PVA: 'Pendent de validar', AII: 'Acreditació documental incompleta o incorrecta', DUP: 'Duplicat' };
@@ -234,7 +240,7 @@ function calculaEstat(usuariId, d, docPresent, excloure = 0) {
   if (dup) return 'DUP';
   return docPresent ? 'PVA' : 'AII';
 }
-const llistaCamps = 'codi, apartat, tipus, subtipus, nom, entitat, data_inici, data_fi, hores, credits, modalitat, observacions, organisme, acreditacio, resolucio, aprofitament, hores_pres, tematica, estat, cc, au, doc_nom, creat, modificat';
+const llistaCamps = 'codi, apartat, tipus, subtipus, nom, entitat, data_inici, data_fi, hores, credits, modalitat, observacions, organisme, acreditacio, resolucio, aprofitament, hores_pres, tematica, rol, durada, durada_unitat, estat, cc, au, doc_nom, creat, modificat';
 
 /* ---------------- Rutes API ---------------- */
 async function api(req, res, url) {
@@ -371,12 +377,12 @@ async function api(req, res, url) {
     const b = await llegeixBody(req);
     const d = dadesMerit(b, res); if (!d) return;
     let doc; try { doc = desaDocument(b.document); } catch (e) { return err(res, 400, e.message); }
-    const estat = calculaEstat(u.id, d, !!doc);
-    const r = db.prepare(`INSERT INTO merits(usuari_id, apartat, tipus, subtipus, nom, entitat, data_inici, data_fi, hores, credits, modalitat, observacions, estat, doc_nom, doc_fitxer, organisme, acreditacio, resolucio, aprofitament, hores_pres, tematica)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(u.id, d.apartat, d.tipus, d.subtipus, d.nom, d.entitat, d.data_inici, d.data_fi || null, d.hores, d.credits, d.modalitat, d.observacions, estat, doc?.nom || null, doc?.fitxer || null, d.organisme, d.acreditacio, d.resolucio, d.aprofitament, d.hores_pres, d.tematica);
+    const estat = d.estat_manual || calculaEstat(u.id, d, !!doc);
+    const r = db.prepare(`INSERT INTO merits(usuari_id, apartat, tipus, subtipus, nom, entitat, data_inici, data_fi, hores, credits, modalitat, observacions, estat, doc_nom, doc_fitxer, organisme, acreditacio, resolucio, aprofitament, hores_pres, tematica, rol, durada, durada_unitat)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(u.id, d.apartat, d.tipus, d.subtipus, d.nom, d.entitat, d.data_inici, d.data_fi || null, d.hores, d.credits, d.modalitat, d.observacions, estat, doc?.nom || null, doc?.fitxer || null, d.organisme, d.acreditacio, d.resolucio, d.aprofitament, d.hores_pres, d.tematica, d.rol, d.durada, d.durada_unitat);
     const codi = Number(r.lastInsertRowid);
     db.prepare('INSERT INTO historial(merit_codi, text) VALUES (?,?)').run(codi, 'Alta de la dada per part del professional');
-    db.prepare('INSERT INTO historial(merit_codi, text) VALUES (?,?)').run(codi, `Estat: ${estat} – ${ESTATS[estat]}`);
+    db.prepare('INSERT INTO historial(merit_codi, text) VALUES (?,?)').run(codi, `Estat: ${estat} – ${ESTATS[estat]}${d.estat_manual ? ' (triat manualment per fer proves)' : ''}`);
     return send(res, 201, { codi, estat });
   }
   const mm = p.match(/^\/api\/merits\/(\d+)(\/document)?$/);
@@ -394,15 +400,15 @@ async function api(req, res, url) {
       const { doc_fitxer, usuari_id, ...pub } = merit;
       return send(res, 200, { ...pub, historial: db.prepare('SELECT data, text FROM historial WHERE merit_codi=? ORDER BY id').all(codi) });
     }
-    if (merit.estat === 'C') return err(res, 403, 'Les dades validades (estat C) no es poden modificar.');
+    // Prototip: es poden modificar les dades en qualsevol estat per fer proves
     if (m === 'PUT') {
       const b = await llegeixBody(req);
       const d = dadesMerit({ ...b, apartat: merit.apartat }, res); if (!d) return;
       let doc; try { doc = desaDocument(b.document); } catch (e) { return err(res, 400, e.message); }
       if (doc && merit.doc_fitxer) fs.rmSync(path.join(UPLOADS, merit.doc_fitxer), { force: true });
-      const estat = calculaEstat(u.id, d, !!(doc || merit.doc_fitxer), codi);
-      db.prepare(`UPDATE merits SET tipus=?, subtipus=?, nom=?, entitat=?, data_inici=?, data_fi=?, hores=?, credits=?, modalitat=?, observacions=?, estat=?, doc_nom=?, doc_fitxer=?, organisme=?, acreditacio=?, resolucio=?, aprofitament=?, hores_pres=?, tematica=?, modificat=datetime('now') WHERE codi=?`)
-        .run(d.tipus, d.subtipus, d.nom, d.entitat, d.data_inici, d.data_fi || null, d.hores, d.credits, d.modalitat, d.observacions, estat, doc ? doc.nom : merit.doc_nom, doc ? doc.fitxer : merit.doc_fitxer, d.organisme, d.acreditacio, d.resolucio, d.aprofitament, d.hores_pres, d.tematica, codi);
+      const estat = d.estat_manual || calculaEstat(u.id, d, !!(doc || merit.doc_fitxer), codi);
+      db.prepare(`UPDATE merits SET tipus=?, subtipus=?, nom=?, entitat=?, data_inici=?, data_fi=?, hores=?, credits=?, modalitat=?, observacions=?, estat=?, doc_nom=?, doc_fitxer=?, organisme=?, acreditacio=?, resolucio=?, aprofitament=?, hores_pres=?, tematica=?, rol=?, durada=?, durada_unitat=?, modificat=datetime('now') WHERE codi=?`)
+        .run(d.tipus, d.subtipus, d.nom, d.entitat, d.data_inici, d.data_fi || null, d.hores, d.credits, d.modalitat, d.observacions, estat, doc ? doc.nom : merit.doc_nom, doc ? doc.fitxer : merit.doc_fitxer, d.organisme, d.acreditacio, d.resolucio, d.aprofitament, d.hores_pres, d.tematica, d.rol, d.durada, d.durada_unitat, codi);
       db.prepare('INSERT INTO historial(merit_codi, text) VALUES (?,?)').run(codi, 'Modificació per part del professional' + (doc ? ' (nou document)' : ''));
       if (estat !== merit.estat) db.prepare('INSERT INTO historial(merit_codi, text) VALUES (?,?)').run(codi, `Estat: ${estat} – ${ESTATS[estat]}`);
       return send(res, 200, { codi, estat });

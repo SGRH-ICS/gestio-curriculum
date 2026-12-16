@@ -122,7 +122,12 @@ function dadesM(b) {
   const d = { apartat: b.apartat, tipus: b.tipus, subtipus: b.subtipus, nom: t(b.nom), entitat: t(b.entitat, 200), data_inici: t(b.data_inici, 10), data_fi: t(b.data_fi, 10) || null,
     hores: b.hores === '' || b.hores == null ? null : Number(b.hores), credits: b.credits === '' || b.credits == null ? null : Number(b.credits), modalitat: t(b.modalitat, 30), observacions: t(b.observacions, 1000),
     organisme: t(b.organisme, 100), acreditacio: t(b.acreditacio, 100), resolucio: t(b.resolucio, 60), aprofitament: t(b.aprofitament, 3),
-    hores_pres: b.hores_pres === '' || b.hores_pres == null ? null : Number(b.hores_pres), tematica: t(b.tematica, 150) };
+    hores_pres: b.hores_pres === '' || b.hores_pres == null ? null : Number(b.hores_pres), tematica: t(b.tematica, 150),
+    rol: t(b.rol, 40), durada: b.durada === '' || b.durada == null ? null : Number(b.durada), durada_unitat: t(b.durada_unitat, 10) };
+  if (d.apartat === 'fc' && d.tipus === 'Formació continuada') {
+    const falta = [['modalitat', 'la modalitat'], ['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].filter(([k]) => !d[k]).map(([, x]) => x);
+    if (falta.length) fail('Falta indicar ' + falta.join(', ') + '.');
+  }
   if (!d.nom) fail('El nom descriptiu és obligatori.');
   if (!d.entitat) fail("L'entitat és obligatòria.");
   if (!d.data_inici) fail("La data d'inici és obligatòria.");
@@ -205,19 +210,19 @@ async function rutes(db, u, p, url, b, method, desa) {
   if (p === '/api/merits' && method === 'POST') {
     const d = dadesM(b), doc = b.document;
     if (doc && doc.dades && doc.dades.length > 7 * 1024 * 1024) fail('El document supera els 5 MB.');
-    const estat = estatDe(db, u.id, d, !!doc);
+    const manual = ESTATS_DEMO[b.estat_manual] ? b.estat_manual : '';
+    const estat = manual || estatDe(db, u.id, d, !!doc);
     const codi = ++db.seq;
-    db.merits.push({ codi, usuari: u.id, ...d, estat, cc: 0, au: 0, doc_nom: doc ? doc.nom : null, doc_dades: doc ? doc.dades : null, creat: avui(), historial: [{ data: avui(), text: 'Alta de la dada per part del professional' }, { data: avui(), text: `Estat: ${estat} – ${ESTATS_DEMO[estat]}` }] });
+    db.merits.push({ codi, usuari: u.id, ...d, estat, cc: 0, au: 0, doc_nom: doc ? doc.nom : null, doc_dades: doc ? doc.dades : null, creat: avui(), historial: [{ data: avui(), text: 'Alta de la dada per part del professional' }, { data: avui(), text: `Estat: ${estat} – ${ESTATS_DEMO[estat]}${manual ? ' (triat manualment per fer proves)' : ''}` }] });
     desa(); return { codi, estat };
   }
   const mm = p.match(/^\/api\/merits\/(\d+)$/);
   if (mm) {
     const m = mine.find(x => x.codi === Number(mm[1])); if (!m) fail('Dada no trobada.', 404);
     if (method === 'GET') return publicM(m);
-    if (m.estat === 'C') fail('Les dades validades (estat C) no es poden modificar.', 403);
     if (method === 'PUT') {
       const d = dadesM({ ...b, apartat: m.apartat }), doc = b.document;
-      const estat = estatDe(db, u.id, d, !!(doc || m.doc_nom), m.codi);
+      const estat = (ESTATS_DEMO[b.estat_manual] ? b.estat_manual : '') || estatDe(db, u.id, d, !!(doc || m.doc_nom), m.codi);
       Object.assign(m, d); if (doc) { m.doc_nom = doc.nom; m.doc_dades = doc.dades; }
       m.historial.push({ data: avui(), text: 'Modificació per part del professional' + (doc ? ' (nou document)' : '') });
       if (estat !== m.estat) m.historial.push({ data: avui(), text: `Estat: ${estat} – ${ESTATS_DEMO[estat]}` });

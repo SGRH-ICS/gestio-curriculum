@@ -385,3 +385,22 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
 .calcbar .cb{display:flex;gap:8px;flex-wrap:wrap}
 .calcbar .cb .btn{text-decoration:none}
 @media (max-width:640px){.calcbar .cb{width:100%}.calcbar .cb .btn{flex:1 1 100%;justify-content:center}}
+
+/* Formulari de mèrit (estil fitxa SGRH) */
+#fm .fsec{margin:16px 0 6px;padding:7px 12px;background:var(--note,#e8f1fb);color:var(--navy);border-radius:8px;font-size:13px;font-weight:700;letter-spacing:.2px}
+#fm .fsec:first-of-type{margin-top:4px}
+#fm .frow{display:grid;grid-template-columns:230px 1fr;gap:12px;align-items:center;padding:5px 0}
+#fm .frow>.l{margin:0;text-align:right;font-weight:600}
+#fm .frow .chkline{padding:4px 0}
+#fm .codi{font-weight:700;color:var(--navy)}
+#fm .dates2{display:flex;align-items:center;gap:8px}
+#fm .dates2 span{font-size:13px;color:var(--muted,#64748b)}
+#fm .dates2 .in{flex:1;min-width:0}
+#fm .dur{display:flex;gap:8px}#fm .dur input{flex:1;min-width:0}#fm .dur select{width:120px}
+#fm .provaestat{margin-top:14px;padding:10px 12px;border:1px dashed #f59e0b;border-radius:10px;background:#fffbeb}
+#fm .provaestat .l small{font-weight:400;color:#b45309}
+@media (max-width:640px){
+  #fm .frow{grid-template-columns:1fr;gap:4px}
+  #fm .frow>.l{text-align:left}
+  #fm .dates2{flex-wrap:wrap}#fm .dates2 .in{flex:1 1 40%}
+}

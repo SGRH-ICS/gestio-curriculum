@@ -396,6 +396,25 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
 .calcbar .cb .btn{text-decoration:none}
 @media (max-width:640px){.calcbar .cb{width:100%}.calcbar .cb .btn{flex:1 1 100%;justify-content:center}}
 
+/* Formulari de mèrit (estil fitxa SGRH) */
+#fm .fsec{margin:16px 0 6px;padding:7px 12px;background:var(--note,#e8f1fb);color:var(--navy);border-radius:8px;font-size:13px;font-weight:700;letter-spacing:.2px}
+#fm .fsec:first-of-type{margin-top:4px}
+#fm .frow{display:grid;grid-template-columns:230px 1fr;gap:12px;align-items:center;padding:5px 0}
+#fm .frow>.l{margin:0;text-align:right;font-weight:600}
+#fm .frow .chkline{padding:4px 0}
+#fm .codi{font-weight:700;color:var(--navy)}
+#fm .dates2{display:flex;align-items:center;gap:8px}
+#fm .dates2 span{font-size:13px;color:var(--muted,#64748b)}
+#fm .dates2 .in{flex:1;min-width:0}
+#fm .dur{display:flex;gap:8px}#fm .dur input{flex:1;min-width:0}#fm .dur select{width:120px}
+#fm .provaestat{margin-top:14px;padding:10px 12px;border:1px dashed #f59e0b;border-radius:10px;background:#fffbeb}
+#fm .provaestat .l small{font-weight:400;color:#b45309}
+@media (max-width:640px){
+  #fm .frow{grid-template-columns:1fr;gap:4px}
+  #fm .frow>.l{text-align:left}
+  #fm .dates2{flex-wrap:wrap}#fm .dates2 .in{flex:1 1 40%}
+}
+
 </style>
 </head>
 <body>
@@ -795,7 +814,7 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
       const cursos = l.filter(m => m.tipus === 'Formació continuada'), idiomes = l.filter(m => m.tipus === "Títols oficials d'idiomes"), certs = l.filter(m => m.tipus !== 'Formació continuada' && m.tipus !== "Títols oficials d'idiomes");
       d.apartat('Formació continuada');
       if (!cursos.length) d.text('Sense dades.');
-      for (const m of cursos) d.fitxa([...base(m), ["Tipus d'activitat", m.subtipus], ["Nom de l'activitat", m.nom], ['Entitat organitzadora', m.entitat], ['Rol del subjecte', 'Alumne/a'],
+      for (const m of cursos) d.fitxa([...base(m), ["Tipus d'activitat", m.subtipus], ["Nom de l'activitat", m.nom], ['Entitat organitzadora', m.entitat], ['Rol del subjecte', m.rol || 'Alumne o assistent'],
         ['Modalitat', MOD[m.modalitat] || m.modalitat], ["Tipus d'organisme", m.organisme], ['Activitat acreditada', m.acreditacio], ['Núm. resolució', m.resolucio], ['Temàtica', m.tematica],
         ['Data de finalització', dmy(m.data_fi || m.data_inici)], ["Nombre d'hores", num(m.hores)], ['Hores presencials', num(m.hores_pres)],
         ['Nombre de crèdits', num(m.credits)], ["Certificat d'aprofitament", m.aprofitament], ['Observacions', m.observacions]]);
@@ -982,7 +1001,12 @@ function dadesM(b) {
   const d = { apartat: b.apartat, tipus: b.tipus, subtipus: b.subtipus, nom: t(b.nom), entitat: t(b.entitat, 200), data_inici: t(b.data_inici, 10), data_fi: t(b.data_fi, 10) || null,
     hores: b.hores === '' || b.hores == null ? null : Number(b.hores), credits: b.credits === '' || b.credits == null ? null : Number(b.credits), modalitat: t(b.modalitat, 30), observacions: t(b.observacions, 1000),
     organisme: t(b.organisme, 100), acreditacio: t(b.acreditacio, 100), resolucio: t(b.resolucio, 60), aprofitament: t(b.aprofitament, 3),
-    hores_pres: b.hores_pres === '' || b.hores_pres == null ? null : Number(b.hores_pres), tematica: t(b.tematica, 150) };
+    hores_pres: b.hores_pres === '' || b.hores_pres == null ? null : Number(b.hores_pres), tematica: t(b.tematica, 150),
+    rol: t(b.rol, 40), durada: b.durada === '' || b.durada == null ? null : Number(b.durada), durada_unitat: t(b.durada_unitat, 10) };
+  if (d.apartat === 'fc' && d.tipus === 'Formació continuada') {
+    const falta = [['modalitat', 'la modalitat'], ['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].filter(([k]) => !d[k]).map(([, x]) => x);
+    if (falta.length) fail('Falta indicar ' + falta.join(', ') + '.');
+  }
   if (!d.nom) fail('El nom descriptiu és obligatori.');
   if (!d.entitat) fail("L'entitat és obligatòria.");
   if (!d.data_inici) fail("La data d'inici és obligatòria.");
@@ -1065,19 +1089,19 @@ async function rutes(db, u, p, url, b, method, desa) {
   if (p === '/api/merits' && method === 'POST') {
     const d = dadesM(b), doc = b.document;
     if (doc && doc.dades && doc.dades.length > 7 * 1024 * 1024) fail('El document supera els 5 MB.');
-    const estat = estatDe(db, u.id, d, !!doc);
+    const manual = ESTATS_DEMO[b.estat_manual] ? b.estat_manual : '';
+    const estat = manual || estatDe(db, u.id, d, !!doc);
     const codi = ++db.seq;
-    db.merits.push({ codi, usuari: u.id, ...d, estat, cc: 0, au: 0, doc_nom: doc ? doc.nom : null, doc_dades: doc ? doc.dades : null, creat: avui(), historial: [{ data: avui(), text: 'Alta de la dada per part del professional' }, { data: avui(), text: `Estat: ${estat} – ${ESTATS_DEMO[estat]}` }] });
+    db.merits.push({ codi, usuari: u.id, ...d, estat, cc: 0, au: 0, doc_nom: doc ? doc.nom : null, doc_dades: doc ? doc.dades : null, creat: avui(), historial: [{ data: avui(), text: 'Alta de la dada per part del professional' }, { data: avui(), text: `Estat: ${estat} – ${ESTATS_DEMO[estat]}${manual ? ' (triat manualment per fer proves)' : ''}` }] });
     desa(); return { codi, estat };
   }
   const mm = p.match(/^\/api\/merits\/(\d+)$/);
   if (mm) {
     const m = mine.find(x => x.codi === Number(mm[1])); if (!m) fail('Dada no trobada.', 404);
     if (method === 'GET') return publicM(m);
-    if (m.estat === 'C') fail('Les dades validades (estat C) no es poden modificar.', 403);
     if (method === 'PUT') {
       const d = dadesM({ ...b, apartat: m.apartat }), doc = b.document;
-      const estat = estatDe(db, u.id, d, !!(doc || m.doc_nom), m.codi);
+      const estat = (ESTATS_DEMO[b.estat_manual] ? b.estat_manual : '') || estatDe(db, u.id, d, !!(doc || m.doc_nom), m.codi);
       Object.assign(m, d); if (doc) { m.doc_nom = doc.nom; m.doc_dades = doc.dades; }
       m.historial.push({ data: avui(), text: 'Modificació per part del professional' + (doc ? ' (nou document)' : '') });
       if (estat !== m.estat) m.historial.push({ data: avui(), text: `Estat: ${estat} – ${ESTATS_DEMO[estat]}` });
@@ -1364,19 +1388,24 @@ function vDades() {
 const SECC = {
   acad: { t: 'Dades acadèmiques', camps: ['entitat', 'data_inici', 'data_fi', 'credits'], ajuda: 'Títols universitaris, de formació professional i especialitats. Adjunta el títol o el resguard de pagament de les taxes.' },
   exp:  { t: 'Exp. laboral', camps: ['entitat', 'data_inici', 'data_fi'], ajuda: "Serveis prestats en altres institucions. Adjunta el certificat de serveis prestats o la vida laboral." },
-  fc:   { t: 'Formació continuada', camps: ['entitat', 'data_inici', 'data_fi', 'hores', 'credits', 'modalitat', 'organisme', 'acreditacio', 'resolucio', 'aprofitament', 'hores_pres', 'tematica'], ajuda: "Cursos, tallers, jornades i congressos. Indica les hores i, si és acreditat, els crèdits. Adjunta el certificat d'assistència o aprofitament." },
+  fc:   { t: 'Formació continuada', camps: ['rol', 'entitat', 'data_inici', 'data_fi', 'durada', 'hores', 'credits', 'modalitat', 'organisme', 'acreditacio', 'resolucio', 'aprofitament', 'hores_pres', 'tematica'], ajuda: "Cursos, tallers, jornades i congressos. Indica les hores i, si és acreditat, els crèdits. Adjunta el certificat d'assistència o aprofitament." },
   doc:  { t: 'Docència', camps: ['entitat', 'data_inici', 'data_fi', 'hores'], ajuda: "Activitat docent i tutories. Adjunta el certificat de l'entitat organitzadora." },
   rec:  { t: 'Recerca', camps: ['entitat', 'data_inici'], ajuda: "Publicacions, comunicacions, pòsters i projectes. A «Observacions» indica l'autoria i la referència." },
   alt:  { t: 'Altres coneixements', camps: ['entitat', 'data_inici', 'hores'], ajuda: 'Coneixements no inclosos en els altres apartats (informàtica, idiomes no oficials…).' },
   cert: { t: 'Altres certificacions', camps: ['entitat', 'data_inici', 'data_fi'], ajuda: 'Acreditacions professionals, premis, participació en comissions…' },
 };
 const CAMPS = { entitat: ['Entitat / centre', 'text', true], data_inici: ["Data d'inici", 'date', true], data_fi: ['Data de finalització', 'date'], hores: ['Hores', 'number'], credits: ['Crèdits', 'number'], modalitat: ['Modalitat', 'select', false, ['Presencial', 'On-line', 'Semipresencial', 'Videoconferència']],
-  organisme: ["Tipus d'organisme", 'select', false, ['Institut Català de la Salut (ICS)', 'Administració pública', 'Administració local', 'Universitat', 'Fundació vinculada per conveni a la universitat', 'Agència o fundació pública', 'Agència o fundació privada', 'Centre docent', 'Col·legi professional', 'Sindicat', 'Escola de negocis', 'Empresa del sector sanitari', 'Institució sanitària', 'Altres']],
+  rol: ['Paper subjecte', 'text'],
+  durada: ['Durada del curs', 'text'],
+  organisme: ["Tipus d'organisme", 'select', false, ['Institut Català de la Salut (ICS)', 'Administració pública', 'Administració local', 'Universitats i escoles universitàries', 'Fundació vinculada per conveni a la universitat', 'Agències o fundacions públiques', 'Agències o fundacions privades', 'Centres docents', 'Col·legis professionals', 'Sindicats', 'Escoles de negocis', 'Empreses del sector sanitari', 'Institucions sanitàries', 'Altres']],
   acreditacio: ['Activitat acreditada per', 'select', false, ['Consell Català de Formació Continuada de les Professions Sanitàries (CCFCPS)', 'Sistema Nacional de Salut (SNS)', 'Administració pública', 'Universitat', 'El mateix organisme', "Activitat d'interès sanitari", 'Activitat no sanitària', 'AFEDAP', 'FORCEM / FUNDAE', 'Acreditació europea o internacional', 'Sense acreditació']],
   resolucio: ['Núm. resolució acreditació', 'text'], aprofitament: ["Certificat d'aprofitament", 'select', false, ['Sí', 'No']],
   hores_pres: ['Hores presencials (semipresencial)', 'number'], tematica: ['Temàtica', 'text'] };
-// Camps que només demana la formació continuada pròpiament dita (no idiomes ni certificats)
-const CAMPS_FC = ['organisme', 'acreditacio', 'resolucio', 'aprofitament', 'hores_pres', 'tematica'];
+const ROLS = ['Alumne o assistent', 'Docent', 'Ponent', 'Organitzador/a', 'Tutor/a'];
+const TEMATIQUES = [
+  ['Assistencial', ['Atenció al pacient crític i urgències', 'Suport vital i reanimació cardiopulmonar', "Cures d'infermeria", 'Farmacologia i ús del medicament', 'Seguretat del pacient', 'Control de la infecció', 'Salut mental', 'Pediatria', 'Geriatria i atenció a la cronicitat', 'Atenció primària i comunitària', 'Diagnòstic per la imatge', 'Laboratori clínic', 'Rehabilitació', 'Altres temes assistencials']],
+  ['No assistencial', ['Dret', 'Gestió i administració', "Sistemes d'informació i tecnologies de la informació", 'Ofimàtica', 'Idiomes', 'Prevenció de riscos laborals', 'Qualitat', 'Comunicació', 'Habilitats personals i lideratge', 'Igualtat', 'Docència i recerca', 'Protecció de dades i normativa', 'Altres temes no assistencials']],
+];
 const ESTAT_LLARG = { C: 'Correcte. Validat i classificat.', PCL: "Pendent de classificar. Encara no s'ha validat la classificació temàtica.", PVA: 'Pendent de validar. La documentació presentada està pendent de validar.', AII: 'Acreditació documental incompleta o incorrecta. La documentació acreditativa que es va presentar és incorrecta o insuficient.', DUP: "Duplicat. S'ha detectat un altre element igual." };
 const estatPill = e => `<span class="pill e-${e}" title="${esc(ESTAT_LLARG[e])}"><i></i>${e}</span>`;
 const chk = v => `<span class="chk ${v ? 'on' : ''}">${v ? ic('check') : ''}</span>`;
@@ -1472,11 +1501,11 @@ async function detall(codi, nomesHist) {
   const m = await api('/api/merits/' + codi);
   const s = SECC[m.apartat];
   const kv = [['Codi', m.codi], ['Apartat', s.t], ['Tipus', m.tipus], ['Subtipus', m.subtipus], ['Nom descriptiu', m.nom],
-    ...s.camps.map(c => [CAMPS[c][0], CAMPS[c][1] === 'date' ? fmtD(m[c]) : (m[c] ?? '—')]), ['Observacions', m.observacions || '—'],
+    ...s.camps.filter(c => m[c] != null && m[c] !== '' || CAMPS[c][2]).map(c => [CAMPS[c][0], CAMPS[c][1] === 'date' ? fmtD(m[c]) : c === 'durada' ? `${m.durada} ${(m.durada_unitat || 'Hores').toLowerCase()}` : (m[c] ?? '—')]), ['Observacions', m.observacions || '—'],
     ['Estat', `${estatPill(m.estat)} <span class="hint">${esc(ESTAT_LLARG[m.estat])}</span>`], ['Validació CC / AU', `${chk(m.cc)} CC &nbsp; ${chk(m.au)} AU`],
     ['Document', m.doc_nom ? `<a href="javascript:obreDoc(${m.codi})">${esc(m.doc_nom)}</a>` : '<span style="color:var(--bad)">Sense document</span>']];
   const hist = `<ul class="timeline">${m.historial.map(h => `<li><time>${fmtDT(h.data)}</time>${esc(h.text)}</li>`).join('')}</ul>`;
-  const editable = m.estat !== 'C';
+  const editable = true; // en proves es pot modificar qualsevol estat
   openModal(`<div class="mh"><h3>${nomesHist ? 'Historial' : 'Detall'} · ${m.codi}</h3>${estatPill(m.estat)}<button class="ibtn" onclick="closeModal()">${ic('x')}</button></div>
   <div class="mb">${nomesHist ? `<p style="margin-top:0"><b>${esc(m.nom)}</b></p>${hist}` : `<dl class="kv">${kv.map(([k, v]) => `<dt>${k}</dt><dd>${k === 'Estat' || k === 'Validació CC / AU' || k === 'Document' ? v : esc(v)}</dd>`).join('')}</dl><h2 class="sec" style="font-size:15px;margin-top:22px">Historial</h2>${hist}`}</div>
   <div class="mf">${editable ? `<button class="btn" style="color:var(--bad);margin-right:auto" onclick="esborra(${m.codi})">${ic('trash')} Eliminar</button><button class="btn" onclick="formMerit(${m.codi})">${ic('edit')} Modificar</button>` : '<span class="hint" style="margin-right:auto">Les dades validades no es poden modificar.</span>'}<button class="btn primary" onclick="closeModal()">Tancar</button></div>`);
@@ -1489,36 +1518,70 @@ async function esborra(codi) {
 async function formMerit(codi) {
   const ap = CV.ap, s = SECC[ap], tipusCat = CAT.apartats[ap];
   const m = codi ? await api('/api/merits/' + codi) : { tipus: Object.keys(tipusCat)[0], subtipus: '' };
-  const camp = c => { const [l, t, req, opts] = CAMPS[c]; const v = esc(m[c] ?? ''), fx = CAMPS_FC.includes(c) ? ` data-fc="${c}"` : '';
-    if (t === 'select') return `<div class="field"${fx}><label class="l">${l}</label><select class="in" name="${c}"><option value="">—</option>${opts.map(o => `<option ${o === m[c] ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`;
-    return `<div class="field"${fx}><label class="l">${l}${req ? ' <span class="req">*</span>' : ''}</label><input class="in" type="${t}" name="${c}" value="${v}" ${t === 'number' ? 'min="0" step="0.1"' : ''} ${t === 'date' ? `max="${new Date().toISOString().slice(0, 10)}"` : ''}></div>`; };
-  openModal(`<div class="mh"><h3>${codi ? 'Modificar dada ' + codi : 'Afegir noves dades'} · ${s.t}</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div>
-  <form id="fm" class="mb" novalidate>
-    <div class="grid2">
+  const fcForm = ap === 'fc';
+  const sel = (name, opts, val, buit = true) => `<select class="in" name="${name}">${buit ? '<option value="">Selecciona…</option>' : ''}${opts.map(o => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  const fila = (l, ctrl, req, x = '') => `<div class="frow"${x}><label class="l">${l}${req ? ' <span class="req">*</span>' : ''}</label><div>${ctrl}</div></div>`;
+  const camp = c => { const [l, t, req, opts] = CAMPS[c]; const v = esc(m[c] ?? '');
+    if (t === 'select') return `<div class="field"><label class="l">${l}</label>${sel(c, opts, m[c])}</div>`;
+    return `<div class="field"><label class="l">${l}${req ? ' <span class="req">*</span>' : ''}</label><input class="in" type="${t}" name="${c}" value="${v}" ${t === 'number' ? 'min="0" step="0.1"' : ''} ${t === 'date' ? `max="${new Date().toISOString().slice(0, 10)}"` : ''}></div>`; };
+  const avui = new Date().toISOString().slice(0, 10);
+  const tems = TEMATIQUES.flatMap(([g, l]) => l.map(t => g + ' / ' + t));
+  const temSel = `<select class="in" name="tematica"><option value="">Selecciona la temàtica…</option>${TEMATIQUES.map(([g, l]) => `<optgroup label="${g}">${l.map(t => `<option value="${esc(g + ' / ' + t)}" ${g + ' / ' + t === m.tematica ? 'selected' : ''}>${esc(t)}</option>`).join('')}</optgroup>`).join('')}${m.tematica && !tems.includes(m.tematica) ? `<option selected>${esc(m.tematica)}</option>` : ''}</select>`;
+  const cos = fcForm ? `
+    <h4 class="fsec">Tipologia de l'element</h4>
+    ${fila("Tipus d'element", `<select class="in" name="tipus">${Object.keys(tipusCat).map(t => `<option ${t === m.tipus ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`, 1)}
+    ${fila('Subtipus', '<select class="in" name="subtipus"></select>', 1)}
+    ${fila('Modalitat', sel('modalitat', CAMPS.modalitat[3], m.modalitat === 'En línia' ? 'On-line' : m.modalitat), 1, ' data-fc="modalitat"')}
+    ${fila('Paper subjecte', sel('rol', ROLS, m.rol || 'Alumne o assistent', false), 1, ' data-fc="rol"')}
+    ${fila('Tipus organisme', sel('organisme', CAMPS.organisme[3], m.organisme), 1, ' data-fc="organisme"')}
+    ${fila('Activitat acreditada, avalada i/o finançada per', sel('acreditacio', CAMPS.acreditacio[3], m.acreditacio), 1, ' data-fc="acreditacio"')}
+    ${fila("Núm. resolució d'acreditació", `<input class="in" name="resolucio" maxlength="60" value="${esc(m.resolucio || '')}" placeholder="Ex.: 09/012345-MD/2024">`, 0, ' data-fc="resolucio"')}
+    <div data-fc="tematica"><h4 class="fsec">Classificació temàtica</h4>${fila('Temàtica', temSel, 1)}</div>
+    <h4 class="fsec">Dades</h4>
+    ${fila('<span class="lnom">Nom de l\'activitat</span>', `<input class="in" name="nom" maxlength="250" value="${esc(m.nom || '')}" placeholder="Ex.: Suport vital bàsic i DEA">`, 1)}
+    ${fila('Entitat organitzadora', `<input class="in" name="entitat" maxlength="200" value="${esc(m.entitat || '')}">`, 1)}
+    ${fila('<span class="ldata">Data d\'impartició</span>', `<div class="dates2"><span>De</span><input class="in" type="date" name="data_inici" max="${avui}" value="${esc(m.data_inici || '')}"><span>a</span><input class="in" type="date" name="data_fi" max="${avui}" value="${esc(m.data_fi || '')}"></div>`, 1)}
+    ${fila('Durada del curs', `<div class="dur"><input class="in" type="number" name="durada" min="0" step="0.1" value="${esc(m.durada ?? m.hores ?? '')}">${sel('durada_unitat', ['Hores', 'Minuts'], m.durada_unitat || 'Hores', false)}</div>`, 0, ' data-fc="durada"')}
+    ${fila('Hores presencials', `<input class="in" type="number" name="hores_pres" min="0" step="0.1" value="${esc(m.hores_pres ?? '')}">`, 0, ' data-fc="hores_pres"')}
+    ${fila('Nombre de crèdits', `<input class="in" type="number" name="credits" min="0" step="0.1" value="${esc(m.credits ?? '')}">`, 0, ' data-fc="credits"')}
+    ${fila("Certificat d'aprofitament", `<label class="chkline"><input type="checkbox" name="aprofitament" value="Sí" ${m.aprofitament === 'Sí' ? 'checked' : ''}> Sí, tinc certificat d'aprofitament</label>`, 0, ' data-fc="aprofitament"')}
+    ${fila('Observacions professional', `<textarea class="in" name="observacions" rows="2" maxlength="1000">${esc(m.observacions || '')}</textarea>`)}`
+  : `<div class="grid2">
       <div class="field"><label class="l">Tipus <span class="req">*</span></label><select class="in" name="tipus">${Object.keys(tipusCat).map(t => `<option ${t === m.tipus ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
       <div class="field"><label class="l">Subtipus <span class="req">*</span></label><select class="in" name="subtipus"></select></div>
       <div class="field span2"><label class="l">Nom descriptiu <span class="req">*</span></label><input class="in" name="nom" maxlength="250" value="${esc(m.nom || '')}" placeholder="Ex.: Suport vital bàsic i DEA"></div>
       ${s.camps.map(camp).join('')}
       <div class="field span2"><label class="l">Observacions</label><textarea class="in" name="observacions" rows="2" maxlength="1000">${esc(m.observacions || '')}</textarea></div>
-    </div>
-    <div class="field"><label class="l">Document acreditatiu</label>
+    </div>`;
+  openModal(`<div class="mh"><h3>${codi ? 'Modificar dada ' + codi : 'Afegir noves dades'} · ${s.t}</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div>
+  <form id="fm" class="mb" novalidate>
+    ${codi ? fila('Codi', `<span class="codi">${codi}</span>`) : ''}
+    ${cos}
+    <div class="field" style="margin-top:12px"><label class="l">Document acreditatiu</label>
       <label class="drop" id="drop">${ic('upload').replace('<svg', '<svg width="22" height="22"')}<div id="dropTxt">${m.doc_nom ? `Document actual: <b>${esc(m.doc_nom)}</b><br>Arrossega'n un de nou o fes clic per substituir-lo` : '<b>Arrossega aquí el certificat</b> o fes clic per triar-lo'}</div><div class="hint">PDF, JPG o PNG · màxim 5 MB</div>
       <input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden></label></div>
-    <div class="note">${ic('info')}<div>En desar, la dada queda <b>pendent de validar (PVA)</b>. Si no hi ha document, queda com a <b>acreditació incompleta (AII)</b>.</div></div>
+    <div class="provaestat">
+      ${fila('Estat <small>(per fer proves)</small>', `<select class="in" name="estat_manual"><option value="">Automàtic: PVA amb document, AII sense document</option>${Object.entries(ESTAT_LLARG).map(([k, v]) => `<option value="${k}" ${codi && m.estat === k ? 'selected' : ''}>${k} · ${esc(v.split('.')[0])}</option>`).join('')}</select>`)}
+      <p class="hint" style="margin:6px 0 0">En el sistema real l'estat el posa el gestor quan valida la documentació. Aquí el pots triar per provar, per exemple, la calculadora de formació continuada (només compta l'estat C).</p>
+    </div>
+    <div class="note">${ic('info')}<div>Els camps marcats amb <span class="req">*</span> són obligatoris per poder crear la dada curricular.</div></div>
   </form>
   <div class="mf"><button class="btn" onclick="closeModal()">Cancel·lar</button><button class="btn orange" id="desa">${ic('check')} Desar</button></div>`);
   const f = $('#fm'), sub = f.subtipus;
   const omple = () => { sub.innerHTML = tipusCat[f.tipus.value].map(x => `<option ${x === m.subtipus ? 'selected' : ''}>${esc(x)}</option>`).join(''); };
-  // Camps de la calculadora: només per a «Formació continuada»; resolució si és acreditada i hores presencials si és semipresencial
+  // Camps propis dels cursos de formació continuada (no dels idiomes ni dels certificats)
+  const esCurs = () => fcForm && f.tipus.value === 'Formació continuada';
   const visFC = () => {
-    const fc = f.tipus.value === 'Formació continuada', v = (n, on) => { const el = f.querySelector(`[data-fc="${n}"]`); if (el) el.style.display = on ? '' : 'none'; };
-    CAMPS_FC.forEach(n => v(n, fc));
-    if (f.acreditacio) v('resolucio', fc && /CCFCPS|SNS/.test(f.acreditacio.value));
-    if (f.modalitat) v('hores_pres', fc && f.modalitat.value === 'Semipresencial');
+    if (!fcForm) return;
+    const v = (n, on) => f.querySelectorAll(`[data-fc="${n}"]`).forEach(el => el.style.display = on ? '' : 'none');
+    ['modalitat', 'rol', 'organisme', 'acreditacio', 'tematica', 'durada', 'credits', 'aprofitament'].forEach(n => v(n, esCurs()));
+    v('resolucio', esCurs() && /CCFCPS|SNS/.test(f.acreditacio.value));
+    v('hores_pres', esCurs() && f.modalitat.value === 'Semipresencial');
+    f.querySelector('.lnom').textContent = esCurs() ? "Nom de l'activitat" : f.tipus.value.startsWith('Títols') ? 'Nom del títol' : 'Nom descriptiu';
+    f.querySelector('.ldata').textContent = esCurs() ? "Data d'impartició" : "Data d'obtenció";
   };
   f.tipus.onchange = () => { omple(); visFC(); }; omple(); visFC();
-  if (f.acreditacio) f.acreditacio.onchange = visFC;
-  if (f.modalitat) f.modalitat.onchange = visFC;
+  if (fcForm) { f.acreditacio.onchange = visFC; f.modalitat.onchange = visFC; }
   let fitxer = null; const drop = $('#drop'), inp = $('#file');
   const tria = file => {
     if (!file) return;
@@ -1532,14 +1595,23 @@ async function formMerit(codi) {
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); tria(e.dataTransfer.files[0]); };
   $('#desa').onclick = () => busy($('#desa'), async () => {
     const d = { ...formData(f), apartat: ap };
-    if (!d.nom.trim()) return showErr(f, 'El nom descriptiu és obligatori.');
+    if (fcForm) {
+      d.aprofitament = f.aprofitament.checked ? 'Sí' : 'No';
+      d.hores = d.durada === '' ? '' : d.durada_unitat === 'Minuts' ? Math.round(d.durada / 60 * 100) / 100 : d.durada;
+      if (!esCurs()) ['durada_unitat', 'modalitat', 'rol', 'organisme', 'acreditacio', 'resolucio', 'tematica', 'durada', 'hores_pres', 'credits', 'aprofitament'].forEach(k => d[k] = '');
+      else {
+        const falta = [['modalitat', 'la modalitat'], ['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].filter(([k]) => !d[k]).map(([, t]) => t);
+        if (falta.length) return showErr(f, 'Falta indicar ' + falta.join(', ') + '.');
+      }
+    }
+    if (!d.nom.trim()) return showErr(f, fcForm ? "El nom de l'activitat és obligatori." : 'El nom descriptiu és obligatori.');
     if (!d.entitat?.trim()) return showErr(f, "L'entitat és obligatòria.");
-    if (!d.data_inici) return showErr(f, "La data d'inici és obligatòria.");
+    if (!d.data_inici) return showErr(f, fcForm ? "La data d'impartició és obligatòria." : "La data d'inici és obligatòria.");
     if (d.data_fi && d.data_fi < d.data_inici) return showErr(f, "La data de finalització no pot ser anterior a la d'inici.");
     if (fitxer) d.document = { nom: fitxer.name, dades: await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = ko; r.readAsDataURL(fitxer); }) };
     try {
       const r = await api('/api/merits' + (codi ? '/' + codi : ''), { method: codi ? 'PUT' : 'POST', body: d });
-      closeModal(); toast({ PVA: 'Desat · pendent de validar', AII: 'Desat · falta el document acreditatiu', DUP: 'Atenció: ja existeix una dada igual (duplicat)' }[r.estat] || 'Desat');
+      closeModal(); toast({ C: 'Desat · estat C (correcte)', PVA: 'Desat · pendent de validar', AII: 'Desat · falta el document acreditatiu', DUP: 'Atenció: ja existeix una dada igual (duplicat)' }[r.estat] || 'Desat');
       vCurriculum(ap);
     } catch (er) { showErr(f, er.message); }
   });

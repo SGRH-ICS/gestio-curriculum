@@ -104,7 +104,7 @@
       const cursos = l.filter(m => m.tipus === 'Formació continuada'), idiomes = l.filter(m => m.tipus === "Títols oficials d'idiomes"), certs = l.filter(m => m.tipus !== 'Formació continuada' && m.tipus !== "Títols oficials d'idiomes");
       d.apartat('Formació continuada');
       if (!cursos.length) d.text('Sense dades.');
-      for (const m of cursos) d.fitxa([...base(m), ["Tipus d'activitat", m.subtipus], ["Nom de l'activitat", m.nom], ['Entitat organitzadora', m.entitat], ['Rol del subjecte', 'Alumne/a'],
+      for (const m of cursos) d.fitxa([...base(m), ["Tipus d'activitat", m.subtipus], ["Nom de l'activitat", m.nom], ['Entitat organitzadora', m.entitat], ['Rol del subjecte', m.rol || 'Alumne o assistent'],
         ['Modalitat', MOD[m.modalitat] || m.modalitat], ["Tipus d'organisme", m.organisme], ['Activitat acreditada', m.acreditacio], ['Núm. resolució', m.resolucio], ['Temàtica', m.tematica],
         ['Data de finalització', dmy(m.data_fi || m.data_inici)], ["Nombre d'hores", num(m.hores)], ['Hores presencials', num(m.hores_pres)],
         ['Nombre de crèdits', num(m.credits)], ["Certificat d'aprofitament", m.aprofitament], ['Observacions', m.observacions]]);
