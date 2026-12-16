@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
+const CARRERA = require('./public/carrera-core.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
@@ -65,6 +66,10 @@ CREATE TABLE IF NOT EXISTS merits (
   doc_fitxer TEXT,
   creat TEXT NOT NULL DEFAULT (datetime('now')),
   modificat TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS carrera (
+  usuari_id INTEGER PRIMARY KEY REFERENCES usuaris(id) ON DELETE CASCADE,
+  dades TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS historial (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -305,6 +310,28 @@ async function api(req, res, url) {
     if (b.clau !== b.clau2) return err(res, 400, 'Les claus noves no coincideixen.');
     db.prepare('UPDATE usuaris SET clau_hash=? WHERE id=?').run(hash(b.clau), u.id);
     return send(res, 200, { ok: true });
+  }
+
+  // --- Carrera professional ---
+  if (p.startsWith('/api/carrera')) {
+    const fila = db.prepare('SELECT dades FROM carrera WHERE usuari_id=?').get(u.id);
+    const state = fila ? JSON.parse(fila.dades) : CARRERA.seed(u);
+    const desa = () => db.prepare('INSERT INTO carrera(usuari_id, dades) VALUES (?,?) ON CONFLICT(usuari_id) DO UPDATE SET dades=excluded.dades').run(u.id, JSON.stringify(state));
+    if (!fila) desa();
+    const resposta = () => ({ ...state, campanyes: CARRERA.CAMPANYES, grups: CARRERA.GRUPS, nivellsReq: CARRERA.NIVELLS });
+    try {
+      if (p === '/api/carrera' && m === 'GET') return send(res, 200, resposta());
+      if (p === '/api/carrera/sollicituds' && m === 'POST') {
+        const merits = db.prepare('SELECT codi, apartat, nom, hores, credits, estat FROM merits WHERE usuari_id=?').all(u.id);
+        const sol = CARRERA.novaSollicitud(state, await llegeixBody(req), u, merits);
+        desa(); return send(res, 201, sol);
+      }
+      const ms = p.match(/^\/api\/carrera\/sollicituds\/([\w-]+)\/(renuncia|resoldre)$/);
+      if (ms && m === 'POST') {
+        const sol = ms[2] === 'renuncia' ? CARRERA.renuncia(state, ms[1]) : CARRERA.simulaResolucio(state, ms[1]);
+        desa(); return send(res, 200, sol);
+      }
+    } catch (e) { if (e.status) return err(res, e.status, e.message); throw e; }
   }
   if (p === '/api/cataleg' && m === 'GET') return send(res, 200, { apartats: APARTATS, estats: ESTATS });
 

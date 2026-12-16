@@ -32,6 +32,17 @@ Per canviar el port: `PORT=8080 npm start` (a Windows PowerShell: `$env:PORT=808
 - **Gestió de currículum**: afegir, modificar i eliminar dades; adjuntar certificat (PDF/JPG/PNG, màx. 5 MB, arrossegant-lo); veure detall, historial i document; cerca ràpida i avançada; ordenar per columnes; paginació; exportar a Excel (CSV) i imprimir/PDF.
 - **Estats** automàtics en desar: `PVA` si hi ha document, `AII` si no n'hi ha, `DUP` si ja existeix una dada igual. Les dades en estat `C` (validades) no es poden modificar.
 
+## Carrera professional
+Des de l'inici (Desenvolupament → Carrera professional), amb el menú **Professional**:
+- **Expedient**: dades administratives actuals i històric de vinculacions (dades d'exemple; al sistema real les carrega RRHH).
+- **Sol·licitud → Alta sol·licitud**: campanya, grup i categoria, nivells (indica si es compleixen els requisits), correu i alliberats sindicals. En registrar-la s'hi aboquen els mèrits del currículum i es genera un justificant imprimible.
+- **Sol·licitud → Històric sol·licituds**: sol·licituds fetes, justificant, renúncia i *Simular resolució* (només al prototip).
+- **Mèrits**: enllaç a la gestió de currículum.
+- **Càlcul serveis prestats**: temps treballat sense comptar dues vegades els solapaments i progrés cap a cada nivell.
+- **Nivells resolts**: últim nivell assolit i resolucions.
+
+La lògica és a `public/carrera-core.js` i la fan servir tant el servidor com la demo.
+
 ## Seguretat
 - Les claus i les respostes de seguretat es desen xifrades amb *scrypt* i *salt* (mai en text pla).
 - Galetes `HttpOnly` i `SameSite=Strict`, protecció bàsica CSRF i validació de tots els camps al servidor.

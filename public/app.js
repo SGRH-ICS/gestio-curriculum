@@ -81,12 +81,20 @@ function header(title, menu, crumb) {
       <button title="Comunicar una incidència" onclick="incidencia()">${ic('mail')}</button>
       <button title="Tancar la sessió" onclick="logout()">${ic('out')}</button>` : ''}</div>
   </div>
-  <nav class="menu">${menu.map(([t, h, on]) => `<a href="${h}" class="${on ? 'on' : ''}">${t}</a>`).join('')}</nav>
+  <nav class="menu">${menu.map(menuItem).join('')}</nav>
   <div class="userbar"><span class="crumb">${crumb || ''}</span>
     ${logged ? `<span class="tag">Carrera professional</span><span class="who"><span class="av">${esc(ME.nom[0] + ME.cognom1[0])}</span>${esc((ME.cognom1 + ' ' + ME.cognom2).trim().toUpperCase() + ', ' + ME.nom.toUpperCase())}</span>`
              : `<span class="who" style="font-weight:500;color:var(--muted)">${ic('user', '').replace('<svg', '<svg width="16" height="16"')} Desconnectat: <a href="#/login">Iniciar sessió</a></span>`}
   </div>`;
 }
+/* Element de menú: [text, enllaç, actiu, submenú]. Submenú: {t, h} | {t, sub:[...]} | {t, dis:true} */
+function menuItem([t, h, on, sub]) {
+  if (!sub) return h ? `<a href="${h}" class="${on ? 'on' : ''}">${t}</a>` : `<span class="mdis" title="No disponible en aquest prototip">${t} ▾</span>`;
+  const items = l => l.map(x => x.sub ? `<div class="dd2"><span class="ddi">${x.t} <b>›</b></span><div class="ddm">${items(x.sub)}</div></div>`
+    : x.dis ? `<span class="ddi dis">${x.t}</span>` : `<a class="ddi" href="${x.h}">${x.t}</a>`).join('');
+  return `<div class="dd"><button type="button" class="${on ? 'on' : ''}" onclick="this.parentNode.classList.toggle('open')">${t} ▾</button><div class="ddm">${items(sub)}</div></div>`;
+}
+document.addEventListener('click', e => { if (!e.target.closest('.dd')) document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open')); });
 const mainMenu = active => [['Inici', '#/inici', active === 'inici'], ['Canvi de clau', '#/clau', active === 'clau'], ['Dades personals', '#/dades', active === 'dades']];
 async function logout() { await api('/api/logout', { method: 'POST' }).catch(() => {}); ME = null; location.hash = '#/login'; toast('Sessió tancada'); }
 function ajuda() {
@@ -245,7 +253,7 @@ function vInici() {
   <div class="menus">
     ${card('briefcase', 'Selecció i provisió', [dis('Convocatòries de selecció'), dis('Selecció temporal – Borsa de treball'), dis('Trasllat obert i permanent')])}
     ${card('clip', "Gestió de l'acompliment", [dis("Qüestionaris d'avaluació")])}
-    ${card('award', 'Desenvolupament', [dis('Carrera professional'), dis('Formació')])}
+    ${card('award', 'Desenvolupament', [`<a href="#/carrera">Carrera professional <span>→</span></a>`, dis('Formació')])}
     ${card('edit', 'Gestió curricular', [`<a href="#/curriculum/fc">Gestió de currículum <span>→</span></a>`])}
     ${card('bell', 'Notificacions personals', [dis('Descàrrega de certificats de formació (autoformatius)'), dis('Detall puntuació valoració definitiva de mèrits fase 1')], true)}
   </div>
@@ -441,6 +449,231 @@ function exportCSV() {
   toast('Exportat (s\'obre amb Excel)');
 }
 
+/* =================== Carrera professional =================== */
+let CP = null; // estat de carrera carregat del servidor
+const CP_PAGES = {
+  '': ['Carrera professional', 'Inici'],
+  expedient: ['Consulta de dades administratives', 'Expedient'],
+  alta: ['Manteniment de sol·licituds', 'Sol·licitud › Alta sol·licitud'],
+  historic: ['Històric de sol·licituds', 'Sol·licitud › Històric sol·licituds'],
+  serveis: ['Consulta de càlcul de serveis prestats', 'Càlcul serveis prestats'],
+  nivells: ['Nivells resolts', 'Nivells resolts'],
+};
+const carreraMenu = () => [
+  ['Inici', '#/inici'],
+  ['Professional', '', true, [
+    { t: 'Expedient', h: '#/carrera/expedient' },
+    { t: 'Sol·licitud', sub: [{ t: 'Alta sol·licitud', h: '#/carrera/alta' }, { t: 'Històric sol·licituds', h: '#/carrera/historic' }] },
+    { t: 'Mèrits', h: '#/curriculum/fc' },
+    { t: 'Càlcul serveis prestats', h: '#/carrera/serveis' },
+    { t: 'Nivells resolts', h: '#/carrera/nivells' },
+  ]],
+  ['Gest. professionals'], ['Campanya'], ['Inscripció'], ['Resolució'],
+];
+const dataAvui = () => new Date().toLocaleDateString('ca-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const durada = s => `${s.anys} anys, ${s.mesos} mesos i ${s.diesResta} dies`;
+const solEstat = e => `<span class="pill ${{ REG: 'e-PVA', REN: 'e-AII', RES: 'e-C' }[e]}"><i></i>${CARRERA.ESTATS_SOL[e]}</span>`;
+const sortir = () => `<div class="actions" style="justify-content:center"><a class="btn" href="#/carrera">← Sortir</a></div>`;
+
+function infoProf(nota = true) {
+  const i = CP.info;
+  const c = [['NIF', ME.dni], ['Grup professional', i.grupProfessional], ['Categoria prof.', i.categoria], ['Vinculació', i.vinculacio], ['Sit. administrativa', i.situacio],
+    ['Divisió', i.divisio], ['Gerència territorial', i.gerencia], ['Àmbit', i.ambit], ['SAP/UGE', i.sap], ['UP', i.up]];
+  return `<h2 class="sec" style="font-weight:600">Informació del professional</h2>
+  ${nota ? `<p class="hint" style="margin:-8px 0 12px;font-style:italic">La informació següent és vàlida a data de ${dataAvui()}</p>` : ''}
+  <div class="infogrid">${c.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+}
+
+async function vCarrera(sub = '') {
+  if (!CP_PAGES[sub]) sub = '';
+  const [titol, crumb] = CP_PAGES[sub];
+  header('Carrera professional', carreraMenu(), 'Professional › ' + crumb);
+  CP = await api('/api/carrera');
+  const app = $('#app');
+  ({ '': cpInici, expedient: cpExpedient, alta: cpAlta, historic: cpHistoric, serveis: cpServeis, nivells: cpNivells })[sub](app, titol);
+}
+
+function cpInici(app) {
+  const sp = CARRERA.serveisPrestats(CP.vinculacions), ult = CARRERA.ultimNivell(CP), act = CP.sollicituds.find(s => s.estat === 'REG');
+  const card = (h, icn, t, d, extra = '') => `<a class="cpcard" href="${h}"><span class="ic">${ic(icn)}</span><span><b>${t}</b><small>${d}</small></span>${extra}</a>`;
+  app.innerHTML = `<h1 class="page-title">Carrera professional</h1><p class="page-sub">Consulta el teu expedient, sol·licita un nivell i segueix-ne la resolució.</p>
+  <div class="cpkpis">
+    <div><span>Serveis prestats</span><b>${sp.anys} a ${sp.mesos} m</b></div>
+    <div><span>Últim nivell assolit</span><b>${ult ? 'Nivell ' + ult.nivell : '0'}</b></div>
+    <div><span>Sol·licitud en curs</span><b>${act ? act.id : '—'}</b></div>
+  </div>
+  <div class="cpcards">
+    ${card('#/carrera/expedient', 'user', 'Expedient', 'Dades administratives i històric de vinculacions')}
+    ${card('#/carrera/alta', 'plus', 'Alta sol·licitud', CP.campanyes.find(c => c.oberta)?.nom || 'Cap campanya oberta')}
+    ${card('#/carrera/historic', 'list', 'Històric sol·licituds', CP.sollicituds.length + ' sol·licitud' + (CP.sollicituds.length === 1 ? '' : 's'))}
+    ${card('#/curriculum/fc', 'edit', 'Mèrits', 'Consulta i afegeix mèrits al currículum')}
+    ${card('#/carrera/serveis', 'clip', 'Càlcul serveis prestats', 'Temps treballat computable')}
+    ${card('#/carrera/nivells', 'award', 'Nivells resolts', ult ? 'Últim: nivell ' + ult.nivell : 'Encara no en tens cap')}
+  </div>
+  <div class="note" style="margin-top:18px">${ic('info')}<div>Les dades de l'expedient són <b>d'exemple</b>: al sistema real les carrega la unitat de recursos humans.</div></div>`;
+}
+
+function cpExpedient(app, titol) {
+  const a = CP.actual, f = (k, v) => `<div><span>${k}</span><b>${esc(v || '—')}</b></div>`, d = v => v ? fmtD(v) : '—';
+  app.innerHTML = `<h1 class="page-title">${titol}</h1>
+  <h2 class="sec" style="font-weight:600;margin-top:22px">Dades personals</h2>
+  <div class="infogrid c3">${f('NIF', ME.dni)}${f('Nom complet', (ME.cognom1 + ' ' + ME.cognom2).trim().toUpperCase() + ', ' + ME.nom.toUpperCase())}</div>
+  <h2 class="sec" style="font-weight:600;margin-top:22px">Dades administratives actuals</h2>
+  <div class="infogrid c3">${f('Vinculació', a.vinculacio)}${f('Especificació del vincle', a.especificacio)}<div></div>
+    ${f('Tipus vinculació', a.tipus)}${f("Data d'inici del vincle", d(a.iniciVincle))}${f("Data d'acabament del vincle", d(a.fiVincle))}
+    ${f('Administració', a.administracio)}${f('Cos o escala/categoria', a.categoria)}${f('Grup', a.grup)}</div>
+  <div class="infogrid c3 sep">${f('Darrera situació administrativa', a.situacio)}${f("Data d'inici", d(a.iniciSituacio))}${f("Data d'acabament", d(a.fiSituacio))}</div>
+  <div class="infogrid c3 sep">${f('Lloc de treball', a.lloc)}${f('Titulació', a.titulacio)}${f("Forma d'ocupació", a.forma)}
+    ${f("Data d'inici de l'ocupació", d(a.iniciOcupacio))}${f("Data d'acabament de l'ocupació", d(a.fiOcupacio))}</div>
+  <h2 class="sec" style="font-weight:600;margin-top:26px">Històric de vinculacions</h2>
+  <div class="note" style="margin-bottom:12px">${ic('info')}<div>Els serveis prestats en altres comunitats autònomes s'han d'informar perquè es comptabilitzin en el càlcul de serveis prestats.</div></div>
+  <div class="tablewrap"><table><thead><tr><th>Vinculació</th><th>Categoria professional</th><th>Data inici</th><th>Data fi</th><th>Grup</th></tr></thead><tbody>
+  ${CP.vinculacions.map(v => `<tr><td><a href="javascript:veureVinc(${v.id})">${esc(v.vinculacio)}</a></td><td>${esc(v.categoria)}</td><td class="code">${fmtD(v.ini)}</td><td class="code">${v.fi ? fmtD(v.fi) : '<span class="pill e-C"><i></i>Vigent</span>'}</td><td>${esc(v.grup)}</td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="foot"><span>Mostrats: 1 - ${CP.vinculacions.length} / Total reg.: ${CP.vinculacions.length}</span></div>${sortir()}`;
+}
+function veureVinc(id) {
+  const v = CP.vinculacions.find(x => x.id === id);
+  openModal(`<div class="mh"><h3>${esc(v.vinculacio)}</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div><div class="mb"><dl class="kv">
+  <dt>Tipus</dt><dd>${esc(v.tipus)}</dd><dt>Categoria</dt><dd>${esc(v.categoria)}</dd><dt>Grup</dt><dd>${esc(v.grup)}</dd><dt>Centre</dt><dd>${esc(v.centre)}</dd>
+  <dt>Període</dt><dd>${fmtD(v.ini)} – ${v.fi ? fmtD(v.fi) : 'actualitat'}</dd><dt>Jornada</dt><dd>${v.jornada} %</dd><dt>Dies computats</dt><dd>${CARRERA.diesTram(v)}</dd></dl></div>
+  <div class="mf"><button class="btn primary" onclick="closeModal()">Tancar</button></div>`);
+}
+
+function cpAlta(app, titol) {
+  const oberta = CP.campanyes.find(c => c.oberta);
+  const existent = oberta && CP.sollicituds.find(s => s.campanya === oberta.id && s.estat !== 'REN');
+  const grupDef = CP.info.grupProfessional, catDef = CP.info.categoria;
+  app.innerHTML = `<h1 class="page-title">${titol}</h1><div style="margin-top:22px">${infoProf()}</div>
+  <h2 class="sec" style="font-weight:600;margin-top:26px">Sol·licitud</h2>
+  ${existent ? `<div class="alert ok" style="display:flex;gap:12px;align-items:center"><span style="flex:1">Ja tens registrada la sol·licitud <b>${existent.id}</b> a la ${esc(oberta.nom)} (${CARRERA.ESTATS_SOL[existent.estat].toLowerCase()}).</span><a class="btn sm" href="#/carrera/historic">Veure l'històric</a></div>` : ''}
+  <form id="fs" ${existent ? 'class="lock"' : ''} novalidate>
+    <div class="field"><label class="l">El sistema assigna per defecte la campanya que et correspon</label>
+      <select class="in" name="campanya">${CP.campanyes.map(c => `<option value="${c.id}" ${c.oberta ? 'selected' : ''} ${c.oberta ? '' : 'disabled'}>${esc(c.nom)}${c.oberta ? '' : ' (tancada)'}</option>`).join('')}</select></div>
+    <div class="note" style="margin-bottom:16px">${ic('info')}<div>Si el sistema no t'assigna cap campanya és que no compleixes els requisits per participar en les campanyes actuals. Tot i que no et correspongui, pots consultar altres campanyes al desplegable.</div></div>
+    <p class="hint" style="margin:0 0 4px">Informació de la campanya:</p><p style="margin:0 0 16px;font-style:italic;color:var(--navy)" id="campInfo">${esc(oberta ? oberta.info : '')}</p>
+    <div class="grid2">
+      <div class="field"><label class="l">Grup professional sol·licitat</label><select class="in" name="grup">${Object.keys(CP.grups).map(g => `<option ${g === grupDef ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>
+      <div class="field"><label class="l">Categories professionals</label><select class="in" name="categoria"></select></div>
+    </div>
+    <label class="chkline"><input type="checkbox" name="promocioInterna"> Actualment estic desenvolupant funcions en promoció interna temporal i vull sol·licitar la carrera professional en la categoria en què desenvolupo aquestes funcions.</label>
+    <label class="l" style="margin-top:18px">Nivells <span class="req">*</span></label>
+    <div class="nivells">${CP.nivellsReq.map(n => { const c = CARRERA.compleix(CP, n.n); return `<label class="chkline"><input type="checkbox" name="nivell" value="${n.n}"><span><b>Nivell ${n.n}</b> · Requisits: ${esc(n.text)}<br><span class="pill ${c.ok ? 'e-C' : 'e-DUP'}" style="margin-top:4px"><i></i>${c.ok ? 'Compleixes els requisits' : 'No compleixes: ' + esc(c.motius.join('; '))}</span></span></label>`; }).join('')}</div>
+    <h2 class="sec" style="font-weight:600;margin-top:24px">Correu electrònic</h2>
+    <div class="field" style="max-width:420px"><label class="l">Adreça de correu electrònic <span class="req">*</span></label><input class="in" type="email" name="email" value="${esc(ME.email)}"></div>
+    <h2 class="sec" style="font-weight:600;margin-top:24px">Només per als alliberats sindicals totals o amb 15 hores mensuals o més de crèdit sindical</h2>
+    <label class="chkline"><input type="checkbox" name="alliberat4"> Alliberat sindical total durant quatre o més anys.</label>
+    <label class="chkline"><input type="checkbox" name="alliberatParcial"> Alliberat sindical total durant menys de quatre anys o bé alliberat parcial amb un mínim de crèdit sindical de 15 hores mensuals.</label>
+    <div class="note" style="margin-top:22px">${ic('info')}<div>Per finalitzar l'alta, prem <b>Registrar la sol·licitud i imprimir</b>. En registrar-la, s'hi <b>abocaran automàticament tots els mèrits</b> que tinguis al currículum. Si vols introduir o modificar algun mèrit, fes-ho <b>abans</b> de registrar la sol·licitud.</div></div>
+    <div class="actions" style="justify-content:center;flex-wrap:wrap">
+      <a class="btn" href="#/curriculum/fc">${ic('edit')} Consultar i/o afegir mèrits</a>
+      <button class="btn orange" id="reg">${ic('print')} Registrar la sol·licitud i imprimir</button>
+      <a class="btn" href="#/carrera">${ic('x')} Cancel·lar</a>
+    </div>
+  </form>`;
+  const f = $('#fs'), cat = f.categoria;
+  const ompleCat = () => { cat.innerHTML = CP.grups[f.grup.value].map(c => `<option ${c === catDef ? 'selected' : ''}>${esc(c)}</option>`).join(''); };
+  f.grup.onchange = ompleCat; ompleCat();
+  f.campanya.onchange = () => { $('#campInfo').textContent = CP.campanyes.find(c => c.id === f.campanya.value).info; };
+  f.alliberat4.onchange = () => { if (f.alliberat4.checked) f.alliberatParcial.checked = false; };
+  f.alliberatParcial.onchange = () => { if (f.alliberatParcial.checked) f.alliberat4.checked = false; };
+  f.onsubmit = e => {
+    e.preventDefault();
+    const nivells = [...f.querySelectorAll('input[name=nivell]:checked')].map(x => +x.value);
+    if (!nivells.length) return showErr(f, 'Cal marcar almenys un nivell.');
+    if (!f.email.value.trim()) return showErr(f, 'Cal indicar una adreça de correu electrònic.');
+    if (!confirm(`Vols registrar la sol·licitud dels nivells ${nivells.join(', ')}? S'hi abocaran els mèrits que tens ara al currículum.`)) return;
+    busy($('#reg'), async () => {
+      try {
+        const s = await api('/api/carrera/sollicituds', { method: 'POST', body: { campanya: f.campanya.value, grup: f.grup.value, categoria: f.categoria.value, nivells, promocioInterna: f.promocioInterna.checked, email: f.email.value, alliberat4: f.alliberat4.checked, alliberatParcial: f.alliberatParcial.checked } });
+        toast('Sol·licitud registrada: ' + s.id); location.hash = '#/carrera/historic'; setTimeout(() => justificant(s.id), 400);
+      } catch (er) { showErr(f, er.message); }
+    });
+  };
+}
+
+async function justificant(id) {
+  if (!CP) CP = await api('/api/carrera');
+  const s = CP.sollicituds.find(x => x.id === id); if (!s) return;
+  const am = s.merits.length;
+  openModal(`<div class="mh"><h3>Justificant de sol·licitud · ${s.id}</h3>${solEstat(s.estat)}<button class="ibtn noprint" onclick="closeModal()">${ic('x')}</button></div>
+  <div class="mb" id="just">
+    <p class="hint" style="margin-top:0">Document d'exemple sense validesa · registrat el ${fmtDT(s.data)}</p>
+    <dl class="kv">
+      <dt>Sol·licitant</dt><dd>${esc((ME.cognom1 + ' ' + ME.cognom2).trim().toUpperCase() + ', ' + ME.nom.toUpperCase())} · NIF ${esc(ME.dni)}</dd>
+      <dt>Campanya</dt><dd>${esc(s.campanyaNom)}</dd><dt>Grup professional</dt><dd>${esc(s.grup)}</dd><dt>Categoria</dt><dd>${esc(s.categoria)}</dd>
+      <dt>Nivells sol·licitats</dt><dd>${s.nivells.map(n => 'Nivell ' + n).join(', ')}</dd>
+      <dt>Promoció interna</dt><dd>${s.promocioInterna ? 'Sí' : 'No'}</dd>
+      <dt>Alliberat sindical</dt><dd>${s.alliberat4 ? 'Total, 4 anys o més' : s.alliberatParcial ? 'Menys de 4 anys o parcial (≥15 h/mes)' : 'No'}</dd>
+      <dt>Correu electrònic</dt><dd>${esc(s.email)}</dd>
+      <dt>Serveis prestats</dt><dd>${durada(s.serveis)} (${s.serveis.dies} dies)</dd>
+      <dt>Mèrits abocats</dt><dd>${am} mèrit${am === 1 ? '' : 's'} del currículum</dd>
+      ${s.estat === 'REN' ? `<dt>Renúncia</dt><dd>${esc(s.dataRenuncia)}</dd>` : ''}${s.estat === 'RES' ? `<dt>Resolució</dt><dd>${fmtD(s.dataResolucio)} · consulta-la a Nivells resolts</dd>` : ''}
+    </dl>
+    ${am ? `<h2 class="sec" style="font-size:14px;margin-top:18px">Mèrits abocats</h2><table><tbody>${s.merits.map(m => `<tr><td class="code" style="width:90px">${m.codi}</td><td>${esc(m.nom)}</td><td>${m.hores ? m.hores + ' h' : ''}</td><td>${estatPill(m.estat)}</td></tr>`).join('')}</tbody></table>` : ''}
+  </div>
+  <div class="mf noprint"><button class="btn" onclick="closeModal()">Tancar</button><button class="btn primary" onclick="imprimeixModal()">${ic('print')} Imprimir</button></div>`);
+}
+function imprimeixModal() {
+  const w = window.open('', '_blank');
+  if (!w) return window.print();
+  w.document.write(`<html><head><title>Justificant</title><style>body{font-family:Inter,system-ui,sans-serif;padding:30px;color:#1d2939}dl{display:grid;grid-template-columns:180px 1fr;gap:8px}dt{color:#5d6b7e}dd{margin:0}table{width:100%;border-collapse:collapse}td{border-top:1px solid #ddd;padding:6px}.pill{font-size:12px;font-weight:700}</style></head><body><h2>${$('#modal .mh h3').textContent}</h2>${$('#just').innerHTML}</body></html>`);
+  w.document.close(); w.focus(); w.print();
+}
+
+function cpHistoric(app, titol) {
+  const l = CP.sollicituds;
+  app.innerHTML = `<h1 class="page-title">${titol}</h1><div style="margin-top:22px">${infoProf()}</div>
+  <h2 class="sec" style="font-weight:600;margin-top:26px">Sol·licituds fetes</h2>
+  ${l.length ? `<div class="tablewrap"><table><thead><tr><th>Identificador</th><th>Campanya</th><th>Grup professional</th><th>Nivells</th><th>Data registre</th><th>Estat</th><th></th></tr></thead><tbody>
+  ${l.map(s => `<tr><td class="code"><a href="javascript:justificant('${s.id}')">${s.id}</a></td><td>${esc(s.campanyaNom)}</td><td>${esc(s.grup)}<div class="sub">${esc(s.categoria)}</div></td><td>${s.nivells.join(', ')}</td><td class="code">${fmtD(s.data.slice(0, 10))}</td><td>${solEstat(s.estat)}</td>
+    <td style="white-space:nowrap;text-align:right"><button class="btn sm" onclick="justificant('${s.id}')">${ic('zoom')} Veure</button>
+    ${s.estat === 'REG' ? `<button class="btn sm" onclick="renunciar('${s.id}')">Renunciar</button><button class="btn sm" title="Només al prototip: simula la resolució que faria RRHH" onclick="resoldre('${s.id}')">⚙ Simular resolució</button>` : ''}</td></tr>`).join('')}
+  </tbody></table></div><div class="foot"><span>Mostrats: 1 - ${l.length} / Total reg.: ${l.length}</span></div>`
+  : `<div class="tablewrap"><div class="empty"><b>Sense dades</b>Encara no has fet cap sol·licitud.<br><br><a class="btn orange" href="#/carrera/alta">${ic('plus')} Alta sol·licitud</a></div></div>`}
+  <div class="note" style="margin-top:18px">${ic('info')}<div><b>Llegenda:</b> ${solEstat('REG')} pendent de resoldre · ${solEstat('REN')} sol·licitud renunciada per part del professional · ${solEstat('RES')} resolta (consulta-la a <a href="#/carrera/nivells">Nivells resolts</a>).<br><span class="hint">«Simular resolució» només existeix en aquest prototip per veure com quedaria una resolució.</span></div></div>${sortir()}`;
+}
+async function renunciar(id) {
+  if (!confirm(`Vols renunciar a la sol·licitud ${id}? No es pot desfer.`)) return;
+  try { await api(`/api/carrera/sollicituds/${id}/renuncia`, { method: 'POST' }); toast('Has renunciat a la sol·licitud'); vCarrera('historic'); } catch (er) { toast(er.message); }
+}
+async function resoldre(id) {
+  try { await api(`/api/carrera/sollicituds/${id}/resoldre`, { method: 'POST' }); toast('Resolució simulada · mira Nivells resolts'); location.hash = '#/carrera/nivells'; } catch (er) { toast(er.message); }
+}
+
+let SP_CALC = false;
+function cpServeis(app, titol) {
+  const sp = CARRERA.serveisPrestats(CP.vinculacions);
+  const l = CP.sollicituds;
+  app.innerHTML = `<h1 class="page-title">${titol}</h1><div style="margin-top:22px">${infoProf()}</div>
+  <h2 class="sec" style="font-weight:600;margin-top:26px">Càlcul de serveis prestats per al teu grup professional a data d'avui</h2>
+  <div class="note warn" style="margin-bottom:12px">${ic('info')}<div>Aquest càlcul es fa d'acord amb els paràmetres de l'acord vigent de carrera professional. És orientatiu.</div></div>
+  <button class="btn primary" onclick="SP_CALC=!SP_CALC;vCarrera('serveis')">${ic('clip')} ${SP_CALC ? 'Amagar el càlcul' : 'Calcular total computat'}</button>
+  ${SP_CALC ? `<div class="sptotal"><div><span>Total computat</span><b>${durada(sp)}</b><small>${sp.dies} dies · ${sp.anysDecimals.toFixed(2)} anys</small></div>
+    <div class="spniv">${CP.nivellsReq.map(n => `<div class="${sp.anysDecimals >= n.anys ? 'ok' : ''}"><b>Nivell ${n.n}</b><span>${n.anys} anys</span><div class="bar"><i style="width:${Math.min(100, sp.anysDecimals / n.anys * 100)}%"></i></div></div>`).join('')}</div></div>
+    <div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>Vinculació</th><th>Categoria</th><th>Inici</th><th>Fi</th><th style="text-align:right">Dies</th></tr></thead><tbody>
+    ${CP.vinculacions.map(v => `<tr><td>${esc(v.vinculacio)}</td><td>${esc(v.categoria)}</td><td class="code">${fmtD(v.ini)}</td><td class="code">${v.fi ? fmtD(v.fi) : 'actualitat'}</td><td class="code" style="text-align:right">${CARRERA.diesTram(v)}</td></tr>`).join('')}
+    <tr><td colspan="4"><b>Total (sense comptar dues vegades els períodes que se solapen)</b></td><td style="text-align:right"><b>${sp.dies}</b></td></tr></tbody></table></div>` : ''}
+  <h2 class="sec" style="font-weight:600;margin-top:28px">Càlcul de serveis prestats associats a sol·licituds</h2>
+  <div class="tablewrap"><table><thead><tr><th>Identificador</th><th>Nom de la campanya</th><th>Grup professional</th><th>Nivells</th><th style="text-align:right">Serveis computats</th></tr></thead><tbody>
+  ${l.length ? l.map(s => `<tr><td class="code">${s.estat === 'REN' ? '<span title="Sol·licitud renunciada per part del professional" style="color:var(--bad)">●</span> ' : ''}<a href="javascript:justificant('${s.id}')">${s.id}</a></td><td>${esc(s.campanyaNom)}</td><td>${esc(s.grup)}</td><td>${s.nivells.join(', ')}</td><td class="code" style="text-align:right">${durada(s.serveis)}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="empty" style="padding:18px">SENSE DADES</td></tr>'}
+  </tbody></table></div>
+  <div class="note" style="margin-top:14px">${ic('info')}<div><b>Llegenda:</b> <span style="color:var(--bad)">●</span> Sol·licitud renunciada per part del professional.</div></div>${sortir()}`;
+}
+
+function cpNivells(app, titol) {
+  const ult = CARRERA.ultimNivell(CP), l = CP.nivells;
+  app.innerHTML = `<h1 class="page-title">${titol}</h1><div style="margin-top:22px">${infoProf()}</div>
+  <details open class="sect"><summary>Últim nivell assolit</summary>
+    <div class="infogrid c3 boxes"><div><span>Últim nivell assolit</span><b>${ult ? ult.nivell : 0}</b></div><div><span>Campanya</span><b>${ult ? esc(ult.campanya) : '-'}</b></div><div><span>Grup professional</span><b>${ult ? esc(ult.grup) : '-'}</b></div></div></details>
+  <details open class="sect"><summary>Nivells resolts</summary>
+    <div class="tablewrap"><table><thead><tr><th>Campanya</th><th>Grup professional</th><th>Nivell</th><th>Estat resolució</th><th>Data resolució</th><th>Homologació</th><th style="text-align:right">Puntuació</th></tr></thead><tbody>
+    ${l.length ? l.map(n => `<tr><td>${esc(n.campanya)}<div class="sub">${esc(n.sollicitud)}</div></td><td>${esc(n.grup)}</td><td><b>${n.nivell}</b></td><td><span class="pill ${n.estat === 'Favorable' ? 'e-C' : 'e-AII'}" title="${esc(n.motiu)}"><i></i>${n.estat}</span>${n.motiu ? `<div class="sub">${esc(n.motiu)}</div>` : ''}</td><td class="code">${fmtD(n.data)}</td><td>${n.homologacio}</td><td class="code" style="text-align:right">${n.puntuacio.toFixed(2)}</td></tr>`).join('')
+      : '<tr><td colspan="7" class="empty" style="padding:18px">SENSE DADES</td></tr>'}
+    </tbody></table></div></details>${sortir()}`;
+}
+
 /* =================== Router =================== */
 async function route() {
   closeModal();
@@ -450,7 +683,7 @@ async function route() {
   if (publiques[page]) { if (ME && page === 'login') return location.hash = '#/inici'; return publiques[page](); }
   if (!ME) return location.hash = '#/login';
   try {
-    await ({ inici: vInici, clau: vClau, dades: vDades, curriculum: () => vCurriculum(arg) }[page] || vInici)();
+    await ({ inici: vInici, clau: vClau, dades: vDades, curriculum: () => vCurriculum(arg), carrera: () => vCarrera(arg) }[page] || vInici)();
   } catch (er) { toast(er.message); }
   window.scrollTo(0, 0);
 }

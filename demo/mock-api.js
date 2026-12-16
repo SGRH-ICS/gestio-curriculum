@@ -91,6 +91,16 @@ async function api(path, opts = {}) {
     if (p === '/api/jo' && method === 'GET') return perfilDemo(u);
     if (p === '/api/jo' && method === 'PUT') { Object.assign(u, dadesU(b)); desa(); return perfilDemo(u); }
     if (p === '/api/canvi-clau') { if (!(await verifDemo(b.actual || '', u.clau_hash))) fail('La clau actual no és correcta.', 401); clauOk(b.clau); if (b.clau !== b.clau2) fail('Les claus noves no coincideixen.'); u.clau_hash = await hashDemo(b.clau); desa(); return { ok: true }; }
+    if (p.startsWith('/api/carrera')) {
+      db.carrera = db.carrera || {};
+      if (!db.carrera[u.id]) { db.carrera[u.id] = CARRERA.seed(u); desa(); }
+      const st = db.carrera[u.id];
+      const resp = () => ({ ...st, campanyes: CARRERA.CAMPANYES, grups: CARRERA.GRUPS, nivellsReq: CARRERA.NIVELLS });
+      if (p === '/api/carrera' && method === 'GET') return resp();
+      if (p === '/api/carrera/sollicituds' && method === 'POST') { const s = CARRERA.novaSollicitud(st, b, u, db.merits.filter(m => m.usuari === u.id)); desa(); return s; }
+      const ms = p.match(/^\/api\/carrera\/sollicituds\/([\w-]+)\/(renuncia|resoldre)$/);
+      if (ms) { const s = ms[2] === 'renuncia' ? CARRERA.renuncia(st, ms[1]) : CARRERA.simulaResolucio(st, ms[1]); desa(); return s; }
+    }
     if (p === '/api/cataleg') return { apartats: APARTATS_DEMO, estats: ESTATS_DEMO };
     const mine = db.merits.filter(m => m.usuari === u.id);
     if (p === '/api/merits' && method === 'GET') {
