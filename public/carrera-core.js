@@ -180,6 +180,12 @@
     state.nivells = state.nivells.filter(n => n.sollicitud !== id);
     return { ok: true };
   }
+  /* Només per al prototip: esborra un nivell resolt (per posició a la llista). */
+  function eliminaNivell(state, i) {
+    if (!state.nivells[i]) throw err('Nivell no trobat.');
+    state.nivells.splice(i, 1);
+    return { ok: true };
+  }
   /* Fa avançar soles les sol·licituds segons el calendari: provisional a l'octubre, definitiva al novembre. */
   function actualitzaFases(state, data, merits) {
     const d = iso(data || avui()); let canvi = false;
@@ -193,6 +199,6 @@
   const ultimNivell = state => state.nivells.filter(n => atorgat(n.estat)).sort((a, b) => b.nivell - a.nivell)[0] || null;
 
   const CAMPANYES = campanyes();
-  const api = { CAMPANYES, campanyes, calendari, RESULTATS, resultatNivell, actualitzaFases, atorgat, GRUPS, NIVELLS, ESTATS_SOL, seed, serveisPrestats, diesTram, compleix, novaSollicitud, renuncia, simulaResolucio, elimina, puntsDe, puntsMerit, ultimNivell };
+  const api = { CAMPANYES, campanyes, calendari, RESULTATS, resultatNivell, actualitzaFases, atorgat, GRUPS, NIVELLS, ESTATS_SOL, seed, serveisPrestats, diesTram, compleix, novaSollicitud, renuncia, simulaResolucio, elimina, eliminaNivell, puntsDe, puntsMerit, ultimNivell };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CARRERA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -877,6 +877,11 @@ function cpHistoric(app, titol) {
   : `<div class="tablewrap"><div class="empty"><b>Sense dades</b>Encara no has fet cap sol·licitud.<br><br><a class="btn orange" href="#/carrera/alta">${ic('plus')} Alta sol·licitud</a></div></div>`}
   <div class="note" style="margin-top:18px">${ic('info')}<div><b>Llegenda:</b> ${solEstat('REG')} · ${solEstat('PROV')} · ${solEstat('RES')} (consulta-la a <a href="#/carrera/nivells">Nivells resolts</a>) · ${solEstat('REN')}</div></div>${sortir()}`;
 }
+async function eliminaNivell(i) {
+  const n = CP.nivells[i]; if (!n) return;
+  if (!(await confirma({ t: 'Eliminar el nivell resolt', m: `S'esborrarà el <b>nivell ${n.nivell}</b> (${esc(n.estat)}) de la ${esc(n.campanya)}.<br><small class="hint">Només existeix en aquest prototip, per fer proves.</small>`, ok: 'Eliminar', perill: true }))) return;
+  try { await api(`/api/carrera/nivells/${i}`, { method: 'DELETE' }); toast('Nivell eliminat'); vCarrera('nivells'); } catch (er) { toast(er.message); }
+}
 async function eliminaSol(id) {
   if (!(await confirma({ t: 'Eliminar la sol·licitud', m: `S'esborrarà la sol·licitud <b>${id}</b> i els nivells que se'n deriven, i podràs tornar a fer tot el procés des del principi.<br><small class="hint">Només existeix en aquest prototip, per fer proves.</small>`, ok: 'Eliminar', perill: true }))) return;
   try { await api(`/api/carrera/sollicituds/${id}`, { method: 'DELETE' }); toast('Sol·licitud eliminada'); vCarrera('historic'); } catch (er) { toast(er.message); }
@@ -969,9 +974,10 @@ function cpNivells(app, titol) {
   <details open class="sect"><summary>Últim nivell assolit</summary>
     <div class="infogrid c3 boxes"><div><span>Últim nivell assolit</span><b>${ult ? ult.nivell : 0}</b></div><div><span>Campanya</span><b>${ult ? esc(ult.campanya) : '-'}</b></div><div><span>Grup professional</span><b>${ult ? esc(ult.grup) : '-'}</b></div></div></details>
   <details open class="sect"><summary>Nivells resolts</summary>
-    <div class="tablewrap"><table><thead><tr><th>Campanya</th><th>Grup professional</th><th>Nivell</th><th>Estat resolució</th><th>Data resolució</th><th>Homologació</th><th style="text-align:right">Puntuació</th></tr></thead><tbody>
-    ${l.length ? l.map(n => `<tr><td>${esc(n.campanya)}<div class="sub">${esc(n.sollicitud)}</div></td><td>${esc(n.grup)}</td><td><b>${n.nivell}</b></td><td>${resPill(n.estat)}${n.motiu ? `<div class="sub">${esc(n.motiu)}</div>` : ''}</td><td class="code">${fmtD(n.data)}</td><td>${n.homologacio}</td><td class="code" style="text-align:right">${n.puntuacio.toFixed(2)}</td></tr>`).join('')
-      : '<tr><td colspan="7" class="empty" style="padding:18px">SENSE DADES</td></tr>'}
+    <div class="tablewrap"><table><thead><tr><th>Campanya</th><th>Grup professional</th><th>Nivell</th><th>Estat resolució</th><th>Data resolució</th><th>Homologació</th><th style="text-align:right">Puntuació</th><th></th></tr></thead><tbody>
+    ${l.length ? l.map((n, i) => `<tr><td>${esc(n.campanya)}<div class="sub">${esc(n.sollicitud)}</div></td><td>${esc(n.grup)}</td><td><b>${n.nivell}</b></td><td>${resPill(n.estat)}${n.motiu ? `<div class="sub">${esc(n.motiu)}</div>` : ''}</td><td class="code">${fmtD(n.data)}</td><td>${n.homologacio}</td><td class="code" style="text-align:right">${Number(n.puntuacio).toFixed(2)}</td>
+      <td style="text-align:right"><button class="btn sm" style="color:var(--bad)" title="Esborra aquest nivell resolt" onclick="eliminaNivell(${i})">${ic('trash')} Eliminar</button></td></tr>`).join('')
+      : '<tr><td colspan="8" class="empty" style="padding:18px">SENSE DADES</td></tr>'}
     </tbody></table></div></details>${sortir()}`;
 }
 
