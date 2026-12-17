@@ -1195,6 +1195,7 @@ html{background:#f3f6fa}
   .gvs{min-height:0}
 }
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.gvbar i{transition:none}.gvhi,.gvdown{animation:none}}
+.cpgb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cpgb .btn{margin:0}
 
 </style>
 </head>
@@ -2068,9 +2069,9 @@ html{background:#f3f6fa}
     const d = crea();
     d.titol('Guia informativa de la carrera professional', 'Resum per al professional · Portal RRHH (prototip no oficial) · consulta sempre la guia oficial vigent');
     d.apartat('Com fer-ho, pas a pas');
-    d.fitxa([['1. Actualitza el currículum', 'Afegeix els cursos, la docència i la recerca al gestor de currículum, cadascun amb el seu certificat en PDF.'],
-      ['2. Revisió per RRHH', "La documentació que queda pendent de validar (PVA/PCL) s'ha de lliurar del 2 de gener al 30 d'abril, amb cita prèvia. Només compten els mèrits validats (estat C)."],
-      ['3. Fes la sol·licitud', "Del 1 al 31 de desembre. Tria els nivells per als quals compleixes els anys de serveis."],
+    d.fitxa([['1. Actualitza el currículum', "Revisa el currículum per si hi has d'afegir alguna cosa més: cursos, docència i recerca, cadascun amb el seu certificat en PDF."],
+      ['2. Fes la sol·licitud', "Del 1 al 31 de desembre. Tria els nivells per als quals compleixes els anys de serveis."],
+      ['3. Lliura la documentació pendent', "Els documents pendents de validar (PVA/PCL) s'han de lliurar en format PDF, en qualsevol moment, fins al 30 de juny. Només compten els mèrits validats (estat C)."],
       ['4. Segueix la resolució', "Resolució provisional a l'octubre (10 dies per presentar al·legacions) i definitiva al novembre."]]);
     d.apartat('Requisits per nivell');
     d.text("Per a cada nivell cal tenir els anys de serveis prestats i arribar a la puntuació mínima del grup professional. La formació continuada és l'únic factor que exigeix un mínim propi: 7 crèdits a partir de la campanya 2026 (6 a la campanya 2025).");
@@ -3192,24 +3193,29 @@ async function pintaGuiaCarrera() {
   const camp = CP.campanyes.find(c => c.oberta), s = solActual(), sp = CARRERA.serveisPrestats(CP.vinculacions);
   const feta = s && s.estat !== 'REN' && (!camp || s.campanya === camp.id || s.estat !== 'RES');
   const nivMax = [...CP.nivellsReq].reverse().find(n => sp.anysDecimals >= n.anys);
+  // Data límit per lliurar els documents pendents: 30 de juny de l'any de la campanya (CO2027 → 2027)
+  const anyCamp = Number(String((camp || {}).id || (s || {}).campanya || '').replace(/\D/g, '')) || new Date().getFullYear() + 1;
+  const kRev = `cpRevisat:${ME && ME.dni}:${(camp || {}).id || anyCamp}`, revisat = !!localStorage.getItem(kRev);
   const passos = [
-    { t: 'Actualitza el currículum', d: 'Afegeix els cursos, la docència i la recerca, cadascun amb el seu certificat en PDF.', ok: fc.length > 0 && !nAII,
-      st: fc.length ? `${fc.length} ${fc.length === 1 ? 'activitat' : 'activitats'} de formació continuada${nAII ? ` · <b class="down">${nAII} sense document (AII)</b>` : ''}` : 'Encara no hi tens cap curs',
-      b: ['#/curriculum/fc', nAII ? 'Corregir els AII' : 'Anar al currículum'] },
-    { t: 'Revisió per RRHH', d: "Lliura la documentació pendent (PVA/PCL) del 2 de gener al 30 d'abril, amb cita prèvia. Només compten els mèrits validats (C).", ok: P.arribaMinim,
-      st: `${nC} ${nC === 1 ? 'validada' : 'validades'} (C)${nPend ? ` · ${nPend} ${nPend === 1 ? 'pendent' : 'pendents'}` : ''}<br><b class="${P.arribaMinim ? 'up' : 'down'}">${P.arribaMinim ? '✓' : '✗'} ${String(P.total).replace('.', ',')} crèdits FC validats (mínim 7)</b>`,
-      b: ['#/curriculum/fc', 'Veure els mèrits'] },
+    { t: 'Actualitza el currículum', d: "Revisa el teu currículum per si hi has d'afegir alguna cosa més: cursos, docència i recerca, cadascun amb el seu certificat en PDF.", ok: revisat || !!feta,
+      st: (fc.length ? `${fc.length} ${fc.length === 1 ? 'activitat' : 'activitats'} de formació continuada` : 'Encara no hi tens cap curs') + (revisat ? ' · <b class="up">✓ Revisat</b>' : ''),
+      b: ['#/curriculum/fc', 'Anar al currículum'], b2: `<button type="button" class="btn sm" onclick="marcaRevisat('${kRev}')">${ic('check')} Ja l'he revisat</button>` },
     { t: 'Fes la sol·licitud', d: `Del 1 al 31 de desembre. ${nivMax ? `Amb ${sp.anys} anys de serveis pots demanar fins al nivell ${nivMax.n}.` : `Amb ${sp.anys} anys encara no arribes als 5 anys del nivell 1.`}`, ok: !!feta,
       st: feta ? `Sol·licitud ${esc(s.id)} presentada` : camp ? '<b class="up">Inscripcions obertes fins al 31 de desembre</b>' : "S'obren l'1 de desembre",
       b: feta ? null : camp ? ['#/carrera/alta', 'Fer la sol·licitud'] : null },
+    { t: 'Lliura la documentació pendent', d: `Lliura els documents pendents de validar (PVA/PCL) en format PDF, en qualsevol moment, fins al 30 de juny de ${anyCamp}.`, ok: !!feta && !nPend,
+      st: nPend ? `<b class="down">${nPend} ${nPend === 1 ? 'document pendent' : 'documents pendents'} de validar</b>` : 'Cap document pendent de validar',
+      b: nPend ? ['#/curriculum/fc', 'Veure els pendents'] : null },
     { t: 'Segueix la resolució', d: "Provisional a l'octubre, amb 10 dies per presentar al·legacions, i definitiva al novembre.", ok: !!(feta && s.estat === 'RES'),
       st: feta ? CARRERA.ESTATS_SOL[s.estat] : 'Quan hagis fet la sol·licitud', b: feta ? ['#/carrera/estat', 'Veure el seguiment'] : null }];
   const cur = passos.findIndex(x => !x.ok);
   el.innerHTML = `<div class="cpgh"><h2>${ic('list')} Què has de fer?</h2>${cur < 0 ? `<span class="lst ok">Procés completat</span>` : `<span class="cpgara">Ara et toca: <b>${cur + 1}. ${passos[cur].t}</b></span>`}
     <button type="button" class="linkbtn" onclick="guiaVisual()">${ic('info')} Com funciona?</button></div>
     <ol class="cpgp">${passos.map((x, i) => `<li class="${x.ok ? 'done' : i === cur ? 'cur' : ''}"><span class="cpgn">${x.ok ? ic('check') : i + 1}</span>
-      <div><b>${x.t}</b><p>${x.d}</p><small>${x.st}</small>${x.b && (i === cur || !x.ok) ? `<a class="btn sm ${i === cur ? 'orange' : ''}" href="${x.b[0]}">${x.b[1]} ›</a>` : ''}</div></li>`).join('')}</ol>`;
+      <div><b>${x.t}</b><p>${x.d}</p><small>${x.st}</small>${(x.b || x.b2) && (i === cur || !x.ok) ? `<div class="cpgb">${x.b ? `<a class="btn sm ${i === cur ? 'orange' : ''}" href="${x.b[0]}">${x.b[1]} ›</a>` : ''}${x.b2 || ''}</div>` : ''}</div></li>`).join('')}</ol>`;
 }
+
+function marcaRevisat(k) { localStorage.setItem(k, '1'); toast('Currículum revisat'); pintaGuiaCarrera(); }
 
 /* ---- Guia informativa: explicació visual i descàrrega en PDF ---- */
 function descarregaGuia(btn) {
@@ -3223,8 +3229,8 @@ function cpGuia(app) {
   const niv = [[1, 5, 35, 40, 40], [2, 11, 50, 55, 65], [3, 18, 60, 70, 90], [4, 25, 80, 90, 110]];
   const S = [
     ['pas', 'list', 'Com fer-ho, pas a pas', 'Quatre passos, en aquest ordre. A la portada de Carrera professional sempre veuràs en quin pas estàs.',
-      `<ol class="gvpas">${[['edit', 'Actualitza el currículum', 'Cursos, docència i recerca, cadascun amb el seu certificat en PDF.'], ['clock', 'Revisió per RRHH', "Lliura la documentació pendent (PVA/PCL) del 2 de gener al 30 d'abril, amb cita prèvia. Només compta el que està validat (C)."],
-        ['plus', 'Fes la sol·licitud', 'Del 1 al 31 de desembre, tria els nivells per als quals tens els anys.'], ['award', 'Resolució', "Provisional a l'octubre, amb 10 dies d'al·legacions, i definitiva al novembre."]]
+      `<ol class="gvpas">${[['edit', 'Actualitza el currículum', "Revisa'l per si hi has d'afegir alguna cosa: cursos, docència i recerca, amb el certificat en PDF."], ['plus', 'Fes la sol·licitud', 'Del 1 al 31 de desembre, tria els nivells per als quals tens els anys.'],
+        ['clock', 'Lliura la documentació pendent', 'Els documents pendents de validar (PVA/PCL), en PDF, en qualsevol moment fins al 30 de juny. Només compta el que està validat (C).'], ['award', 'Resolució', "Provisional a l'octubre, amb 10 dies d'al·legacions, i definitiva al novembre."]]
         .map(([i, t, d], k) => `<li class="rv" style="--i:${k}"><span class="gvk">${k + 1}</span><span class="gvic">${ic(i)}</span><b>${t}</b><small>${d}</small></li>`).join('')}</ol>`],
     ['req', 'award', 'Requisits per nivell', "Per a cada nivell cal tenir <b>els anys de serveis</b> i arribar a la <b>puntuació mínima</b> del teu grup professional.",
       `<div class="gvniv">${niv.map(([n, a, g, d, t], k) => `<div class="rv" style="--i:${k}"><span class="gvn">Nivell ${n}</span><b>${a} anys</b><small>o més de serveis prestats</small>
@@ -3243,7 +3249,7 @@ function cpGuia(app) {
         <li>Idiomes (transversal): català D <b>2</b> · anglès, francès o alemany B1-B2 <b>2</b>, C1-C2 <b>3</b>.</li></ul>
       <div class="gvno rv"><b>${ic('x')} No es valoren</b> congressos, conferències, seminaris, jornades no acreditades, estades formatives, cursos per preparar un títol d'idiomes i carnets professionals.</div>`],
     ['cal', 'clock', 'Calendari', 'El procés dura gairebé un any. Aquestes són les dates clau:',
-      `<div class="gvcal">${[['Gen – Abr', 'Lliurar documentació', 'Dels mèrits PVA/PCL', ''], ['Desembre', 'Sol·licitud', 'Del 1 al 31', 'hi'], ['Octubre', 'Provisional', "+10 dies d'al·legacions", ''], ['Novembre', 'Definitiva', 'Nivells resolts', '']]
+      `<div class="gvcal">${[['Desembre', 'Sol·licitud', 'Del 1 al 31', 'hi'], ['Fins al 30 de juny', 'Lliurar documentació', 'Dels mèrits PVA/PCL, en PDF', ''], ['Octubre', 'Provisional', "+10 dies d'al·legacions", ''], ['Novembre', 'Definitiva', 'Nivells resolts', '']]
         .map(([m, t, d, c], k) => `<div class="rv ${c}" style="--i:${k}"><span>${m}</span><b>${t}</b><small>${d}</small></div>`).join('')}</div>`],
     ['res', 'check', 'El resultat de cada nivell', 'A la provisional i a la definitiva, cada nivell surt amb un d\'aquests tres resultats:',
       `<div class="gvres">${[['Atorgat', 'Té els anys de serveis i la puntuació.'], ['Denegat', 'No arriba al mínim de crèdits.'], ['Exclòs', 'No té els anys de serveis que demana el nivell.']]

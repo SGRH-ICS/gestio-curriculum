@@ -125,9 +125,9 @@
     const d = crea();
     d.titol('Guia informativa de la carrera professional', 'Resum per al professional · Portal RRHH (prototip no oficial) · consulta sempre la guia oficial vigent');
     d.apartat('Com fer-ho, pas a pas');
-    d.fitxa([['1. Actualitza el currículum', 'Afegeix els cursos, la docència i la recerca al gestor de currículum, cadascun amb el seu certificat en PDF.'],
-      ['2. Revisió per RRHH', "La documentació que queda pendent de validar (PVA/PCL) s'ha de lliurar del 2 de gener al 30 d'abril, amb cita prèvia. Només compten els mèrits validats (estat C)."],
-      ['3. Fes la sol·licitud', "Del 1 al 31 de desembre. Tria els nivells per als quals compleixes els anys de serveis."],
+    d.fitxa([['1. Actualitza el currículum', "Revisa el currículum per si hi has d'afegir alguna cosa més: cursos, docència i recerca, cadascun amb el seu certificat en PDF."],
+      ['2. Fes la sol·licitud', "Del 1 al 31 de desembre. Tria els nivells per als quals compleixes els anys de serveis."],
+      ['3. Lliura la documentació pendent', "Els documents pendents de validar (PVA/PCL) s'han de lliurar en format PDF, en qualsevol moment, fins al 30 de juny. Només compten els mèrits validats (estat C)."],
       ['4. Segueix la resolució', "Resolució provisional a l'octubre (10 dies per presentar al·legacions) i definitiva al novembre."]]);
     d.apartat('Requisits per nivell');
     d.text("Per a cada nivell cal tenir els anys de serveis prestats i arribar a la puntuació mínima del grup professional. La formació continuada és l'únic factor que exigeix un mínim propi: 7 crèdits a partir de la campanya 2026 (6 a la campanya 2025).");

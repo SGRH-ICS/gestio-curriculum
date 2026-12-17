@@ -1185,3 +1185,4 @@ html{background:#f3f6fa}
   .gvs{min-height:0}
 }
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.gvbar i{transition:none}.gvhi,.gvdown{animation:none}}
+.cpgb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cpgb .btn{margin:0}
