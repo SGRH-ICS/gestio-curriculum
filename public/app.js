@@ -838,9 +838,11 @@ async function vBorsa(tab, sub) {
   if (BSUBS[tab] && !BSUBS[tab][sub]) sub = Object.keys(BSUBS[tab])[0];
   BT = { tab, sub };
   header('Selecció temporal', borsaMenu(), 'Candidats › La meva sol·licitud');
-  BS = await api('/api/borsa');
+  const [bs, mr] = await Promise.all([api('/api/borsa'), api('/api/merits').catch(() => ({ merits: [] }))]);
+  BS = bs;
   const subs = BSUBS[tab];
-  $('#app').innerHTML = `<h1 class="page-title">Inscripció i manteniment de dades</h1>
+  $('#app').innerHTML = `${borsaGuia(mr.merits || [])}
+  <h2 class="bgest">${ic('edit')} Gestiona la teva sol·licitud</h2>
   <div class="btabs">${Object.entries(BTABS).map(([k, v]) => `<a href="#/borsa/${k}" class="${k === tab ? 'on' : ''}">${v}</a>`).join('')}</div>
   ${subs ? `<nav class="tabs" style="margin-bottom:18px">${Object.entries(subs).map(([k, v]) => `<a href="#/borsa/${tab}/${k}" class="${k === sub ? 'on' : ''}">${v}${k === 'estat' ? `<span class="c" style="${BS.activa ? 'background:var(--ok);border-color:var(--ok);color:#fff' : ''}">${BS.activa ? 'Activa' : 'Inactiva'}</span>` : ''}</a>`).join('')}</nav>` : ''}
   <div id="bbody"></div>
@@ -848,6 +850,32 @@ async function vBorsa(tab, sub) {
   $('#bdesa').onclick = () => { const f = $('#bbody form[data-desa]'); if (f) f.requestSubmit(); else toast('Les dades ja estan desades'); };
   const fn = { personals: bPersonals, gerencia: bGerencia, categoria: bCategoria, estat: bEstat, centres: bCentres, disponibilitat: bDisp, consultes: bConsultes }[subs ? sub : tab];
   await fn($('#bbody'));
+}
+
+/* ---- Guia d'alta a la borsa: passos i estat ---- */
+function borsaGuia(merits) {
+  const p = BS.personals || {}, h = location.hash;
+  const acad = merits.filter(m => m.apartat === 'acad' && m.estat !== 'DUP'), titol = acad.length > 0, senseDoc = titol && acad.every(m => m.estat === 'AII');
+  const passos = [
+    ['acad', 'Afegeix el títol oficial', senseDoc ? '⚠️ Ja hi ha el títol, però <b>falta adjuntar el document</b> acreditatiu (ara està en estat AII).' : 'Ves a <b>Gestió de currículum › Dades acadèmiques</b> i introdueix la teva titulació oficial.', '#/curriculum/acad', titol, 'Anar al currículum'],
+    ['user', 'Completa les dades personals', 'Domicili i telèfon de contacte, perquè et puguin trucar.', '#/borsa/personals', !!(p.via && p.cp && p.tel1 && p.poblacio), 'Completar dades'],
+    ['map', 'Tria una gerència', 'Selecciona com a mínim <b>una gerència territorial</b> i el centre on vols treballar.', '#/borsa/sollicitud/gerencia', BS.gerencies.length > 0, 'Triar gerència'],
+    ['briefcase', 'Tria una categoria', 'Afegeix com a mínim <b>una categoria</b> professional per a la qual compleixis els requisits.', '#/borsa/sollicitud/categoria', BS.categories.length > 0, 'Triar categoria'],
+    ['check', 'Activa la sol·licitud', 'Registra-la i activa-la. A partir d\'aquí ja pots <b>rebre ofertes de feina</b>.', '#/borsa/sollicitud/estat', !!BS.activa, 'Activar ara']];
+  const fets = passos.filter(x => x[4]).length, seg = passos.findIndex(x => !x[4]);
+  const pct = Math.round(fets / passos.length * 100);
+  const hero = BS.activa
+    ? `<div class="bhero ok"><div class="bhl"><span class="beye">Selecció temporal · Borsa de treball</span><h1>Ja formes part de la borsa! 🎉</h1><p>La teva sol·licitud està <b>activa</b>: quan hi hagi una oferta que encaixi amb tu, et trucaran al telèfon de contacte.</p>${BS.registre ? `<p class="breg">${ic('idcard')} Registre <b>${esc(BS.registre.numero)}</b> · ${fmtD(BS.registre.data)}</p>` : ''}</div>
+       <div class="bhr"><div class="bst on"><i></i>Sol·licitud activa</div><a class="btn" href="#/borsa/consultes">${ic('search')} Consultar la meva posició</a></div></div>`
+    : `<div class="bhero"><div class="bhl"><span class="beye">Selecció temporal · Borsa de treball</span><h1>Vols treballar amb nosaltres?</h1><p>Inscriu-te a la borsa de treball en <b>5 passos senzills</b>. Quan la sol·licitud estigui activa, rebràs ofertes de feina temporal.</p>
+         <div class="bprog"><div class="bbar2"><i style="width:${pct}%"></i></div><span><b>${fets} de ${passos.length}</b> passos fets</span></div></div>
+       <div class="bhr"><div class="bst"><i></i>${BS.registre ? 'Sol·licitud desactivada' : 'Encara no inscrit/a'}</div>
+         <div class="bnext"><small>Següent pas</small><b>${seg + 1}. ${passos[seg][1]}</b><a class="btn orange" href="${passos[seg][3]}">${passos[seg][5]} ${ic('arrow')}</a></div></div></div>`;
+  const pas = (x, i) => { let st = x[4] ? 'done' : i === seg ? 'next' : '', aqui = h === x[3] || (x[3] === '#/borsa/sollicitud/gerencia' && h === '#/borsa');
+    if (i === 0 && senseDoc) st += ' warn';
+    return `<li class="bpas ${st} ${aqui ? 'aqui' : ''}"><a href="${x[3]}"><span class="bnum">${x[4] ? ic('check') : i + 1}</span><span class="btx"><b>${x[1]}</b><small>${x[2]}</small></span>
+      <span class="bgo">${x[4] ? 'Fet' : i === seg ? x[5] + ' →' : 'Anar-hi →'}</span></a></li>`; };
+  return `${hero}${BS.activa ? `<details class="bguia"><summary>Veure els passos d'inscripció</summary><ol class="bpassos">${passos.map(pas).join('')}</ol></details>` : `<ol class="bpassos">${passos.map(pas).join('')}</ol>`}`;
 }
 
 /* ---- Dades personals ---- */
