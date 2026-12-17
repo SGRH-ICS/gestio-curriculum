@@ -871,21 +871,22 @@ function cpHistoric(app, titol) {
   ${l.length ? `<div class="tablewrap"><table><thead><tr><th>Identificador</th><th>Campanya</th><th>Grup professional</th><th>Nivells</th><th>Data registre</th><th>Estat</th><th></th></tr></thead><tbody>
   ${l.map(s => `<tr><td class="code"><a href="javascript:justificant('${s.id}')">${s.id}</a></td><td>${esc(s.campanyaNom)}</td><td>${esc(s.grup)}<div class="sub">${esc(s.categoria)}</div></td><td>${s.nivells.join(', ')}</td><td class="code">${fmtD(s.data.slice(0, 10))}</td><td>${solEstat(s.estat)}</td>
     <td style="white-space:nowrap;text-align:right"><button class="btn sm" onclick="justificant('${s.id}')">${ic('zoom')} Veure</button>
-    <a class="btn sm" href="#/carrera/estat/${s.id}">${ic('clock')} Seguiment</a></td></tr>`).join('')}
+    <a class="btn sm" href="#/carrera/estat/${s.id}">${ic('clock')} Seguiment</a>
+    <button class="btn sm" style="color:var(--bad)" title="Esborra la sol·licitud per tornar-la a fer" onclick="eliminaSol('${s.id}')">${ic('trash')} Eliminar</button></td></tr>`).join('')}
   </tbody></table></div><div class="foot"><span>Mostrats: 1 - ${l.length} / Total reg.: ${l.length}</span></div>`
   : `<div class="tablewrap"><div class="empty"><b>Sense dades</b>Encara no has fet cap sol·licitud.<br><br><a class="btn orange" href="#/carrera/alta">${ic('plus')} Alta sol·licitud</a></div></div>`}
   <div class="note" style="margin-top:18px">${ic('info')}<div><b>Llegenda:</b> ${solEstat('REG')} · ${solEstat('PROV')} · ${solEstat('RES')} (consulta-la a <a href="#/carrera/nivells">Nivells resolts</a>) · ${solEstat('REN')}</div></div>${sortir()}`;
 }
 async function eliminaSol(id) {
   if (!(await confirma({ t: 'Eliminar la sol·licitud', m: `S'esborrarà la sol·licitud <b>${id}</b> i els nivells que se'n deriven, i podràs tornar a fer tot el procés des del principi.<br><small class="hint">Només existeix en aquest prototip, per fer proves.</small>`, ok: 'Eliminar', perill: true }))) return;
-  try { await api(`/api/carrera/sollicituds/${id}`, { method: 'DELETE' }); toast('Sol·licitud eliminada'); if (location.hash !== '#/carrera/estat') location.hash = '#/carrera/estat'; else vCarrera('estat'); } catch (er) { toast(er.message); }
+  try { await api(`/api/carrera/sollicituds/${id}`, { method: 'DELETE' }); toast('Sol·licitud eliminada'); vCarrera('historic'); } catch (er) { toast(er.message); }
+}
+async function resoldre(id) {
+  try { const s = await api(`/api/carrera/sollicituds/${id}/resoldre`, { method: 'POST' }); toast(s.estat === 'PROV' ? 'Simulat: resolució provisional publicada' : 'Simulat: resolució definitiva publicada'); vCarrera('estat'); } catch (er) { toast(er.message); }
 }
 async function renunciar(id) {
   if (!(await confirma({ t: 'Renunciar a la sol·licitud', m: `Vols renunciar a la sol·licitud <b>${id}</b>? No es pot desfer.`, ok: 'Renunciar', perill: true }))) return;
   try { await api(`/api/carrera/sollicituds/${id}/renuncia`, { method: 'POST' }); toast('Has renunciat a la sol·licitud'); vCarrera(location.hash.includes('/estat') ? 'estat' : 'historic'); } catch (er) { toast(er.message); }
-}
-async function resoldre(id) {
-  try { const s = await api(`/api/carrera/sollicituds/${id}/resoldre`, { method: 'POST' }); toast(s.estat === 'PROV' ? 'Simulat: resolució provisional publicada' : 'Simulat: resolució definitiva publicada'); vCarrera('estat'); } catch (er) { toast(er.message); }
 }
 
 /* ---- Estat i seguiment de la sol·licitud ---- */
@@ -913,10 +914,9 @@ function cpEstat(app, titol) {
     <button class="btn" onclick="justificant('${s.id}')">${ic('zoom')} Veure el justificant</button>
     ${s.estat === 'REG' || s.estat === 'PROV' ? `<button class="btn" style="color:var(--bad)" onclick="renunciar('${s.id}')">${ic('x')} Renunciar</button>` : ''}
     <span style="flex:1"></span>
-    <button class="btn ghost" style="color:var(--bad)" title="Només al prototip: esborra la sol·licitud per tornar a provar tot el procés" onclick="eliminaSol('${s.id}')">${ic('trash')} Eliminar la sol·licitud</button>
     ${s.estat === 'REG' || s.estat === 'PROV' ? `<button class="btn ghost" title="Només al prototip: fa avançar la sol·licitud com ho faria RRHH" onclick="resoldre('${s.id}')">⚙ Simular ${s.estat === 'REG' ? 'resolució provisional' : 'resolució definitiva'}</button>` : ''}
   </div>
-  <p class="hint" style="text-align:right;margin-top:6px">Els botons «Eliminar» i «Simular» només existeixen en aquest prototip, per fer proves: a la realitat la resolució triga gairebé un any.</p>${sortir()}`;
+  ${s.estat === 'REG' || s.estat === 'PROV' ? `<p class="hint" style="text-align:right;margin-top:6px">El botó «Simular» només existeix en aquest prototip: a la realitat la resolució triga gairebé un any.</p>` : ''}${sortir()}`;
 }
 
 let SP_CALC = false;
