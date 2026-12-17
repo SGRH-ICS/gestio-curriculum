@@ -9,6 +9,7 @@ const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const CARRERA = require('./public/carrera-core.js');
 const BORSA = require('./public/borsa-core.js');
+const CONV = require('./public/conv-core.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
@@ -73,6 +74,10 @@ CREATE TABLE IF NOT EXISTS carrera (
   dades TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS borsa (
+  usuari_id INTEGER PRIMARY KEY REFERENCES usuaris(id) ON DELETE CASCADE,
+  dades TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS conv (
   usuari_id INTEGER PRIMARY KEY REFERENCES usuaris(id) ON DELETE CASCADE,
   dades TEXT NOT NULL
 );
@@ -356,6 +361,19 @@ async function api(req, res, url) {
       if (p === '/api/borsa' && m === 'GET') return send(res, 200, state);
       if (p === '/api/borsa' && m === 'PUT') { const b = await llegeixBody(req); BORSA.aplica(state, b.seccio, b.dades); desa(); return send(res, 200, state); }
       if (p === '/api/borsa/estat' && m === 'POST') { const b = await llegeixBody(req); BORSA.canviaEstat(state, b.accio); desa(); return send(res, 200, state); }
+    } catch (e) { if (e.status) return err(res, e.status, e.message); throw e; }
+  }
+  // --- Convocatòries de selecció ---
+  if (p === '/api/conv') {
+    const fila = db.prepare('SELECT dades FROM conv WHERE usuari_id=?').get(u.id);
+    const state = fila ? JSON.parse(fila.dades) : CONV.seed(perfil(u));
+    try {
+      if (m === 'GET') return send(res, 200, { ...state, convocatories: CONV.convocatories() });
+      if (m === 'POST') {
+        const b = await llegeixBody(req); const resultat = CONV.aplica(state, b.accio, b.dades);
+        db.prepare('INSERT INTO conv(usuari_id, dades) VALUES (?,?) ON CONFLICT(usuari_id) DO UPDATE SET dades=excluded.dades').run(u.id, JSON.stringify(state));
+        return send(res, 200, { ...state, convocatories: CONV.convocatories(), resultat });
+      }
     } catch (e) { if (e.status) return err(res, e.status, e.message); throw e; }
   }
   // --- Carrera professional ---

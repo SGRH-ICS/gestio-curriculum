@@ -71,7 +71,7 @@ function pwField(name, label, opts = '') {
 let ME = null, CAT = null;
 /* Desplegable de la dreta per canviar d'aplicació (el mateix que hi ha a l'Inici) */
 const APPS = [['inici', 'home', 'Inici', '#/inici'], ['curriculum', 'edit', 'Gestió de currículum', '#/curriculum/fc'], ['carrera', 'award', 'Carrera professional', '#/carrera'],
-  ['borsa', 'briefcase', 'Selecció temporal', '#/borsa'], ['dades', 'user', 'Dades personals', '#/dades'], ['clau', 'check', 'Canvi de clau', '#/clau']];
+  ['conv', 'clip', 'Convocatòries de selecció', '#/conv'], ['borsa', 'briefcase', 'Selecció temporal', '#/borsa'], ['dades', 'user', 'Dades personals', '#/dades'], ['clau', 'check', 'Canvi de clau', '#/clau']];
 function appsMenu() {
   const pg = (location.hash.split('/')[1] || 'inici'), act = APPS.find(a => a[0] === pg) || APPS[0];
   return `<div class="dd apps"><button type="button" class="appbtn" onclick="this.parentNode.classList.toggle('open')" aria-label="Canviar d'aplicació">${ic(act[1])}<span>${act[2]}</span> ▾</button>
@@ -259,7 +259,7 @@ function vInici() {
   $('#app').innerHTML = `
   <h1 class="page-title">Hola, ${esc(ME.nom)}</h1><p class="page-sub">Què vols fer avui?</p>
   <div class="menus">
-    ${card('briefcase', 'Selecció i provisió', [dis('Convocatòries de selecció'), `<a href="#/borsa">Selecció temporal – Borsa de treball <span>→</span></a>`, dis('Trasllat obert i permanent')])}
+    ${card('briefcase', 'Selecció i provisió', [`<a href="#/conv">Convocatòries de selecció <span>→</span></a>`, `<a href="#/borsa">Selecció temporal – Borsa de treball <span>→</span></a>`, dis('Trasllat obert i permanent')])}
     ${card('clip', "Gestió de l'acompliment", [dis("Qüestionaris d'avaluació")])}
     ${card('award', 'Desenvolupament', [`<a href="#/carrera">Carrera professional <span>→</span></a>`, dis('Formació')])}
     ${card('edit', 'Gestió curricular', [`<a href="#/curriculum/fc">Gestió de currículum <span>→</span></a>`])}
@@ -1055,6 +1055,150 @@ function ajudaBorsa() {
 
 
 /* =================== Router =================== */
+/* =================== Convocatòries de selecció =================== */
+const CSUBS = {
+  inscripcio: ['Fer inscripció', 'Inscripcions'], gerencia: ['Elecció de gerència territorial', 'Inscripcions'], contacte: ['Modificar dades de contacte', 'Inscripcions'],
+  renuncia: ['Renunciar inscripció', 'Inscripcions'], fitxa: ["La meva fitxa d'aspirant", 'Consultes'], inscripcions: ['Les meves inscripcions', 'Consultes'], renuncies: ['Les meves renúncies', 'Consultes'],
+};
+let CS = null, CS_JUST = null;
+const convMenu = () => [['Inici', '#/conv', !location.hash.split('/')[2]],
+  ['Què vols fer?', null, !!location.hash.split('/')[2], [
+    { t: 'Inscripcions', sub: Object.entries(CSUBS).filter(([, v]) => v[1] === 'Inscripcions').map(([k, v]) => ({ t: v[0], h: '#/conv/' + k })) },
+    { t: 'Consultes', sub: Object.entries(CSUBS).filter(([, v]) => v[1] === 'Consultes').map(([k, v]) => ({ t: v[0], h: '#/conv/' + k })) }]],
+  ['Ajuda', null, false, [{ t: 'Com funciona', h: 'javascript:ajudaConv()' }, { t: 'Portal RRHH (inici)', h: '#/inici' }]]];
+const estatConv = e => `<span class="pill ${e === 'Termini obert' || e === 'Inscrit/a' ? 'e-C' : e === 'Propera' ? 'e-PCL' : e === 'Renunciada' ? 'e-AII' : 'e-DUP'}"><i></i>${esc(e)}</span>`;
+const convDe = id => CS.convocatories.find(c => c.id === id) || {};
+async function convPost(accio, dades) { CS = await api('/api/conv', { method: 'POST', body: { accio, dades } }); return CS.resultat; }
+
+async function vConv(sub) {
+  if (!CSUBS[sub]) sub = '';
+  header('Convocatòries de selecció', convMenu(), sub ? `Què vols fer? › ${CSUBS[sub][1]} › ${CSUBS[sub][0]}` : 'Què vols fer?');
+  CS = await api('/api/conv');
+  if (!sub) {
+    const llista = g => Object.entries(CSUBS).filter(([, v]) => v[1] === g).map(([k, v]) => `<li><a href="#/conv/${k}">${v[0]}</a></li>`).join('');
+    $('#app').innerHTML = `<div class="qvf"><h1>Què vols fer?</h1>
+      <div class="qvf2"><section><h2>${ic('clip')} Inscripcions</h2><ul>${llista('Inscripcions')}</ul></section>
+      <section><h2>${ic('search')} Consultes</h2><ul>${llista('Consultes')}</ul></section></div>
+      <div class="note">${ic('info')}<div>Podeu utilitzar la barra del menú o fer clic sobre alguna de les opcions mostrades en aquesta pàgina inicial.</div></div>
+      <p class="hint" style="text-align:center;margin-top:18px">Les convocatòries d'aquest prototip són inventades i no tenen cap validesa.</p></div>`;
+    return;
+  }
+  $('#app').innerHTML = `<h1 class="page-title">${CSUBS[sub][0]}</h1><div id="cbody"></div>
+    <p style="margin-top:22px"><a class="btn" href="#/conv">← Què vols fer?</a></p>`;
+  ({ inscripcio: cInscripcio, gerencia: cGerencia, contacte: cContacte, renuncia: cRenuncia, fitxa: cFitxa, inscripcions: cInscripcions, renuncies: cRenuncies })[sub]($('#cbody'));
+  if (CS_JUST && sub === 'inscripcions') { const n = CS_JUST; CS_JUST = null; setTimeout(() => justificant(n)); }
+}
+function ajudaConv() {
+  openModal(`<div class="mh"><h3>Convocatòries de selecció</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div><div class="mb">
+  <p><b>Fer inscripció:</b> tria una convocatòria amb el termini obert, el torn d'accés i fins a ${CONV.MAX_GER} gerències territorials per ordre de preferència. En acabar obtens un número d'inscripció.</p>
+  <p><b>Elecció de gerència territorial:</b> mentre el termini és obert pots canviar les gerències triades.</p>
+  <p><b>Modificar dades de contacte:</b> el correu i el mòbil on rebràs els avisos del procés.</p>
+  <p><b>Renunciar inscripció:</b> deixes de participar en el procés. Es pot consultar a «Les meves renúncies».</p></div>
+  <div class="mf"><button class="btn primary" onclick="closeModal()">Entesos</button></div>`);
+}
+const gerSelects = (sel = []) => `<div class="gersel">${Array.from({ length: CONV.MAX_GER }, (_, i) => `<div class="field"><label class="l">${i + 1}a preferència${i ? '' : ' <span class="req">*</span>'}</label>
+  <select class="in" name="g${i}"><option value="">${i ? '(cap)' : 'Selecciona…'}</option>${CONV.GERENCIES.map(g => `<option ${g === sel[i] ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>`).join('')}</div>`;
+const gerDe = f => Array.from({ length: CONV.MAX_GER }, (_, i) => f['g' + i].value).filter(Boolean);
+function justificant(num) {
+  const i = CS.inscripcions.find(x => x.num === num);
+  openModal(`<div class="mh"><h3>Inscripció registrada</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div><div class="mb">
+  <div class="note ok">${ic('check')}<div>La teva inscripció s'ha registrat correctament.</div></div>
+  <dl class="kv" style="margin-top:14px"><dt>Número d'inscripció</dt><dd><b>${esc(i.num)}</b></dd><dt>Convocatòria</dt><dd>${esc(i.conv)} · ${esc(i.titol)}</dd>
+  <dt>Torn d'accés</dt><dd>${esc(i.torn)}</dd><dt>Gerències</dt><dd>${i.gerencies.map((g, k) => `${k + 1}. ${esc(g)}`).join('<br>')}</dd><dt>Data</dt><dd>${fmtD(i.data)}</dd></dl></div>
+  <div class="mf"><a class="btn" href="#/conv/inscripcions" onclick="closeModal()">Les meves inscripcions</a><button class="btn primary" onclick="closeModal()">Tancar</button></div>`);
+}
+
+function cInscripcio(el) {
+  const actives = new Set(CS.inscripcions.filter(i => i.estat !== 'Renunciada').map(i => i.conv));
+  el.innerHTML = `<div class="note" style="margin-bottom:16px">${ic('info')}<div>Tria una convocatòria amb el <b>termini obert</b>. Abans d'inscriure't revisa les teves <a href="#/conv/contacte">dades de contacte</a>.</div></div>
+  <div class="tablewrap"><table><thead><tr><th>Codi</th><th>Convocatòria</th><th>Places</th><th>Termini d'inscripció</th><th>Estat</th><th></th></tr></thead><tbody>
+  ${CS.convocatories.map(c => `<tr><td><b>${c.id}</b></td><td class="nomc">${esc(c.titol)}<br><small class="hint">Requisit: ${esc(c.requisit)}</small></td><td>${c.places}</td>
+    <td>${fmtD(c.inici)} – ${fmtD(c.fi)}</td><td>${estatConv(c.estat)}</td>
+    <td class="acts">${actives.has(c.id) ? '<span class="hint">Ja inscrit/a</span>' : c.estat === 'Termini obert' ? `<button class="btn orange sm" onclick="formInscripcio('${c.id}')">Inscriure'm</button>` : ''}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function formInscripcio(id) {
+  const c = convDe(id), k = CS.contacte;
+  openModal(`<div class="mh"><h3>Fer inscripció · ${c.id}</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div>
+  <form id="fi" class="mb" novalidate>
+    <p style="margin-top:0"><b>${esc(c.titol)}</b><br><span class="hint">${c.places} places · termini fins al ${fmtD(c.fi)} · taxa ${c.taxa.toFixed(2).replace('.', ',')} € (simulada, no es cobra)</span></p>
+    <div class="field"><label class="l">Torn d'accés <span class="req">*</span></label><select class="in" name="torn"><option value="">Selecciona…</option>${CONV.TORNS.map(t => `<option>${t}</option>`).join('')}</select></div>
+    <h4 class="fsec2">Gerències territorials on vols fer les proves i optar a plaça</h4>${gerSelects()}
+    <div class="field"><label class="l">Exempció o bonificació de la taxa</label><select class="in" name="exempcio"><option value="">Cap</option><option>Persona en situació d'atur</option><option>Família nombrosa</option><option>Família monoparental</option><option>Discapacitat igual o superior al 33%</option></select></div>
+    <div class="note" style="margin:10px 0">${ic('mail')}<div>Avisos a: <b>${esc(k.email || '— sense correu —')}</b>${k.mobil ? ' · mòbil ' + esc(k.mobil) : ''}. <a href="#/conv/contacte" onclick="closeModal()">Modificar</a></div></div>
+    <label class="chkline"><input type="checkbox" name="requisits"> Declaro que compleixo els requisits de la convocatòria (${esc(c.requisit)}) i que les dades són certes.</label>
+  </form><div class="mf"><button class="btn" onclick="closeModal()">Cancel·lar</button><button class="btn orange" id="fiok">${ic('check')} Inscriure'm</button></div>`);
+  const f = $('#fi');
+  $('#fiok').onclick = () => busy($('#fiok'), async () => {
+    try { const num = await convPost('inscriu', { conv: id, torn: f.torn.value, gerencies: gerDe(f), exempcio: f.exempcio.value, requisits: f.requisits.checked }); CS_JUST = num; location.hash = '#/conv/inscripcions'; }
+    catch (er) { showErr(f, er.message); toast(er.message); }
+  });
+}
+function selInscripcio(filtre, buit) {
+  const l = CS.inscripcions.filter(filtre);
+  if (!l.length) return null;
+  return `<div class="field"><label class="l">Inscripció <span class="req">*</span></label><select class="in" name="num">${l.map(i => `<option value="${i.num}">${i.num} · ${esc(i.conv)} ${esc(i.categoria)}</option>`).join('')}</select></div>`;
+}
+const sense = (t, link = true) => `<div class="empty"><p>${t}</p>${link ? `<a class="btn orange" href="#/conv/inscripcio">${ic('plus')} Fer inscripció</a>` : ''}</div>`;
+function cGerencia(el) {
+  const s = selInscripcio(i => i.estat !== 'Renunciada' && convDe(i.conv).estat === 'Termini obert');
+  if (!s) return el.innerHTML = sense("No tens cap inscripció amb el termini obert on puguis canviar la gerència.");
+  el.innerHTML = `<form id="fg" style="max-width:640px" novalidate>${s}<div id="gsel"></div>
+    <div class="actions"><button class="btn orange">${ic('check')} Desar l'elecció</button></div></form>`;
+  const f = $('#fg'), pinta = () => { $('#gsel').innerHTML = gerSelects(CS.inscripcions.find(i => i.num === f.num.value).gerencies); };
+  f.num.onchange = pinta; pinta();
+  f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('button.orange'), async () => {
+    try { const num = f.num.value; await convPost('gerencia', { num, gerencies: gerDe(f) }); f.querySelector('.alert')?.remove(); toast('Gerències desades'); } catch (er) { showErr(f, er.message); } }); };
+}
+function cContacte(el) {
+  const k = CS.contacte, v = n => esc(k[n] || '');
+  el.innerHTML = `<form id="fc" style="max-width:760px" novalidate><div class="grid2">
+    <div class="field"><label class="l">Correu electrònic <span class="req">*</span></label><input class="in" type="email" name="email" value="${v('email')}"></div>
+    <div class="field"><label class="l">Mòbil</label><input class="in" name="mobil" inputmode="tel" maxlength="12" value="${v('mobil')}" placeholder="6XXXXXXXX"></div>
+    <div class="field"><label class="l">Telèfon fix</label><input class="in" name="telefon" inputmode="tel" maxlength="12" value="${v('telefon')}"></div>
+    <div class="field"><label class="l">Vull rebre els avisos per</label><select class="in" name="avisos">${['Correu electrònic', 'SMS', 'Correu electrònic i SMS'].map(o => `<option ${o === k.avisos ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+    <div class="field span2"><label class="l">Adreça</label><input class="in" name="adreca" value="${v('adreca')}"></div>
+    <div class="field"><label class="l">Municipi</label><input class="in" name="municipi" value="${v('municipi')}"></div>
+    <div class="field"><label class="l">Codi postal</label><input class="in" name="codi_postal" maxlength="5" inputmode="numeric" value="${v('codi_postal')}"></div>
+  </div><div class="actions"><button class="btn orange">${ic('check')} Desar les dades de contacte</button></div></form>`;
+  const f = $('#fc');
+  f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('button.orange'), async () => {
+    try { await convPost('contacte', formData(f)); f.querySelector('.alert')?.remove(); toast('Dades de contacte desades'); } catch (er) { showErr(f, er.message); } }); };
+}
+function cRenuncia(el) {
+  const s = selInscripcio(i => i.estat !== 'Renunciada');
+  if (!s) return el.innerHTML = sense('No tens cap inscripció activa.');
+  el.innerHTML = `<form id="fr" style="max-width:640px" novalidate>${s}
+    <div class="field"><label class="l">Motiu <span class="req">*</span></label><select class="in" name="motiu"><option value="">Selecciona…</option>${CONV.MOTIUS.map(m => `<option>${m}</option>`).join('')}</select></div>
+    <div class="field"><label class="l">Observacions</label><textarea class="in" name="observacions" rows="2" maxlength="500"></textarea></div>
+    <div class="note warn" style="margin:10px 0">${ic('info')}<div>La renúncia és <b>definitiva</b>: deixaràs de participar en el procés selectiu.</div></div>
+    <label class="chkline"><input type="checkbox" name="confirma"> Confirmo que vull renunciar a aquesta inscripció.</label>
+    <div class="actions"><button class="btn" style="color:var(--bad)">${ic('x')} Renunciar</button></div></form>`;
+  const f = $('#fr');
+  f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('.actions .btn'), async () => {
+    try { await convPost('renuncia', { num: f.num.value, motiu: f.motiu.value, observacions: f.observacions.value, confirma: f.confirma.checked }); toast('Renúncia registrada'); location.hash = '#/conv/renuncies'; }
+    catch (er) { showErr(f, er.message); } }); };
+}
+function cFitxa(el) {
+  const u = ME, k = CS.contacte, act = CS.inscripcions.filter(i => i.estat !== 'Renunciada').length;
+  const kv = l => `<dl class="kv">${l.map(([a, b]) => `<dt>${a}</dt><dd>${b ? esc(b) : '—'}</dd>`).join('')}</dl>`;
+  el.innerHTML = `<div class="fitxa">
+    <section class="card"><h3>Dades personals</h3>${kv([['Cognoms i nom', `${u.cognom1} ${u.cognom2 || ''}, ${u.nom}`], ['DNI/NIE', u.dni], ['Data de naixement', fmtD(u.data_naixement)], ['Sexe', u.sexe]])}
+      <p class="hint">Es modifiquen a <a href="#/dades">Dades personals</a>.</p></section>
+    <section class="card"><h3>Dades de contacte</h3>${kv([['Correu electrònic', k.email], ['Mòbil', k.mobil], ['Telèfon', k.telefon], ['Adreça', [k.adreca, k.codi_postal, k.municipi].filter(Boolean).join(', ')], ['Avisos per', k.avisos]])}
+      <p class="hint"><a href="#/conv/contacte">Modificar dades de contacte</a></p></section>
+    <section class="card"><h3>Resum</h3>${kv([['Inscripcions actives', String(act)], ['Renúncies', String(CS.inscripcions.length - act)]])}
+      <p class="hint"><a href="#/conv/inscripcions">Veure les meves inscripcions</a></p></section></div>`;
+}
+function taulaInsc(l, ren) {
+  return `<div class="tablewrap"><table><thead><tr><th>Núm. inscripció</th><th>Convocatòria</th>${ren ? '<th>Data renúncia</th><th>Motiu</th>' : "<th>Torn</th><th>Gerències</th><th>Data</th><th>Estat</th>"}</tr></thead><tbody>
+  ${l.map(i => `<tr><td><b>${esc(i.num)}</b></td><td class="nomc">${esc(i.conv)} · ${esc(i.titol)}</td>${ren
+    ? `<td>${fmtD(i.renuncia.data)}</td><td>${esc(i.renuncia.motiu)}${i.renuncia.observacions ? `<br><small class="hint">${esc(i.renuncia.observacions)}</small>` : ''}</td>`
+    : `<td>${esc(i.torn)}</td><td>${i.gerencies.map((g, k) => `${k + 1}. ${esc(g)}`).join('<br>')}</td><td>${fmtD(i.data)}</td><td>${estatConv(i.estat)}</td>`}</tr>`).join('')}</tbody></table></div>`;
+}
+function cInscripcions(el) { el.innerHTML = CS.inscripcions.length ? taulaInsc([...CS.inscripcions].reverse()) : sense('Encara no tens cap inscripció.'); }
+function cRenuncies(el) { const l = CS.inscripcions.filter(i => i.estat === 'Renunciada'); el.innerHTML = l.length ? taulaInsc(l.reverse(), true) : sense('No has renunciat a cap inscripció.', false); }
+
 async function route() {
   closeModal();
   document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open'));
@@ -1064,7 +1208,7 @@ async function route() {
   if (publiques[page]) { if (ME && page === 'login') return location.hash = '#/inici'; return publiques[page](); }
   if (!ME) return location.hash = '#/login';
   try {
-    await ({ inici: vInici, clau: vClau, dades: vDades, curriculum: () => vCurriculum(arg), carrera: () => vCarrera(arg), borsa: () => vBorsa(arg, h.split('/')[3]) }[page] || vInici)();
+    await ({ inici: vInici, clau: vClau, dades: vDades, curriculum: () => vCurriculum(arg), carrera: () => vCarrera(arg), borsa: () => vBorsa(arg, h.split('/')[3]), conv: () => vConv(arg) }[page] || vInici)();
   } catch (er) { toast(er.message); }
   window.scrollTo(0, 0);
 }

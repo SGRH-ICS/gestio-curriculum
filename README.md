@@ -106,3 +106,16 @@ escrita a «Clau actual» es pot posar una clau nova. Màxim un enviament cada 2
   Sense domini verificat, Resend només envia al correu amb què t'has registrat a Resend.
 - **Mode local i versió de proves sense servidor:** no s'envia cap correu; la clau es
   mostra en un «correu simulat» a la pantalla.
+
+## Convocatòries de selecció
+
+Des de l'Inici › *Selecció i provisió* › **Convocatòries de selecció** s'obre la pantalla
+«Què vols fer?» amb dos blocs:
+
+- **Inscripcions:** Fer inscripció (torn d'accés, fins a 3 gerències per ordre de preferència,
+  exempció de taxa i declaració de requisits; dona un número d'inscripció), Elecció de gerència
+  territorial (mentre el termini és obert), Modificar dades de contacte i Renunciar inscripció.
+- **Consultes:** La meva fitxa d'aspirant, Les meves inscripcions i Les meves renúncies.
+
+Les convocatòries són inventades i els terminis es calculen a partir de la data d'avui, perquè
+sempre n'hi hagi d'obertes, de properes i de tancades. La lògica és a `public/conv-core.js`.
