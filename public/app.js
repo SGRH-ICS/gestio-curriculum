@@ -48,7 +48,7 @@ async function api(path, opts = {}) {
   return data;
 }
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2800); }
-function openModal(html) { $('#modal').innerHTML = html; $('#overlay').classList.add('on'); const f = $('#modal').querySelector('input:not([readonly]):not([type=hidden]),select,textarea'); f && f.focus(); }
+function openModal(html) { $('#modal').className = 'modal'; $('#modal').innerHTML = html; $('#overlay').classList.add('on'); const f = $('#modal').querySelector('input:not([readonly]):not([type=hidden]),select,textarea'); f && f.focus(); }
 function closeModal() { $('#overlay').classList.remove('on'); }
 $('#overlay').addEventListener('mousedown', e => { if (e.target.id === 'overlay') closeModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
@@ -413,8 +413,8 @@ const PER_PAG = 10;
 
 /* ---- Currículum complet en PDF (per a la calculadora de formació continuada) ---- */
 const CALC_URL = 'https://calculadora-fc.github.io/calculadora-fc/';
-async function descarregaCV() {
-  const b = $('#cvpdf');
+async function descarregaCV(btn) {
+  const b = btn || $('#cvpdf');
   await busy(b, async () => {
     try {
       const [{ merits }, cp] = await Promise.all([api('/api/merits'), api('/api/carrera').catch(() => null)]);
@@ -684,6 +684,7 @@ const CP_PAGES = {
   estat: ['Estat de la meva sol·licitud', 'Sol·licitud › Estat de la sol·licitud'],
   serveis: ['Consulta de càlcul de serveis prestats', 'Càlcul serveis prestats'],
   nivells: ['Nivells resolts', 'Nivells resolts'],
+  guia: ['Guia informativa', 'Documents relacionats › Guia informativa'],
 };
 const carreraMenu = () => [
   ['Inici', '#/inici'],
@@ -747,7 +748,7 @@ async function vCarrera(sub = '') {
   header('Carrera professional', carreraMenu(), 'Professional › ' + crumb);
   CP = await api('/api/carrera');
   const app = $('#app');
-  ({ '': cpInici, expedient: cpExpedient, alta: cpAlta, historic: cpHistoric, estat: cpEstat, serveis: cpServeis, nivells: cpNivells })[sub](app, titol);
+  ({ '': cpInici, expedient: cpExpedient, alta: cpAlta, historic: cpHistoric, estat: cpEstat, serveis: cpServeis, nivells: cpNivells, guia: cpGuia })[sub](app, titol);
 }
 
 function cpInici(app) {
@@ -755,6 +756,7 @@ function cpInici(app) {
   const card = (h, icn, t, d, extra = '') => `<a class="cpcard" href="${h}"><span class="ic">${ic(icn)}</span><span><b>${t}</b><small>${d}</small></span>${extra}</a>`;
   app.innerHTML = `<h1 class="page-title">Carrera professional</h1><p class="page-sub">Consulta el teu expedient, sol·licita un nivell i segueix-ne la resolució.</p>
   ${bannerCampanya()}
+  <section class="cpguia" id="cpguia"><div class="cpgh"><h2>${ic('list')} Què has de fer?</h2><span class="lst sk"></span></div><ol class="cpgp"><li class="sk"></li><li class="sk"></li><li class="sk"></li><li class="sk"></li></ol></section>
   <div class="cpkpis">
     <div class="kpmain"><span>Temps treballat (serveis prestats)</span><b>${sp.anys} anys i ${sp.mesos} mesos</b></div>
     <div><span>Últim nivell assolit</span><b>${ult ? 'Nivell ' + ult.nivell : '0'}</b></div>
@@ -769,7 +771,109 @@ function cpInici(app) {
     ${card('#/carrera/serveis', 'clip', 'Càlcul serveis prestats', 'Temps treballat computable')}
     ${card('#/carrera/nivells', 'award', 'Nivells resolts', ult ? 'Últim: nivell ' + ult.nivell : 'Encara no en tens cap')}
   </div>
+  <section class="cpdocs"><h2 class="sec">${ic('clip')} Documents relacionats</h2>
+    <div class="cpdl">
+      <button type="button" class="cpdoc" onclick="guiaVisual()"><span class="cpdi pdf">PDF</span><span class="cpdt"><b>Guia informativa de la carrera professional</b><small>Requisits, crèdits, calendari i què es valora · amb explicació visual</small></span><span class="cpdgo">${ic('zoom')} Veure</span></button>
+      <button type="button" class="cpdoc" onclick="descarregaCV(this)"><span class="cpdi pdf">PDF</span><span class="cpdt"><b>El meu currículum complet</b><small>Tots els teus mèrits, a punt per revisar-los o pujar-los a la calculadora</small></span><span class="cpdgo">${ic('dl')} Descarregar</span></button>
+      <a class="cpdoc" href="${CALC_URL}" target="_blank" rel="noopener"><span class="cpdi web">${ic('award')}</span><span class="cpdt"><b>Calculadora de formació continuada</b><small>Calcula els crèdits de FC a partir del currículum complet</small></span><span class="cpdgo">Obrir ↗</span></a>
+    </div></section>
   <div class="note" style="margin-top:18px">${ic('info')}<div>Les dades de l'expedient són <b>d'exemple</b>: al sistema real les carrega la unitat de recursos humans.</div></div>`;
+  pintaGuiaCarrera();
+}
+
+/* ---- Què has de fer? Els passos per demanar un nivell, amb el pas actual destacat ---- */
+async function pintaGuiaCarrera() {
+  let ms; try { ms = (await api('/api/merits')).merits; } catch { ms = []; }
+  const el = $('#cpguia'); if (!el) return;
+  const cat = CP.info.categoria, P = CARRERA.puntua(ms, cat), fc = ms.filter(m => m.apartat === 'fc' && m.tipus === 'Formació continuada');
+  const nC = fc.filter(m => m.estat === 'C').length, nPend = fc.filter(m => /^(PVA|PCL|PVA\/PCL)$/.test(m.estat)).length, nAII = fc.filter(m => m.estat === 'AII').length;
+  const camp = CP.campanyes.find(c => c.oberta), s = solActual(), sp = CARRERA.serveisPrestats(CP.vinculacions);
+  const feta = s && s.estat !== 'REN' && (!camp || s.campanya === camp.id || s.estat !== 'RES');
+  const nivMax = [...CP.nivellsReq].reverse().find(n => sp.anysDecimals >= n.anys);
+  const passos = [
+    { t: 'Actualitza el currículum', d: 'Afegeix els cursos, la docència i la recerca, cadascun amb el seu certificat en PDF.', ok: fc.length > 0 && !nAII,
+      st: fc.length ? `${fc.length} ${fc.length === 1 ? 'activitat' : 'activitats'} de formació continuada${nAII ? ` · <b class="down">${nAII} sense document (AII)</b>` : ''}` : 'Encara no hi tens cap curs',
+      b: ['#/curriculum/fc', nAII ? 'Corregir els AII' : 'Anar al currículum'] },
+    { t: 'Revisió per RRHH', d: "Lliura la documentació pendent (PVA/PCL) del 2 de gener al 30 d'abril, amb cita prèvia. Només compten els mèrits validats (C).", ok: P.arribaMinim,
+      st: `${nC} ${nC === 1 ? 'validada' : 'validades'} (C)${nPend ? ` · ${nPend} ${nPend === 1 ? 'pendent' : 'pendents'}` : ''}<br><b class="${P.arribaMinim ? 'up' : 'down'}">${P.arribaMinim ? '✓' : '✗'} ${String(P.total).replace('.', ',')} crèdits FC validats (mínim 7)</b>`,
+      b: ['#/curriculum/fc', 'Veure els mèrits'] },
+    { t: 'Fes la sol·licitud', d: `Del 1 al 31 de desembre. ${nivMax ? `Amb ${sp.anys} anys de serveis pots demanar fins al nivell ${nivMax.n}.` : `Amb ${sp.anys} anys encara no arribes als 5 anys del nivell 1.`}`, ok: !!feta,
+      st: feta ? `Sol·licitud ${esc(s.id)} presentada` : camp ? '<b class="up">Inscripcions obertes fins al 31 de desembre</b>' : "S'obren l'1 de desembre",
+      b: feta ? null : camp ? ['#/carrera/alta', 'Fer la sol·licitud'] : null },
+    { t: 'Segueix la resolució', d: "Provisional a l'octubre, amb 10 dies per presentar al·legacions, i definitiva al novembre.", ok: !!(feta && s.estat === 'RES'),
+      st: feta ? CARRERA.ESTATS_SOL[s.estat] : 'Quan hagis fet la sol·licitud', b: feta ? ['#/carrera/estat', 'Veure el seguiment'] : null }];
+  const cur = passos.findIndex(x => !x.ok);
+  el.innerHTML = `<div class="cpgh"><h2>${ic('list')} Què has de fer?</h2>${cur < 0 ? `<span class="lst ok">Procés completat</span>` : `<span class="cpgara">Ara et toca: <b>${cur + 1}. ${passos[cur].t}</b></span>`}
+    <button type="button" class="linkbtn" onclick="guiaVisual()">${ic('info')} Com funciona?</button></div>
+    <ol class="cpgp">${passos.map((x, i) => `<li class="${x.ok ? 'done' : i === cur ? 'cur' : ''}"><span class="cpgn">${x.ok ? ic('check') : i + 1}</span>
+      <div><b>${x.t}</b><p>${x.d}</p><small>${x.st}</small>${x.b && (i === cur || !x.ok) ? `<a class="btn sm ${i === cur ? 'orange' : ''}" href="${x.b[0]}">${x.b[1]} ›</a>` : ''}</div></li>`).join('')}</ol>`;
+}
+
+/* ---- Guia informativa: explicació visual i descàrrega en PDF ---- */
+function descarregaGuia(btn) {
+  const url = URL.createObjectURL(CVPDF.guiaCarreraPDF()), a = document.createElement('a');
+  a.href = url; a.download = 'guia-carrera-professional.pdf'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000); toast('Guia descarregada');
+}
+const guiaVisual = () => { location.hash = '#/carrera/guia'; };
+/* Pàgina de la guia: explicació visual que es va revelant mentre l'usuari fa scroll */
+function cpGuia(app) {
+  const niv = [[1, 5, 35, 40, 40], [2, 11, 50, 55, 65], [3, 18, 60, 70, 90], [4, 25, 80, 90, 110]];
+  const S = [
+    ['pas', 'list', 'Com fer-ho, pas a pas', 'Quatre passos, en aquest ordre. A la portada de Carrera professional sempre veuràs en quin pas estàs.',
+      `<ol class="gvpas">${[['edit', 'Actualitza el currículum', 'Cursos, docència i recerca, cadascun amb el seu certificat en PDF.'], ['clock', 'Revisió per RRHH', "Lliura la documentació pendent (PVA/PCL) del 2 de gener al 30 d'abril, amb cita prèvia. Només compta el que està validat (C)."],
+        ['plus', 'Fes la sol·licitud', 'Del 1 al 31 de desembre, tria els nivells per als quals tens els anys.'], ['award', 'Resolució', "Provisional a l'octubre, amb 10 dies d'al·legacions, i definitiva al novembre."]]
+        .map(([i, t, d], k) => `<li class="rv" style="--i:${k}"><span class="gvk">${k + 1}</span><span class="gvic">${ic(i)}</span><b>${t}</b><small>${d}</small></li>`).join('')}</ol>`],
+    ['req', 'award', 'Requisits per nivell', "Per a cada nivell cal tenir <b>els anys de serveis</b> i arribar a la <b>puntuació mínima</b> del teu grup professional.",
+      `<div class="gvniv">${niv.map(([n, a, g, d, t], k) => `<div class="rv" style="--i:${k}"><span class="gvn">Nivell ${n}</span><b>${a} anys</b><small>o més de serveis prestats</small>
+        <div class="gvbar"><i style="--w:${a / 25 * 100}%"></i></div><dl><dt>Gestió i serveis / FP sanitària</dt><dd>${g}</dd><dt>Diplomats sanitaris</dt><dd>${d}</dd><dt>Titulats superiors sanitaris</dt><dd>${t}</dd></dl></div>`).join('')}</div>
+      <div class="gvmin rv"><b class="gvcount" data-n="7">0</b><span>crèdits mínims de <b>formació continuada</b><br><small>És l'únic factor que té un mínim propi (6 a la campanya 2025)</small></span></div>`],
+    ['fac', 'users', 'Què es valora', 'La puntuació global surt de quatre factors. Cadascun té un màxim.',
+      `<div class="gvfac">${[['#2563eb', 'Formació', 20, 'Inclou la formació continuada (mínim 7)'], ['#7c3aed', 'Docència i recerca', 40, 'De 5 a 40 segons el grup professional'], ['#ea7a14', 'Activitat professional', 75, 'DPO (qualitat assistencial) i qüestionari de competències'], ['#0f766e', "Compromís amb l'organització", 20, 'Qüestionari de competències']]
+        .map(([c, t, m, d], k) => `<div class="rv" style="--i:${k};--c:${c}"><b>${t}</b><span>fins a <b class="gvcount" data-n="${m}">0</b></span><div class="gvbar"><i style="--w:${m / 75 * 100}%"></i></div><small>${d}</small></div>`).join('')}</div>`],
+    ['fc', 'clip', 'Com es compten els crèdits de formació continuada', 'Només compten les activitats <b>validades (C)</b>. Cada hora val segons la modalitat:',
+      `<div class="gvcr">${[['0.08', 'crèdits / hora', 'Presencial i videoconferència'], ['0.06', 'crèdits / hora', "Online, només amb certificat d'aprofitament"], ['10', 'crèdits màxim', 'Temàtica transversal'], ['20', 'crèdits màxim', 'Total de formació']]
+        .map(([n, u, d], k) => `<div class="rv" style="--i:${k}"><b class="gvcount" data-n="${n}">0</b><span>${u}</span><small>${d}</small></div>`).join('')}</div>
+      <div class="gvex rv"><span>Exemple</span><div><b>25 h presencials</b> × 0,08 = <b>2,00</b></div><div><b>50 h online</b> amb aprofitament × 0,06 = <b>3,00</b></div><div class="tot">Total: <b>5,00 crèdits</b> · et falten 2 per arribar al mínim de 7</div></div>
+      <ul class="gvll rv"><li>Durada mínima: <b>1 h</b> si el curs és de la mateixa institució o de l'escola de salut pública, <b>4 h</b> la resta.</li>
+        <li>Jornades i sessions clíniques: només <b>acreditades</b> (Consell Català de FC o SNS), amb número de resolució.</li>
+        <li>Postgraus i mestratges propis: 0,08 cr/h, màxim <b>4</b> i <b>6</b> crèdits.</li>
+        <li>Idiomes (transversal): català D <b>2</b> · anglès, francès o alemany B1-B2 <b>2</b>, C1-C2 <b>3</b>.</li></ul>
+      <div class="gvno rv"><b>${ic('x')} No es valoren</b> congressos, conferències, seminaris, jornades no acreditades, estades formatives, cursos per preparar un títol d'idiomes i carnets professionals.</div>`],
+    ['cal', 'clock', 'Calendari', 'El procés dura gairebé un any. Aquestes són les dates clau:',
+      `<div class="gvcal">${[['Gen – Abr', 'Lliurar documentació', 'Dels mèrits PVA/PCL', ''], ['Desembre', 'Sol·licitud', 'Del 1 al 31', 'hi'], ['Octubre', 'Provisional', "+10 dies d'al·legacions", ''], ['Novembre', 'Definitiva', 'Nivells resolts', '']]
+        .map(([m, t, d, c], k) => `<div class="rv ${c}" style="--i:${k}"><span>${m}</span><b>${t}</b><small>${d}</small></div>`).join('')}</div>`],
+    ['res', 'check', 'El resultat de cada nivell', 'A la provisional i a la definitiva, cada nivell surt amb un d\'aquests tres resultats:',
+      `<div class="gvres">${[['Atorgat', 'Té els anys de serveis i la puntuació.'], ['Denegat', 'No arriba al mínim de crèdits.'], ['Exclòs', 'No té els anys de serveis que demana el nivell.']]
+        .map(([r, d], k) => `<div class="rv" style="--i:${k}">${resPill(r)}<small>${d}</small></div>`).join('')}</div>`]];
+  app.innerHTML = `<div id="gvpage"><div class="gvprog"><i></i></div>
+  <section class="gvhero"><div><span class="beye">Documents relacionats</span><h1>Guia informativa de la carrera professional</h1>
+    <p>Tot el que has de saber per demanar un nivell, explicat de manera visual. Fes scroll per anar-ho descobrint.</p>
+    <div class="gvhb"><button class="btn orange" onclick="descarregaGuia(this)">${ic('dl')} Descarregar el PDF</button><a class="btn" href="#/carrera">← Tornar a Carrera professional</a></div></div>
+    <div class="gvhi"><span class="cpdi pdf">PDF</span><small>6 apartats · 2 minuts</small></div><a class="gvdown" href="#gv-pas" onclick="event.preventDefault();$('#gv-pas').scrollIntoView({behavior:'smooth'})">↓</a></section>
+  <div class="gvwrap"><nav class="gvnav">${S.map(([id, i, t], k) => `<a href="#gv-${id}" data-s="${id}" onclick="event.preventDefault();$('#gv-${id}').scrollIntoView({behavior:'smooth',block:'start'})"><span>${k + 1}</span>${t}</a>`).join('')}
+    <button class="btn sm orange" onclick="descarregaGuia(this)">${ic('dl')} PDF</button></nav>
+    <div class="gvsecs">${S.map(([id, i, t, intro, html], k) => `<section class="gvs" id="gv-${id}"><div class="gvsh rv"><span class="gvsi">${ic(i)}</span><span class="gvsn">${String(k + 1).padStart(2, '0')}</span><h2>${t}</h2></div><p class="rv">${intro}</p>${html}</section>`).join('')}
+      <section class="gvfi rv"><h2>Ja ho tens clar?</h2><p>Comença pel primer pas. A la portada de Carrera professional sempre veuràs què et toca fer.</p>
+        <div class="gvhb"><a class="btn orange" href="#/curriculum/fc">${ic('edit')} Anar al currículum</a><a class="btn" href="#/carrera">Veure què em toca</a><button class="btn" onclick="descarregaGuia(this)">${ic('dl')} Descarregar el PDF</button></div>
+        <p class="hint">Resum orientatiu de la guia informativa de carrera professional. Consulta sempre la guia oficial vigent.</p></section></div></div></div>`;
+  const hd = document.querySelector('.header'); if (hd && getComputedStyle(hd).position === 'sticky') $('#gvpage').style.setProperty('--hh', hd.offsetHeight + 'px'); else $('#gvpage').style.setProperty('--hh', '0px');
+  // Revelació en fer scroll, comptadors i índex actiu
+  const conta = el => { const n = parseFloat(el.dataset.n), dec = String(el.dataset.n).includes('.') ? 2 : 0, t0 = performance.now();
+    const pas = t => { const k = Math.min(1, (t - t0) / 900), v = n * (1 - Math.pow(1 - k, 3)); el.textContent = v.toFixed(dec).replace('.', ','); if (k < 1) requestAnimationFrame(pas); }; requestAnimationFrame(pas); };
+  const mostra = el => { if (el.classList.contains('vist')) return; el.classList.add('vist'); el.querySelectorAll('.gvcount').forEach(conta); io.unobserve(el); };
+  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && mostra(e.target)), { threshold: .18 });
+  app.querySelectorAll('.rv').forEach(el => io.observe(el));
+  const secs = [...app.querySelectorAll('.gvs')], links = [...app.querySelectorAll('.gvnav a')];
+  const onScroll = () => {
+    if (!document.getElementById('gvpage')) return removeEventListener('scroll', onScroll);
+    const h = document.documentElement, pc = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight);
+    app.querySelectorAll('.rv:not(.vist)').forEach(el => el.getBoundingClientRect().top < innerHeight * .85 && mostra(el)); // per si es fa un salt ràpid
+    app.querySelector('.gvprog i').style.width = (pc * 100).toFixed(1) + '%';
+    let act = secs[0].id; for (const x of secs) if (x.getBoundingClientRect().top < innerHeight * .4) act = x.id;
+    links.forEach(a => a.classList.toggle('on', 'gv-' + a.dataset.s === act));
+  };
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
 }
 
 function cpExpedient(app, titol) {

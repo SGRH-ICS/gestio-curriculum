@@ -119,6 +119,38 @@
     }
     return d.pdf();
   }
-  const api = { curriculumPDF };
+  /* Guia informativa de la carrera professional (resum). Basada en la guia informativa de carrera professional
+     del personal estatutari; sense logotips ni dades de contacte. */
+  function guiaCarreraPDF() {
+    const d = crea();
+    d.titol('Guia informativa de la carrera professional', 'Resum per al professional · Portal RRHH (prototip no oficial) · consulta sempre la guia oficial vigent');
+    d.apartat('Com fer-ho, pas a pas');
+    d.fitxa([['1. Actualitza el currículum', 'Afegeix els cursos, la docència i la recerca al gestor de currículum, cadascun amb el seu certificat en PDF.'],
+      ['2. Revisió per RRHH', "La documentació que queda pendent de validar (PVA/PCL) s'ha de lliurar del 2 de gener al 30 d'abril, amb cita prèvia. Només compten els mèrits validats (estat C)."],
+      ['3. Fes la sol·licitud', "Del 1 al 31 de desembre. Tria els nivells per als quals compleixes els anys de serveis."],
+      ['4. Segueix la resolució', "Resolució provisional a l'octubre (10 dies per presentar al·legacions) i definitiva al novembre."]]);
+    d.apartat('Requisits per nivell');
+    d.text("Per a cada nivell cal tenir els anys de serveis prestats i arribar a la puntuació mínima del grup professional. La formació continuada és l'únic factor que exigeix un mínim propi: 7 crèdits a partir de la campanya 2026 (6 a la campanya 2025).");
+    d.fitxa([['Nivell 1', '5 anys o més · Gestió i serveis i FP sanitària: 35 crèdits · Diplomats sanitaris: 40 · Titulats superiors sanitaris: 40'],
+      ['Nivell 2', '11 anys o més · 50 · 55 · 65 crèdits'], ['Nivell 3', '18 anys o més · 60 · 70 · 90 crèdits'], ['Nivell 4', '25 anys o més · 80 · 90 · 110 crèdits']]);
+    d.apartat('Factors que es valoren (puntuació màxima)');
+    d.fitxa([['Formació', '20 crèdits (inclou la formació continuada)'], ['Docència i recerca', 'Segons el grup professional (de 5 a 40 crèdits)'],
+      ['Activitat professional', 'DPO (qualitat assistencial) i qüestionari de competències'], ["Compromís amb l'organització", 'Qüestionari de competències: 20 crèdits']]);
+    d.apartat('Formació continuada: com es compta');
+    d.fitxa([['Presencial i videoconferència', '0,08 crèdits per hora'], ['Online o a distància', "0,06 crèdits per hora, només amb certificat d'aprofitament"],
+      ['Semipresencial', "Part presencial a 0,08 i part a distància a 0,06 (si no consta el repartiment, tot com a distància)"],
+      ['Durada mínima', "1 hora si l'imparteix la mateixa institució o l'escola de salut pública; 4 hores la resta d'organismes"],
+      ['Jornades i sessions clíniques', 'Només si estan acreditades pel Consell Català de Formació Continuada o pel SNS, amb número de resolució'],
+      ['Postgraus i mestratges (títols propis)', '0,08 crèdits per hora, amb un màxim de 4 (postgrau) o 6 (mestratge)'],
+      ['Temàtica específica', 'Relacionada amb el lloc, la categoria o el grup: sense límit fins als 20 crèdits'],
+      ['Temàtica transversal', "Prevenció de riscos, ofimàtica, idiomes, normativa, gestió, comunicació, qualitat i desenvolupament: màxim 10 crèdits"],
+      ["Títols d'idiomes", 'Català nivell D: 2 · Anglès, francès o alemany B1-B2: 2, C1-C2: 3 (es valora el nivell més alt)']]);
+    d.apartat('No es valoren');
+    d.text("Congressos i meetings, conferències, seminaris, jornades no acreditades, xerrades i taules rodones; estades formatives; cursos per preparar un títol d'idiomes (sí que es valora el títol); carnets professionals; cursos organitzats i acreditats per departaments o serveis sanitaris.");
+    d.apartat('Resultat de cada nivell');
+    d.fitxa([['Atorgat', 'Compleix els anys de serveis i la puntuació.'], ['Denegat', 'No arriba al mínim de crèdits.'], ['Exclòs', 'No arriba als anys de serveis que demana el nivell.']]);
+    return d.pdf();
+  }
+  const api = { curriculumPDF, guiaCarreraPDF };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else g.CVPDF = api;
 })(typeof window !== 'undefined' ? window : globalThis);
