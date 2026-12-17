@@ -1039,6 +1039,14 @@ html{background:#f3f6fa}
 .algn small.down{color:#b91c1c}
 .stres small.algcv{color:#0369a1;font-weight:600}
 
+.stres.dual{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+.stcols{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:start}
+.stcol{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;background:#f8fafc}
+.stcol:last-child{background:#f0f9ff}
+.stlab{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
+.starr{align-self:center;color:#94a3b8}.starr svg{width:18px;height:18px}
+@media(max-width:700px){.stres.dual{grid-template-columns:1fr}.stcols{grid-template-columns:1fr}.starr{transform:rotate(90deg);justify-self:center}}
+
 </style>
 </head>
 <body>
@@ -3165,8 +3173,13 @@ function cpEstat(app, titol) {
     <div class="sthr">${solEstat(s.estat)}<dl><dt>Sol·licitud</dt><dd>${esc(s.id)}</dd><dt>Nivells</dt><dd>${s.nivells.map(n => 'Nivell ' + n).join(', ')}</dd><dt>Categoria</dt><dd>${esc(s.categoria)}</dd></dl></div></section>
   <h2 class="sec" style="margin-top:22px">Fases de la tramitació</h2>
   ${solStepper(s)}
-  ${res ? `<h2 class="sec" style="margin-top:22px">${s.estat === 'PROV' ? 'Resultat provisional' : 'Resultat definitiu'}</h2>
-    <div class="stres">${res.map(r => `<div class="${CARRERA.atorgat(r.estat) ? 'ok' : r.estat === 'Exclòs' ? 'ex' : 'ko'}"><b>Nivell ${r.nivell}</b>${resPill(r.estat)}${r.motiu ? `<small>${esc(r.motiu)}</small>` : ''}${r.estatProv && r.estatProv !== r.estat ? `<small class="algcv">A la provisional era «${esc(r.estatProv)}»: ha canviat per les al·legacions.</small>` : ''}<small>Crèdits FC: ${Number(r.puntuacio).toFixed(2)}</small></div>`).join('')}</div>` : ''}
+  ${res ? `<h2 class="sec" style="margin-top:22px">${s.estat === 'PROV' ? 'Resultat provisional' : 'Resultat: provisional i definitiu'}</h2>
+    ${s.estat === 'RES' ? `<div class="stres dual">${res.map(r => { const pv = (s.provisional || []).find(x => x.nivell === r.nivell) || { estat: r.estatProv, puntuacio: r.puntuacioProv }, canvi = pv.estat && pv.estat !== r.estat;
+      const col = (t, x, d) => `<div class="stcol"><span class="stlab">${t}${d ? ` · ${fmtD(d)}` : ''}</span>${x.estat ? resPill(x.estat) : '<span class="hint">—</span>'}${x.motiu ? `<small>${esc(x.motiu)}</small>` : ''}${x.puntuacio != null ? `<small>Crèdits FC: <b>${Number(x.puntuacio).toFixed(2)}</b></small>` : ''}</div>`;
+      return `<div class="${CARRERA.atorgat(r.estat) ? 'ok' : r.estat === 'Exclòs' ? 'ex' : 'ko'}"><b>Nivell ${r.nivell}</b>
+        <div class="stcols">${col('Provisional', pv, s.dataProvisional)}<span class="starr">${ic('arrow')}</span>${col('Definitiva', r, s.dataResolucio)}</div>
+        ${canvi ? `<small class="algcv">Ha canviat per les al·legacions.</small>` : ''}</div>`; }).join('')}</div>`
+    : `<div class="stres">${res.map(r => `<div class="${CARRERA.atorgat(r.estat) ? 'ok' : r.estat === 'Exclòs' ? 'ex' : 'ko'}"><b>Nivell ${r.nivell}</b>${resPill(r.estat)}${r.motiu ? `<small>${esc(r.motiu)}</small>` : ''}<small>Crèdits FC: ${Number(r.puntuacio).toFixed(2)}</small></div>`).join('')}</div>`}` : ''}
   ${blocMerits(s)}
   <div class="actions" style="flex-wrap:wrap;margin-top:22px">
     <button class="btn" onclick="justificant('${s.id}')">${ic('zoom')} Veure el justificant</button>
