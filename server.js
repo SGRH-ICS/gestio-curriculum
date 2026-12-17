@@ -424,7 +424,7 @@ async function api(req, res, url) {
     const state = fila ? JSON.parse(fila.dades) : CARRERA.seed(u);
     const desa = () => db.prepare('INSERT INTO carrera(usuari_id, dades) VALUES (?,?) ON CONFLICT(usuari_id) DO UPDATE SET dades=excluded.dades').run(u.id, JSON.stringify(state));
     if (!fila) desa();
-    const resposta = () => ({ ...state, campanyes: CARRERA.CAMPANYES, grups: CARRERA.GRUPS, nivellsReq: CARRERA.NIVELLS });
+    const resposta = () => ({ ...state, campanyes: CARRERA.campanyes(), grups: CARRERA.GRUPS, nivellsReq: CARRERA.NIVELLS });
     try {
       if (p === '/api/carrera' && m === 'GET') return send(res, 200, resposta());
       if (p === '/api/carrera/sollicituds' && m === 'POST') {

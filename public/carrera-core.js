@@ -3,11 +3,20 @@
 (function (root) {
   'use strict';
 
-  const CAMPANYES = [
-    { id: 'CO2027', nom: 'Campanya Ordinària 2027 Nivells 1, 2, 3 i 4', info: 'Campanya Ordinària de Carrera Professional per tots els grups professionals Nivells 1, 2, 3 i 4', oberta: true },
-    { id: 'CO2026', nom: 'Campanya Ordinària 2026 Nivells 1, 2, 3 i 4', info: 'Campanya Ordinària de Carrera Professional per tots els grups professionals Nivells 1, 2, 3 i 4', oberta: false },
-    { id: 'CE2026', nom: 'Campanya Extraordinària 2026 Nivell 1', info: 'Campanya Extraordinària per a professionals de nou accés. Només Nivell 1', oberta: false },
-  ];
+  /* Campanyes: la campanya ordinària de l'any Y+1 té les inscripcions obertes de l'1 al 31 de desembre de l'any Y.
+     La resta de l'any les inscripcions estan tancades. */
+  function campanyes(data) {
+    const d = data || avui(), y = d.getUTCFullYear(), des = d.getUTCMonth() === 11;
+    const ord = (any, ob) => ({ id: 'CO' + any, nom: `Campanya Ordinària ${any} Nivells 1, 2, 3 i 4`, info: `Campanya Ordinària de Carrera Professional per tots els grups professionals Nivells 1, 2, 3 i 4. Inscripcions de l'1 al 31 de desembre de ${any - 1}.`,
+      oberta: ob, ini: `${any - 1}-12-01`, fi: `${any - 1}-12-31` });
+    return [ord(y + 1, des), ord(y, false),
+      { id: 'CE' + y, nom: `Campanya Extraordinària ${y} Nivell 1`, info: 'Campanya Extraordinària per a professionals de nou accés. Només Nivell 1', oberta: false, ini: '', fi: '' }];
+  }
+  /* Calendari orientatiu de la resolució: provisional cap al juny i definitiva cap al novembre de l'any de la campanya. */
+  function calendari(s) {
+    const any = Number(String(s.campanya).slice(2)) || new Date(s.data).getUTCFullYear() + 1;
+    return { provisional: `${any}-06-30`, definitiva: `${any}-11-30` };
+  }
   const GRUPS = {
     'Administratius': ['Auxiliar administratiu/va', 'Administratiu/va', 'Gestor/a de la funció administrativa'],
     'Infermeria': ['Infermer/a', 'Infermer/a especialista'],
@@ -21,7 +30,7 @@
     { n: 3, anys: 18, text: "Nomenament d'estatutari fix i 18 anys, o més, de serveis prestats amb vinculació de propietat o temporal." },
     { n: 4, anys: 25, text: "Nomenament d'estatutari fix i 25 anys, o més, de serveis prestats amb vinculació de propietat o temporal." },
   ];
-  const ESTATS_SOL = { REG: 'Registrada', REN: 'Renunciada', RES: 'Resolta' };
+  const ESTATS_SOL = { REG: 'Pendent de resolució', PROV: 'Resolució provisional', RES: 'Resolució definitiva', REN: 'Renunciada' };
 
   const iso = d => d.toISOString().slice(0, 10);
   const addDays = (d, n) => { const x = new Date(d); x.setUTCDate(x.getUTCDate() + n); return x; };
@@ -87,9 +96,9 @@
 
   /* Crea una sol·licitud. merits: llista de mèrits del currículum (s'hi "aboquen"). */
   function novaSollicitud(state, b, user, merits) {
-    const camp = CAMPANYES.find(c => c.id === b.campanya);
+    const camp = campanyes().find(c => c.id === b.campanya);
     if (!camp) throw err('Cal triar una campanya.');
-    if (!camp.oberta) throw err('Aquesta campanya no està oberta.');
+    if (!camp.oberta) throw err("Les inscripcions d'aquesta campanya estan tancades. S'obren de l'1 al 31 de desembre.");
     if (state.sollicituds.some(s => s.campanya === camp.id && s.estat !== 'REN')) throw err('Ja tens una sol·licitud registrada en aquesta campanya. La pots consultar a l\'històric.');
     if (!GRUPS[b.grup] || !GRUPS[b.grup].includes(b.categoria)) throw err('El grup o la categoria professional no són vàlids.');
     const nivells = [...new Set((b.nivells || []).map(Number))].filter(n => NIVELLS.some(x => x.n === n)).sort();
@@ -103,7 +112,7 @@
       id: camp.id + '-' + String(state.seq).padStart(6, '0'), campanya: camp.id, campanyaNom: camp.nom,
       grup: b.grup, categoria: b.categoria, nivells, promocioInterna: !!b.promocioInterna, email,
       alliberat4: !!b.alliberat4, alliberatParcial: !!b.alliberatParcial,
-      data: new Date().toISOString().slice(0, 19).replace('T', ' '), estat: 'REG',
+      data: new Date().toISOString().slice(0, 19).replace('T', ' '), estat: 'REG', fases: [{ estat: 'REG', data: new Date().toISOString().slice(0, 10) }],
       serveis: { dies: sp.dies, anys: sp.anys, mesos: sp.mesos, diesResta: sp.diesResta },
       merits: (merits || []).filter(m => m.estat !== 'DUP').map(m => ({ codi: m.codi, apartat: m.apartat, nom: m.nom, hores: m.hores, credits: m.credits, estat: m.estat })),
       info: { ...state.info },
@@ -114,26 +123,31 @@
   function renuncia(state, id) {
     const s = state.sollicituds.find(x => x.id === id);
     if (!s) throw err('Sol·licitud no trobada.');
-    if (s.estat !== 'REG') throw err('Només es pot renunciar a una sol·licitud registrada i pendent de resoldre.');
+    if (s.estat !== 'REG' && s.estat !== 'PROV') throw err('Només es pot renunciar a una sol·licitud que encara no té la resolució definitiva.');
     s.estat = 'REN'; s.dataRenuncia = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    (s.fases = s.fases || []).push({ estat: 'REN', data: s.dataRenuncia.slice(0, 10) });
     return s;
   }
-  /* Només per al prototip: simula la resolució que faria RRHH. */
+  /* Només per al prototip: fa avançar la sol·licitud a la fase següent, com ho faria RRHH.
+     Pendent → Resolució provisional (amb el resultat de cada nivell) → Resolució definitiva (els nivells passen a «Nivells resolts»). */
   function simulaResolucio(state, id) {
     const s = state.sollicituds.find(x => x.id === id);
     if (!s) throw err('Sol·licitud no trobada.');
-    if (s.estat !== 'REG') throw err('Aquesta sol·licitud no està pendent de resoldre.');
-    const punts = Math.round(s.merits.filter(m => m.estat !== 'AII').reduce((a, m) => a + (Number(m.credits) || (Number(m.hores) || 0) / 10), 0) * 100) / 100;
     const data = new Date().toISOString().slice(0, 10);
-    for (const n of s.nivells) {
-      const c = compleix(state, n);
-      state.nivells.unshift({ campanya: s.campanyaNom, sollicitud: s.id, grup: s.grup, nivell: n, estat: c.ok ? 'Favorable' : 'Desfavorable', motiu: c.ok ? '' : c.motius.join('; '), data, homologacio: 'No', puntuacio: punts });
-    }
-    s.estat = 'RES'; s.dataResolucio = data;
+    s.fases = s.fases || [{ estat: 'REG', data: String(s.data).slice(0, 10) }];
+    if (s.estat === 'REG') {
+      const punts = Math.round(s.merits.filter(m => m.estat !== 'AII').reduce((a, m) => a + (Number(m.credits) || (Number(m.hores) || 0) / 10), 0) * 100) / 100;
+      s.provisional = s.nivells.map(n => { const c = compleix(state, n); return { nivell: n, estat: c.ok ? 'Favorable' : 'Desfavorable', motiu: c.ok ? '' : c.motius.join('; '), puntuacio: punts }; });
+      s.estat = 'PROV'; s.dataProvisional = data; s.fases.push({ estat: 'PROV', data });
+    } else if (s.estat === 'PROV') {
+      for (const r of s.provisional || []) state.nivells.unshift({ campanya: s.campanyaNom, sollicitud: s.id, grup: s.grup, nivell: r.nivell, estat: r.estat, motiu: r.motiu, data, homologacio: 'No', puntuacio: r.puntuacio });
+      s.estat = 'RES'; s.dataResolucio = data; s.fases.push({ estat: 'RES', data });
+    } else throw err('Aquesta sol·licitud ja no té cap fase pendent.');
     return s;
   }
   const ultimNivell = state => state.nivells.filter(n => n.estat === 'Favorable').sort((a, b) => b.nivell - a.nivell)[0] || null;
 
-  const api = { CAMPANYES, GRUPS, NIVELLS, ESTATS_SOL, seed, serveisPrestats, diesTram, compleix, novaSollicitud, renuncia, simulaResolucio, ultimNivell };
+  const CAMPANYES = campanyes();
+  const api = { CAMPANYES, campanyes, calendari, GRUPS, NIVELLS, ESTATS_SOL, seed, serveisPrestats, diesTram, compleix, novaSollicitud, renuncia, simulaResolucio, ultimNivell };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CARRERA = api;
 })(typeof window !== 'undefined' ? window : globalThis);
