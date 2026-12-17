@@ -152,7 +152,7 @@ function ajuda() {
   <p><b>Com informar el currículum</b></p><ol style="padding-left:18px;margin:0 0 12px">
   <li>Entra a <b>Gestió de currículum</b> i tria la pestanya de l'apartat (formació continuada, docència…).</li>
   <li>Prem <b>Afegir noves dades</b>, omple els camps i adjunta el certificat en PDF o imatge.</li>
-  <li>La dada queda <b>pendent de validar (PVA)</b>. Si no adjuntes document, queda com a <b>AII</b>.</li>
+  <li>La dada queda <b>pendent de validar i classificar (PVA/PCL)</b>. Si no adjuntes document, queda com a <b>AII</b>.</li>
   <li>Quan es valida (estat <b>C</b>) ja no es pot modificar.</li></ol>
   <p class="hint">Pots consultar el detall (lupa), l'historial (i) i el document (PDF) de cada registre.</p></div>
   <div class="mf"><button class="btn primary" onclick="closeModal()">Entesos</button></div>`);
@@ -403,8 +403,8 @@ const TEMATIQUES = [
   ['Assistencial', ['Atenció al pacient crític i urgències', 'Suport vital i reanimació cardiopulmonar', "Cures d'infermeria", 'Farmacologia i ús del medicament', 'Seguretat del pacient', 'Control de la infecció', 'Salut mental', 'Pediatria', 'Geriatria i atenció a la cronicitat', 'Atenció primària i comunitària', 'Diagnòstic per la imatge', 'Laboratori clínic', 'Rehabilitació', 'Altres temes assistencials']],
   ['No assistencial', ['Dret', 'Gestió i administració', "Sistemes d'informació i tecnologies de la informació", 'Ofimàtica', 'Idiomes', 'Prevenció de riscos laborals', 'Qualitat', 'Comunicació', 'Habilitats personals i lideratge', 'Igualtat', 'Docència i recerca', 'Protecció de dades i normativa', 'Altres temes no assistencials']],
 ];
-const ESTAT_LLARG = { C: 'Correcte. Validat i classificat.', PCL: "Pendent de classificar. Encara no s'ha validat la classificació temàtica.", PVA: 'Pendent de validar. La documentació presentada està pendent de validar.', AII: 'Acreditació documental incompleta o incorrecta. La documentació acreditativa que es va presentar és incorrecta o insuficient.', DUP: "Duplicat. S'ha detectat un altre element igual." };
-const estatPill = e => `<span class="pill e-${e}" title="${esc(ESTAT_LLARG[e])}"><i></i>${e}</span>`;
+const ESTAT_LLARG = { C: 'Correcte. Validat i classificat.', 'PVA/PCL': 'Pendent de validar i de classificar. La documentació presentada està pendent de validar i de classificar.', PCL: "Pendent de classificar. Encara no s'ha validat la classificació temàtica.", PVA: 'Pendent de validar. La documentació presentada està pendent de validar.', AII: 'Acreditació documental incompleta o incorrecta. La documentació acreditativa que es va presentar és incorrecta o insuficient.', DUP: "Duplicat. S'ha detectat un altre element igual." };
+const estatPill = e => `<span class="pill e-${String(e).replace('/', '')}" title="${esc(ESTAT_LLARG[e])}"><i></i>${e}</span>`;
 const chk = v => `<span class="chk ${v ? 'on' : ''}">${v ? ic('check') : ''}</span>`;
 
 let CV = { ap: 'fc', merits: [], comptes: {}, q: '', adv: false, f: { tipus: '', estat: '', des: '', fins: '' }, sort: { k: 'data_inici', d: -1 }, pag: 1 };
@@ -579,7 +579,7 @@ async function formMerit(codi) {
       <label class="drop" id="drop">${ic('upload').replace('<svg', '<svg width="22" height="22"')}<div id="dropTxt">${m.doc_nom ? `Document actual: <b>${esc(m.doc_nom)}</b><br>Arrossega'n un de nou o fes clic per substituir-lo` : '<b>Arrossega aquí el certificat</b> o fes clic per triar-lo'}</div><div class="hint">PDF, JPG o PNG · màxim 5 MB</div>
       <input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden></label></div>
     <div class="provaestat">
-      ${fila('Estat <small>(per fer proves)</small>', `<select class="in" name="estat_manual"><option value="">Automàtic: PVA amb document, AII sense document</option>${Object.entries(ESTAT_LLARG).map(([k, v]) => `<option value="${k}" ${codi && m.estat === k ? 'selected' : ''}>${k} · ${esc(v.split('.')[0])}</option>`).join('')}</select>`)}
+      ${fila('Estat <small>(per fer proves)</small>', `<select class="in" name="estat_manual"><option value="">Automàtic: PVA/PCL amb document, AII sense document</option>${Object.entries(ESTAT_LLARG).map(([k, v]) => `<option value="${k}" ${codi && m.estat === k ? 'selected' : ''}>${k} · ${esc(v.split('.')[0])}</option>`).join('')}</select>`)}
       <p class="hint" style="margin:6px 0 0">En el sistema real l'estat el posa el gestor quan valida la documentació. Aquí el pots triar per provar, per exemple, la calculadora de formació continuada (només compta l'estat C).</p>
     </div>
     <div class="note">${ic('info')}<div>Els camps marcats amb <span class="req">*</span> són obligatoris per poder crear la dada curricular.</div></div>
@@ -653,7 +653,7 @@ async function formMerit(codi) {
     if (d.data_fi && d.data_fi < d.data_inici) return avisa("La data final no pot ser anterior a la d'inici.", ['data_fi']);
     if (fitxer) d.document = { nom: fitxer.name, dades: await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => ko(new Error("No s'ha pogut llegir el document.")); r.readAsDataURL(fitxer); }) };
     const r = await api('/api/merits' + (codi ? '/' + codi : ''), { method: codi ? 'PUT' : 'POST', body: d });
-    closeModal(); toast({ C: 'Desat · estat C (correcte)', PVA: 'Desat · pendent de validar', AII: 'Desat · falta el document acreditatiu', DUP: 'Atenció: ja existeix una dada igual (duplicat)' }[r.estat] || 'Desat');
+    closeModal(); toast({ C: 'Desat · estat C (correcte)', 'PVA/PCL': 'Desat · pendent de validar i classificar', PVA: 'Desat · pendent de validar', AII: 'Desat · falta el document acreditatiu', DUP: 'Atenció: ja existeix una dada igual (duplicat)' }[r.estat] || 'Desat');
     vCurriculum(ap);
   } catch (er) { avisa("No s'ha pogut desar: " + (er && er.message || er)); } });
 }
@@ -1171,7 +1171,7 @@ async function comprovaReq() {
   openModal(`<div class="mh"><h3>Comprovació de requisits</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div><div class="mb">
   <p style="margin-top:0">Titulacions al teu currículum: ${acad.length ? acad.map(m => `<b>${esc(m.nom)}</b> ${estatPill(m.estat)}`).join(', ') : '<span style="color:var(--bad)">cap</span>'} · Català: ${cat.length ? cat.map(m => esc(m.nom)).join(', ') : '<span style="color:var(--bad)">no informat</span>'}</p>
   <table><thead><tr><th>Categoria</th><th>Requisit</th><th>Resultat</th></tr></thead><tbody>
-  ${BS.categories.map(x => { const c = tot.find(t => t.nom === x.categoria); const ok = acad.some(m => m.estat === 'C' || m.estat === 'PVA' || m.estat === 'PCL') && cat.length;
+  ${BS.categories.map(x => { const c = tot.find(t => t.nom === x.categoria); const ok = acad.some(m => m.estat === 'C' || m.estat === 'PVA/PCL' || m.estat === 'PVA' || m.estat === 'PCL') && cat.length;
     return `<tr><td>${esc(x.categoria)}${x.especialitat ? `<div class="sub">${esc(x.especialitat)}</div>` : ''}</td><td>${esc(c.req)}</td><td>${ok ? '<span class="pill e-C"><i></i>Documentació informada</span>' : '<span class="pill e-AII"><i></i>Falta documentació</span>'}</td></tr>`; }).join('')}
   </tbody></table><p class="hint">Comprovació orientativa: mira si tens la titulació i el català informats al currículum. La validació definitiva la fa RRHH.</p></div>
   <div class="mf"><a class="btn" href="#/curriculum/acad" onclick="closeModal()">Anar al currículum</a><button class="btn primary" onclick="closeModal()">Tancar</button></div>`);

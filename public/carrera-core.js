@@ -176,7 +176,7 @@
   function valora(m, cat) {
     const no = motiu => ({ cr: 0, ok: false, motiu, calc: 'No suma', trans: false });
     if (m.apartat !== 'fc' || m.tipus !== 'Formació continuada') return no('No és formació continuada: no compta per a aquest apartat.');
-    if (m.estat !== 'C') return no({ AII: 'Estat AII: la documentació és incompleta o incorrecta.', DUP: 'Estat DUP: és un duplicat.', PVA: 'Estat PVA: encara no està validat. Quan passi a C, comptarà.', PCL: 'Estat PCL: encara no està classificat. Quan passi a C, comptarà.' }[m.estat] || `Estat ${m.estat}: només compta el que està validat (C).`);
+    if (m.estat !== 'C') return no({ AII: 'Estat AII: la documentació és incompleta o incorrecta.', DUP: 'Estat DUP: és un duplicat.', 'PVA/PCL': 'Estat PVA/PCL: encara no està validat ni classificat. Quan passi a C, comptarà.', PVA: 'Estat PVA: encara no està validat. Quan passi a C, comptarà.', PCL: 'Estat PCL: encara no està classificat. Quan passi a C, comptarà.' }[m.estat] || `Estat ${m.estat}: només compta el que està validat (C).`);
     if (m.rol && !/alumn|assist|discent|participant/.test(nrm(m.rol))) return no(`Paper «${m.rol}»: no compta com a formació rebuda.`);
     const tipus = tipusDe(m.subtipus || m.nom), mod = modDe(m.modalitat), org = orgDe(m.organisme), acr = acrDe(m.acreditacio), h = Number(m.hores) || 0;
     if (tipus === 'congres') return no('No es valora l\'assistència a congressos.');

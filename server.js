@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS merits (
   credits REAL,
   modalitat TEXT,
   observacions TEXT,
-  estat TEXT NOT NULL DEFAULT 'PVA',
+  estat TEXT NOT NULL DEFAULT 'PVA/PCL',
   cc INTEGER NOT NULL DEFAULT 0,
   au INTEGER NOT NULL DEFAULT 0,
   doc_nom TEXT,
@@ -258,11 +258,11 @@ function dadesMerit(b, res) {
   for (const k of ['hores', 'credits', 'hores_pres', 'durada']) if (d[k] != null && (!isFinite(d[k]) || d[k] < 0 || d[k] > 100000)) return err(res, 400, `El valor de ${k} no és vàlid.`), null;
   return d;
 }
-const ESTATS = { C: 'Correcte', PCL: 'Pendent de classificar', PVA: 'Pendent de validar', AII: 'Acreditació documental incompleta o incorrecta', DUP: 'Duplicat' };
+const ESTATS = { C: 'Correcte', 'PVA/PCL': 'Pendent de validar i classificar', PCL: 'Pendent de classificar', PVA: 'Pendent de validar', AII: 'Acreditació documental incompleta o incorrecta', DUP: 'Duplicat' };
 function calculaEstat(usuariId, d, docPresent, excloure = 0) {
   const dup = db.prepare('SELECT codi FROM merits WHERE usuari_id=? AND apartat=? AND lower(nom)=lower(?) AND data_inici=? AND codi<>?').get(usuariId, d.apartat, d.nom, d.data_inici, excloure);
   if (dup) return 'DUP';
-  return docPresent ? 'PVA' : 'AII';
+  return docPresent ? 'PVA/PCL' : 'AII';
 }
 const llistaCamps = 'codi, apartat, tipus, subtipus, nom, entitat, data_inici, data_fi, hores, credits, modalitat, observacions, organisme, acreditacio, resolucio, aprofitament, hores_pres, tematica, rol, durada, durada_unitat, nivell, estat, cc, au, doc_nom, creat, modificat';
 

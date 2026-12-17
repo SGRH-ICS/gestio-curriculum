@@ -98,7 +98,7 @@ const APARTATS_DEMO = {
   alt: { 'Altres coneixements': ['Informàtica', 'Idiomes (no oficial)', 'Gestió', 'Altres'] },
   cert: { 'Altres certificacions': ['Acreditació professional', 'Premi o reconeixement', 'Comissions i grups de treball', 'Altres'] },
 };
-const ESTATS_DEMO = { C: 'Correcte', PCL: 'Pendent de classificar', PVA: 'Pendent de validar', AII: 'Acreditació documental incompleta o incorrecta', DUP: 'Duplicat' };
+const ESTATS_DEMO = { C: 'Correcte', 'PVA/PCL': 'Pendent de validar i classificar', PCL: 'Pendent de classificar', PVA: 'Pendent de validar', AII: 'Acreditació documental incompleta o incorrecta', DUP: 'Duplicat' };
 async function hashDemo(text, salt) {
   salt = salt || Math.random().toString(36).slice(2, 12);
   let h;
@@ -150,7 +150,7 @@ function dadesM(b) {
   if (d.data_fi && d.data_fi < d.data_inici) fail("La data de finalització no pot ser anterior a la d'inici.");
   return d;
 }
-const estatDe = (db, uid, d, teDoc, excl = 0) => db.merits.some(m => m.usuari === uid && m.codi !== excl && m.apartat === d.apartat && m.nom.toLowerCase() === d.nom.toLowerCase() && m.data_inici === d.data_inici) ? 'DUP' : teDoc ? 'PVA' : 'AII';
+const estatDe = (db, uid, d, teDoc, excl = 0) => db.merits.some(m => m.usuari === uid && m.codi !== excl && m.apartat === d.apartat && m.nom.toLowerCase() === d.nom.toLowerCase() && m.data_inici === d.data_inici) ? 'DUP' : teDoc ? 'PVA/PCL' : 'AII';
 function publicM(m) { const { usuari, doc_dades, ...p } = m; return p; }
 
 async function api(path, opts = {}) {
