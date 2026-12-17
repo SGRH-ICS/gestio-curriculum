@@ -690,6 +690,31 @@ html{background:#f3f6fa}
 .apps .appbtn .gicon{width:18px;height:18px;transition:transform .2s}
 .apps .appbtn:hover .gicon,.apps.open .appbtn .gicon{transform:rotate(90deg)}
 
+/* ===== Inici: enllaços destacats ===== */
+.menus{gap:20px}
+.mcard{background:#fff;border:1px solid #dfe8f1;box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px -14px rgba(16,24,40,.18);padding:22px}
+.mcard h3{font-size:13px;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:14px}
+.mcard h3 .ic{width:30px;height:30px;background:#fff3e6;box-shadow:none}
+.mcard h3 svg{width:16px;height:16px}
+.mcard .lnks{display:grid;gap:10px}
+.mcard a.lnk,.mcard span.dis{display:flex;align-items:center;gap:14px;justify-content:flex-start;padding:14px 16px;margin:0;border-radius:14px;text-transform:none;letter-spacing:0;font-size:14px}
+.mcard a.lnk{background:#fff;border:1px solid #e3ebf3;border-left:4px solid var(--c);box-shadow:none;color:var(--ink);transition:transform .15s,box-shadow .15s,border-color .15s,background .15s}
+.mcard a.lnk:hover{background:#fff;color:var(--ink);transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 45%,#fff);border-left-color:var(--c);box-shadow:0 12px 24px -12px color-mix(in srgb,var(--c) 55%,transparent)}
+.mcard .lic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c,#94a3b8) 12%,#fff);color:var(--c,#94a3b8)}
+.mcard .lic svg{width:22px;height:22px}
+.mcard .ltx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mcard .ltx b{font-size:15.5px;font-weight:700;color:inherit}
+.mcard .ltx small{font-size:13px;color:var(--muted);font-weight:500}
+.mcard .lgo{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--c);transition:background .15s,color .15s,transform .15s}
+.mcard .lgo svg{width:17px;height:17px}
+.mcard a.lnk:hover .lgo{background:var(--c);color:#fff;transform:translateX(3px)}
+.mcard span.dis{background:#f6f8fb;border:1px dashed #d5dee8;color:#8fa1b3}
+.mcard span.dis .lic{background:#eef2f6;color:#a3b1c0}
+.mcard span.dis .ltx b{font-weight:600;color:#7b8a9a}
+.mcard span.dis small{background:none;padding:0;font-size:12px}
+.mcard.wide .lnks{grid-template-columns:1fr 1fr}
+@media(max-width:700px){.mcard{padding:16px}.mcard.wide .lnks{grid-template-columns:1fr}.mcard a.lnk,.mcard span.dis{padding:12px}.mcard .lic{width:40px;height:40px}}
+
 </style>
 </head>
 <body>
@@ -1458,6 +1483,7 @@ const I = { // icones SVG (traç)
   idcard: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.5 16c.7-1.6 2-2.4 3.5-2.4s2.8.8 3.5 2.4M15 10h3.5M15 13.5h3.5"/>',
   archive: '<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 001 1h12a1 1 0 001-1V9M10 13h4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.5 3.5 0 010 6.4M18 14.8c1.7.7 2.9 2.4 3.4 5.2"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   upload: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
@@ -1992,15 +2018,16 @@ function vRecuperar() {
 /* =================== Inici (menús) =================== */
 function vInici() {
   header('Sistema de gestió de recursos humans', mainMenu('inici'), 'Inici');
-  const dis = t => `<span class="dis">● ${t} <small>No disponible</small></span>`;
-  const card = (icon, t, items, wide) => `<section class="mcard ${wide ? 'wide' : ''}"><h3><span class="ic">${ic(icon)}</span>${t}</h3>${items.join('')}</section>`;
+  const dis = t => `<span class="dis"><span class="lic">${ic('clock')}</span><span class="ltx"><b>${t}</b><small>Properament</small></span></span>`;
+  const lk = (h, icon, t, d, c) => `<a href="${h}" class="lnk" style="--c:${c}"><span class="lic">${ic(icon)}</span><span class="ltx"><b>${t}</b><small>${d}</small></span><span class="lgo">${ic('arrow')}</span></a>`;
+  const card = (icon, t, items, wide) => `<section class="mcard ${wide ? 'wide' : ''}"><h3><span class="ic">${ic(icon)}</span>${t}</h3><div class="lnks">${items.join('')}</div></section>`;
   $('#app').innerHTML = `
   <h1 class="page-title">Hola, ${esc(ME.nom)}</h1><p class="page-sub">Què vols fer avui?</p>
   <div class="menus">
-    ${card('briefcase', 'Selecció i provisió', [`<a href="#/conv">Convocatòries de selecció <span>→</span></a>`, `<a href="#/borsa">Selecció temporal – Borsa de treball <span>→</span></a>`, `<a href="#/trasllat">Trasllat obert i permanent <span>→</span></a>`])}
+    ${card('briefcase', 'Selecció i provisió', [lk('#/conv', 'clip', 'Convocatòries de selecció', 'Inscriu-te als processos selectius oberts', '#0e5a85'), lk('#/borsa', 'briefcase', 'Selecció temporal', 'Borsa de treball: sol·licitud i preferències', '#e07b12'), lk('#/trasllat', 'map', 'Trasllat obert i permanent', 'Demana canvi de destí fins a 5 centres', '#0f766e')])}
+    ${card('award', 'Desenvolupament', [lk('#/carrera', 'award', 'Carrera professional', 'Expedient, sol·licituds i nivells', '#7c3aed'), lk('#/formacio', 'book', 'Formació', "Oferta d'activitats formatives internes", '#16a34a')])}
+    ${card('edit', 'Gestió curricular', [lk('#/curriculum/fc', 'edit', 'Gestió de currículum', 'Mèrits, formació, docència i certificats', '#db2777')])}
     ${card('clip', "Gestió de l'acompliment", [dis("Qüestionaris d'avaluació")])}
-    ${card('award', 'Desenvolupament', [`<a href="#/carrera">Carrera professional <span>→</span></a>`, `<a href="#/formacio">Formació – Oferta d'activitats formatives <span>→</span></a>`])}
-    ${card('edit', 'Gestió curricular', [`<a href="#/curriculum/fc">Gestió de currículum <span>→</span></a>`])}
     ${card('bell', 'Notificacions personals', [dis('Descàrrega de certificats de formació (autoformatius)'), dis('Detall puntuació valoració definitiva de mèrits fase 1')], true)}
   </div>
   <div class="note" style="margin-top:18px">${ic('info')}<div>Si en algun moment es produeix un error en aquesta aplicació, envia una descripció de la incidència fent servir el <a href="javascript:incidencia()">formulari d'incidències</a>.</div></div>`;

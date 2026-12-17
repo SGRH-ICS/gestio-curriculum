@@ -679,3 +679,28 @@ html{background:#f3f6fa}
 }
 .apps .appbtn .gicon{width:18px;height:18px;transition:transform .2s}
 .apps .appbtn:hover .gicon,.apps.open .appbtn .gicon{transform:rotate(90deg)}
+
+/* ===== Inici: enllaços destacats ===== */
+.menus{gap:20px}
+.mcard{background:#fff;border:1px solid #dfe8f1;box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px -14px rgba(16,24,40,.18);padding:22px}
+.mcard h3{font-size:13px;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:14px}
+.mcard h3 .ic{width:30px;height:30px;background:#fff3e6;box-shadow:none}
+.mcard h3 svg{width:16px;height:16px}
+.mcard .lnks{display:grid;gap:10px}
+.mcard a.lnk,.mcard span.dis{display:flex;align-items:center;gap:14px;justify-content:flex-start;padding:14px 16px;margin:0;border-radius:14px;text-transform:none;letter-spacing:0;font-size:14px}
+.mcard a.lnk{background:#fff;border:1px solid #e3ebf3;border-left:4px solid var(--c);box-shadow:none;color:var(--ink);transition:transform .15s,box-shadow .15s,border-color .15s,background .15s}
+.mcard a.lnk:hover{background:#fff;color:var(--ink);transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 45%,#fff);border-left-color:var(--c);box-shadow:0 12px 24px -12px color-mix(in srgb,var(--c) 55%,transparent)}
+.mcard .lic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c,#94a3b8) 12%,#fff);color:var(--c,#94a3b8)}
+.mcard .lic svg{width:22px;height:22px}
+.mcard .ltx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mcard .ltx b{font-size:15.5px;font-weight:700;color:inherit}
+.mcard .ltx small{font-size:13px;color:var(--muted);font-weight:500}
+.mcard .lgo{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--c);transition:background .15s,color .15s,transform .15s}
+.mcard .lgo svg{width:17px;height:17px}
+.mcard a.lnk:hover .lgo{background:var(--c);color:#fff;transform:translateX(3px)}
+.mcard span.dis{background:#f6f8fb;border:1px dashed #d5dee8;color:#8fa1b3}
+.mcard span.dis .lic{background:#eef2f6;color:#a3b1c0}
+.mcard span.dis .ltx b{font-weight:600;color:#7b8a9a}
+.mcard span.dis small{background:none;padding:0;font-size:12px}
+.mcard.wide .lnks{grid-template-columns:1fr 1fr}
+@media(max-width:700px){.mcard{padding:16px}.mcard.wide .lnks{grid-template-columns:1fr}.mcard a.lnk,.mcard span.dis{padding:12px}.mcard .lic{width:40px;height:40px}}

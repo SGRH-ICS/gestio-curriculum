@@ -33,6 +33,7 @@ const I = { // icones SVG (traç)
   idcard: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.5 16c.7-1.6 2-2.4 3.5-2.4s2.8.8 3.5 2.4M15 10h3.5M15 13.5h3.5"/>',
   archive: '<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 001 1h12a1 1 0 001-1V9M10 13h4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.5 3.5 0 010 6.4M18 14.8c1.7.7 2.9 2.4 3.4 5.2"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   upload: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
@@ -282,15 +283,16 @@ function vRecuperar() {
 /* =================== Inici (menús) =================== */
 function vInici() {
   header('Sistema de gestió de recursos humans', mainMenu('inici'), 'Inici');
-  const dis = t => `<span class="dis">● ${t} <small>No disponible</small></span>`;
-  const card = (icon, t, items, wide) => `<section class="mcard ${wide ? 'wide' : ''}"><h3><span class="ic">${ic(icon)}</span>${t}</h3>${items.join('')}</section>`;
+  const dis = t => `<span class="dis"><span class="lic">${ic('clock')}</span><span class="ltx"><b>${t}</b><small>Properament</small></span></span>`;
+  const lk = (h, icon, t, d, c) => `<a href="${h}" class="lnk" style="--c:${c}"><span class="lic">${ic(icon)}</span><span class="ltx"><b>${t}</b><small>${d}</small></span><span class="lgo">${ic('arrow')}</span></a>`;
+  const card = (icon, t, items, wide) => `<section class="mcard ${wide ? 'wide' : ''}"><h3><span class="ic">${ic(icon)}</span>${t}</h3><div class="lnks">${items.join('')}</div></section>`;
   $('#app').innerHTML = `
   <h1 class="page-title">Hola, ${esc(ME.nom)}</h1><p class="page-sub">Què vols fer avui?</p>
   <div class="menus">
-    ${card('briefcase', 'Selecció i provisió', [`<a href="#/conv">Convocatòries de selecció <span>→</span></a>`, `<a href="#/borsa">Selecció temporal – Borsa de treball <span>→</span></a>`, `<a href="#/trasllat">Trasllat obert i permanent <span>→</span></a>`])}
+    ${card('briefcase', 'Selecció i provisió', [lk('#/conv', 'clip', 'Convocatòries de selecció', 'Inscriu-te als processos selectius oberts', '#0e5a85'), lk('#/borsa', 'briefcase', 'Selecció temporal', 'Borsa de treball: sol·licitud i preferències', '#e07b12'), lk('#/trasllat', 'map', 'Trasllat obert i permanent', 'Demana canvi de destí fins a 5 centres', '#0f766e')])}
+    ${card('award', 'Desenvolupament', [lk('#/carrera', 'award', 'Carrera professional', 'Expedient, sol·licituds i nivells', '#7c3aed'), lk('#/formacio', 'book', 'Formació', "Oferta d'activitats formatives internes", '#16a34a')])}
+    ${card('edit', 'Gestió curricular', [lk('#/curriculum/fc', 'edit', 'Gestió de currículum', 'Mèrits, formació, docència i certificats', '#db2777')])}
     ${card('clip', "Gestió de l'acompliment", [dis("Qüestionaris d'avaluació")])}
-    ${card('award', 'Desenvolupament', [`<a href="#/carrera">Carrera professional <span>→</span></a>`, `<a href="#/formacio">Formació – Oferta d'activitats formatives <span>→</span></a>`])}
-    ${card('edit', 'Gestió curricular', [`<a href="#/curriculum/fc">Gestió de currículum <span>→</span></a>`])}
     ${card('bell', 'Notificacions personals', [dis('Descàrrega de certificats de formació (autoformatius)'), dis('Detall puntuació valoració definitiva de mèrits fase 1')], true)}
   </div>
   <div class="note" style="margin-top:18px">${ic('info')}<div>Si en algun moment es produeix un error en aquesta aplicació, envia una descripció de la incidència fent servir el <a href="javascript:incidencia()">formulari d'incidències</a>.</div></div>`;
