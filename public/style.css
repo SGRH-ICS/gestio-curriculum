@@ -854,3 +854,75 @@ html{background:#f3f6fa}
 .anivs.one{columns:1}
 .agrp{break-inside:avoid;margin-bottom:10px}
 @media(max-width:700px){.anivs{columns:1}}
+
+/* ===== Inici: estat de cada mòdul ===== */
+.mcard .lt1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lst{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px;line-height:1.5;white-space:nowrap}
+.lst:empty:not(.sk){display:none}
+.lst::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.lst.ok{background:#dcfce7;color:#15803d}
+.lst.warn{background:#fef3c7;color:#b45309}
+.lst.info{background:#e0f2fe;color:#0369a1}
+.lst.muted{background:#f1f5f9;color:#64748b}
+.lst.sk{width:84px;height:19px;padding:0;background:linear-gradient(90deg,#eef2f6 25%,#f8fafc 50%,#eef2f6 75%);background-size:200% 100%;animation:sk 1.2s infinite}
+.lst.sk::before{display:none}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+
+/* ===== Capçalera més prima ===== */
+.header .hbar{padding:8px 32px;gap:16px}
+.hbar h1{font-size:18px;font-weight:700;text-transform:none;letter-spacing:-.01em}
+.brand .mark{width:30px;height:30px;border-radius:9px;font-size:12.5px}
+.hicons button{width:34px;height:34px}.hicons svg{width:17px;height:17px}
+.header .userbar{padding:7px 32px}
+.apps .appbtn{padding:5px 13px 5px 10px}
+@media(max-width:700px){
+  .header .hbar{padding:7px 12px;gap:8px}
+  .hbar h1{font-size:15px;text-align:left}
+  .brand .mark{width:28px;height:28px}
+  .hicons button{width:30px;height:30px}.hicons svg{width:15px;height:15px}
+  .header .userbar{flex-wrap:nowrap;padding:6px 12px;gap:8px}
+  .userbar .crumb{flex:1 1 auto;width:auto;min-width:0;flex-wrap:nowrap;overflow:hidden;font-size:13px}
+  .userbar .crumb>*:not(:first-child):not(:nth-last-child(-n+2)){display:none}
+  .userbar .crumb>*:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .userbar .crumb .rt{font-size:0;gap:0}.userbar .crumb .rt svg{width:17px;height:17px}
+  .userbar .crumb>.rt:only-child{font-size:13px;gap:6px}
+  .apps{flex:none}
+  .apps .appbtn{width:auto;padding:6px 10px}
+  .apps .appbtn>span,.apps .appbtn .car{display:none}
+  .userbar .who{font-size:0;gap:0}
+  .userbar .who .av{font-size:11px}
+}
+/* Inici: franja «Properament» */
+.prox{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:16px;padding:10px 14px;border:1px dashed #d5dee8;border-radius:14px;background:#f8fafc}
+.prox .ph{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.prox .ph svg{width:14px;height:14px}
+.prox .pi{font-size:12.5px;color:#7b8a9a;background:#fff;border:1px solid #e3ebf3;border-radius:99px;padding:3px 11px;cursor:default}
+.mcard .ltx .lst{align-self:flex-start;margin-top:5px}
+
+/* ===== Finestra de confirmació ===== */
+.cfov{position:fixed;inset:0;z-index:200;background:rgba(15,30,50,.45);display:grid;place-items:center;padding:16px;opacity:0;transition:opacity .15s}
+.cfov.on{opacity:1}
+.cfbox{width:min(420px,100%);background:#fff;border-radius:18px;padding:24px;box-shadow:0 30px 60px -20px rgba(0,0,0,.45);text-align:center;transform:translateY(8px) scale(.98);transition:transform .15s}
+.cfov.on .cfbox{transform:none}
+.cfic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;margin:0 auto 12px;background:var(--sky);color:var(--navy)}
+.cfic svg{width:24px;height:24px}
+.cfbox.perill .cfic{background:#fee4e2;color:#d92d20}
+.cfbox h3{margin:0 0 6px;font-size:18px;font-weight:800}
+.cfbox p{margin:0 0 20px;color:#475467;font-size:14.5px;line-height:1.5}
+.cfbt{display:flex;gap:10px}.cfbt .btn{flex:1;justify-content:center}
+.btn.danger{background:#d92d20;border-color:#d92d20;color:#fff}
+.btn.danger:hover{background:#b42318;border-color:#b42318}
+
+/* ===== Selecció temporal unificada ===== */
+.bgrow{display:flex;align-items:center;gap:8px;margin:6px 0 12px;flex-wrap:wrap}
+.bgrow .bgest{margin:0}.bgrow .sp{flex:1}
+.bgrow .btn svg{width:15px;height:15px}
+.btabs{display:flex;gap:4px;padding:4px;background:#e9eff5;border:0;border-radius:14px;margin:0 0 16px;width:fit-content;max-width:100%;overflow-x:auto}
+.btabs a{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border:0;border-radius:10px;background:transparent;color:#475467;font-weight:600;font-size:14px;white-space:nowrap;text-decoration:none}
+.btabs a svg{width:16px;height:16px}
+.btabs a:hover{background:rgba(255,255,255,.6);color:var(--ink)}
+.btabs a.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.btabs a.on svg{color:var(--orange-dark)}
+@media(max-width:700px){.btabs{width:100%}.btabs a{flex:1;justify-content:center;padding:9px 10px;font-size:13px}.btabs a span{display:none}.btabs a.on span{display:inline}}
+#app>.btabs{margin:0 0 16px}
+@media(max-width:700px){.hbar h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}}

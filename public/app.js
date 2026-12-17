@@ -54,6 +54,19 @@ $('#overlay').addEventListener('mousedown', e => { if (e.target.id === 'overlay'
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 function showErr(form, msg) { let a = form.querySelector('.alert'); if (!a) { a = document.createElement('div'); form.prepend(a); } a.className = 'alert err'; a.textContent = msg; a.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
 async function busy(btn, fn) { const h = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>'; try { await fn(); } finally { btn.disabled = false; btn.innerHTML = h; } }
+/* Finestra de confirmació pròpia (en lloc del confirm() del navegador). Torna una promesa amb true/false. */
+function confirma({ t = 'Confirmar', m = '', ok = 'Acceptar', perill = false, icona } = {}) {
+  return new Promise(res => {
+    const el = document.createElement('div'); el.className = 'cfov';
+    el.innerHTML = `<div class="cfbox ${perill ? 'perill' : ''}" role="alertdialog" aria-modal="true" aria-labelledby="cft"><span class="cfic">${ic(icona || (perill ? 'trash' : 'info'))}</span>
+      <h3 id="cft">${t}</h3><p>${m}</p><div class="cfbt"><button class="btn" data-r="0">Cancel·lar</button><button class="btn ${perill ? 'danger' : 'orange'}" data-r="1">${ok}</button></div></div>`;
+    const tanca = r => { document.removeEventListener('keydown', tecla, true); el.classList.remove('on'); setTimeout(() => el.remove(), 150); res(r); };
+    const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); tanca(false); } };
+    el.onclick = e => { if (e.target === el) tanca(false); const b = e.target.closest('[data-r]'); if (b) tanca(b.dataset.r === '1'); };
+    document.addEventListener('keydown', tecla, true); document.body.append(el);
+    requestAnimationFrame(() => el.classList.add('on')); el.querySelector('[data-r="1"]').focus();
+  });
+}
 const formData = f => Object.fromEntries(new FormData(f).entries());
 
 /* Validació de DNI/NIE al client (també es valida al servidor) */
@@ -284,7 +297,7 @@ function vRecuperar() {
 function vInici() {
   header('Sistema de gestió de recursos humans', mainMenu('inici'), 'Inici');
   const dis = t => `<span class="dis"><span class="lic">${ic('clock')}</span><span class="ltx"><b>${t}</b><small>Properament</small></span></span>`;
-  const lk = (h, icon, t, d, c) => `<a href="${h}" class="lnk" style="--c:${c}"><span class="lic">${ic(icon)}</span><span class="ltx"><b>${t}</b><small>${d}</small></span><span class="lgo">${ic('arrow')}</span></a>`;
+  const lk = (h, icon, t, d, c) => `<a href="${h}" class="lnk" style="--c:${c}"><span class="lic">${ic(icon)}</span><span class="ltx"><b>${t}</b><small>${d}</small><span class="lst sk" data-st="${h.split('/')[1]}"></span></span><span class="lgo">${ic('arrow')}</span></a>`;
   const card = (icon, t, items, wide) => `<section class="mcard ${wide ? 'wide' : ''}"><h3><span class="ic">${ic(icon)}</span>${t}</h3><div class="lnks">${items.join('')}</div></section>`;
   $('#app').innerHTML = `
   <h1 class="page-title">Hola, ${esc(ME.nom)}</h1><p class="page-sub">Què vols fer avui?</p>
@@ -292,10 +305,30 @@ function vInici() {
     ${card('briefcase', 'Selecció i provisió', [lk('#/conv', 'clip', 'Convocatòries de selecció', 'Inscriu-te als processos selectius oberts', '#0e5a85'), lk('#/borsa', 'briefcase', 'Selecció temporal', 'Borsa de treball: sol·licitud i preferències', '#e07b12'), lk('#/trasllat', 'map', 'Trasllat obert i permanent', 'Demana canvi de destí fins a 5 centres', '#0f766e')])}
     ${card('award', 'Desenvolupament', [lk('#/carrera', 'award', 'Carrera professional', 'Expedient, sol·licituds i nivells', '#7c3aed'), lk('#/formacio', 'book', 'Formació', "Oferta d'activitats formatives internes", '#16a34a')])}
     ${card('edit', 'Gestió curricular', [lk('#/curriculum/fc', 'edit', 'Gestió de currículum', 'Mèrits, formació, docència i certificats', '#db2777')])}
-    ${card('clip', "Gestió de l'acompliment", [dis("Qüestionaris d'avaluació")])}
-    ${card('bell', 'Notificacions personals', [dis('Descàrrega de certificats de formació (autoformatius)'), dis('Detall puntuació valoració definitiva de mèrits fase 1')], true)}
+  </div>
+  <div class="prox"><span class="ph">${ic('clock')} Properament</span>${["Qüestionaris d'avaluació", 'Descàrrega de certificats de formació (autoformatius)', 'Detall puntuació valoració definitiva de mèrits fase 1'].map(t => `<span class="pi" title="Encara no disponible en aquest prototip">${t}</span>`).join('')}
   </div>
   <div class="note" style="margin-top:18px">${ic('info')}<div>Si en algun moment es produeix un error en aquesta aplicació, envia una descripció de la incidència fent servir el <a href="javascript:incidencia()">formulari d'incidències</a>.</div></div>`;
+  estatsInici();
+}
+
+/* Estat de cada mòdul a l'inici: què tens pendent */
+async function estatsInici() {
+  const g = u => api(u).catch(() => null), avui = new Date().toISOString().slice(0, 10);
+  const [mr, bs, cv, fm, tr, cp] = await Promise.all([g('/api/merits'), g('/api/borsa'), g('/api/conv'), g('/api/formacio'), g('/api/trasllat'), g('/api/carrera')]);
+  const merits = mr?.merits || [], pl = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+  const st = {};
+  if (mr) { const sd = merits.filter(m => m.estat === 'AII').length; st.curriculum = sd ? ['warn', pl(sd, 'dada sense document', 'dades sense document')] : merits.length ? ['ok', pl(merits.length, 'dada', 'dades')] : ['info', 'Encara buit']; }
+  if (bs) { const p = bs.personals || {}; const falten = [merits.some(m => m.apartat === 'acad' && m.estat !== 'DUP'), p.via && p.cp && p.tel1 && p.poblacio, bs.gerencies.length, bs.categories.length, bs.activa].filter(x => !x).length;
+    st.borsa = bs.activa ? ['ok', 'Sol·licitud activa'] : ['warn', `Et ${falten === 1 ? 'falta 1 pas' : `falten ${falten} passos`}`]; }
+  if (cv) { const act = cv.inscripcions.filter(i => i.estat !== 'Renunciada').length, ob = cv.convocatories.filter(c => c.estat === 'Termini obert').length;
+    st.conv = act ? ['ok', pl(act, 'inscripció activa', 'inscripcions actives')] : ob ? ['info', pl(ob, 'convocatòria oberta', 'convocatòries obertes')] : ['muted', 'Cap convocatòria oberta']; }
+  if (fm) { const ob = (fm.cataleg || []).filter(a => FORMA.estat(a, avui) === 'Inscripció oberta').length, meves = fm.inscripcions.filter(i => i.estat !== 'Anul·lada').length;
+    st.formacio = meves ? ['ok', pl(meves, 'inscripció', 'inscripcions')] : ['info', pl(ob, 'curs obert', 'cursos oberts')]; }
+  if (tr) { const a = tr.inscripcions.filter(i => i.estat === 'Activa').length; st.trasllat = a ? ['ok', pl(a, 'inscripció activa', 'inscripcions actives')] : ['muted', 'Sense inscripció']; }
+  if (cp) { const camp = CARRERA.CAMPANYES.find(c => c.oberta), tramit = (cp.sollicituds || []).find(x => x.estat === 'REG'), feta = camp && (cp.sollicituds || []).some(x => x.campanya === camp.id && x.estat !== 'REN');
+    st.carrera = tramit ? ['info', 'Sol·licitud en tràmit'] : camp && !feta ? ['warn', 'Campanya oberta'] : ['ok', 'Al dia']; }
+  document.querySelectorAll('.lst[data-st]').forEach(el => { const v = st[el.dataset.st]; el.className = 'lst' + (v ? ' ' + v[0] : ''); el.textContent = v ? v[1] : ''; });
 }
 
 /* =================== Canvi de clau / Dades personals =================== */
@@ -473,7 +506,7 @@ async function detall(codi, nomesHist) {
   <div class="mf">${editable ? `<button class="btn" style="color:var(--bad);margin-right:auto" onclick="esborra(${m.codi})">${ic('trash')} Eliminar</button><button class="btn" onclick="formMerit(${m.codi})">${ic('edit')} Modificar</button>` : '<span class="hint" style="margin-right:auto">Les dades validades no es poden modificar.</span>'}<button class="btn primary" onclick="closeModal()">Tancar</button></div>`);
 }
 async function esborra(codi) {
-  if (!confirm('Vols eliminar aquesta dada? Aquesta acció no es pot desfer.')) return;
+  if (!(await confirma({ t: 'Eliminar la dada', m: 'Vols eliminar aquesta dada del currículum? Aquesta acció no es pot desfer.', ok: 'Eliminar', perill: true }))) return;
   try { await api('/api/merits/' + codi, { method: 'DELETE' }); closeModal(); toast('Dada eliminada'); vCurriculum(CV.ap); } catch (er) { toast(er.message); }
 }
 
@@ -757,12 +790,12 @@ function cpAlta(app, titol) {
   f.campanya.onchange = () => { $('#campInfo').textContent = CP.campanyes.find(c => c.id === f.campanya.value).info; };
   f.alliberat4.onchange = () => { if (f.alliberat4.checked) f.alliberatParcial.checked = false; };
   f.alliberatParcial.onchange = () => { if (f.alliberatParcial.checked) f.alliberat4.checked = false; };
-  f.onsubmit = e => {
+  f.onsubmit = async e => {
     e.preventDefault();
     const nivells = [...f.querySelectorAll('input[name=nivell]:checked')].map(x => +x.value);
     if (!nivells.length) return showErr(f, 'Cal marcar almenys un nivell.');
     if (!f.email.value.trim()) return showErr(f, 'Cal indicar una adreça de correu electrònic.');
-    if (!confirm(`Vols registrar la sol·licitud dels nivells ${nivells.join(', ')}? S'hi abocaran els mèrits que tens ara al currículum.`)) return;
+    if (!(await confirma({ t: 'Registrar la sol·licitud', m: `Vols registrar la sol·licitud dels nivells <b>${nivells.join(', ')}</b>? S'hi abocaran els mèrits que tens ara al currículum.`, ok: 'Registrar', icona: 'check' }))) return;
     busy($('#reg'), async () => {
       try {
         const s = await api('/api/carrera/sollicituds', { method: 'POST', body: { campanya: f.campanya.value, grup: f.grup.value, categoria: f.categoria.value, nivells, promocioInterna: f.promocioInterna.checked, email: f.email.value, alliberat4: f.alliberat4.checked, alliberatParcial: f.alliberatParcial.checked } });
@@ -814,7 +847,7 @@ function cpHistoric(app, titol) {
   <div class="note" style="margin-top:18px">${ic('info')}<div><b>Llegenda:</b> ${solEstat('REG')} pendent de resoldre · ${solEstat('REN')} sol·licitud renunciada per part del professional · ${solEstat('RES')} resolta (consulta-la a <a href="#/carrera/nivells">Nivells resolts</a>).<br><span class="hint">«Simular resolució» només existeix en aquest prototip per veure com quedaria una resolució.</span></div></div>${sortir()}`;
 }
 async function renunciar(id) {
-  if (!confirm(`Vols renunciar a la sol·licitud ${id}? No es pot desfer.`)) return;
+  if (!(await confirma({ t: 'Renunciar a la sol·licitud', m: `Vols renunciar a la sol·licitud <b>${id}</b>? No es pot desfer.`, ok: 'Renunciar', perill: true }))) return;
   try { await api(`/api/carrera/sollicituds/${id}/renuncia`, { method: 'POST' }); toast('Has renunciat a la sol·licitud'); vCarrera('historic'); } catch (er) { toast(er.message); }
 }
 async function resoldre(id) {
@@ -879,12 +912,11 @@ async function vBorsa(tab, sub) {
   BS = bs;
   const subs = BSUBS[tab];
   $('#app').innerHTML = `${borsaGuia(mr.merits || [])}
-  <h2 class="bgest">${ic('edit')} Gestiona la teva sol·licitud</h2>
-  <div class="btabs">${Object.entries(BTABS).map(([k, v]) => `<a href="#/borsa/${k}" class="${k === tab ? 'on' : ''}">${v}</a>`).join('')}</div>
+  <div class="bgrow"><h2 class="bgest">${ic('edit')} Gestiona la teva sol·licitud</h2><span class="sp"></span><button class="btn sm ghost noprint" onclick="ajudaBorsa()">${ic('info')} Ajuda</button><button class="btn sm ghost noprint" onclick="imprimeixBorsa()">${ic('print')} Imprimir</button></div>
+  <div class="btabs">${Object.entries(BTABS).map(([k, v]) => `<a href="#/borsa/${k}" class="${k === tab ? 'on' : ''}">${ic({ personals: 'user', sollicitud: 'clip', preferencies: 'map', consultes: 'search' }[k])}<span>${v}</span></a>`).join('')}</div>
   ${subs ? `<nav class="tabs" style="margin-bottom:18px">${Object.entries(subs).map(([k, v]) => `<a href="#/borsa/${tab}/${k}" class="${k === sub ? 'on' : ''}">${v}${k === 'estat' ? `<span class="c" style="${BS.activa ? 'background:var(--ok);border-color:var(--ok);color:#fff' : ''}">${BS.activa ? 'Activa' : 'Inactiva'}</span>` : ''}</a>`).join('')}</nav>` : ''}
   <div id="bbody"></div>
-  <div class="bbar noprint"><button class="btn" onclick="imprimeixBorsa()">${ic('print')} Imprimir</button><button class="btn" onclick="ajudaBorsa()">${ic('info')} Ajuda</button><button class="btn orange" id="bdesa">${ic('check')} Desar</button><a class="btn" href="#/inici">← Sortir</a></div>`;
-  $('#bdesa').onclick = () => { const f = $('#bbody form[data-desa]'); if (f) f.requestSubmit(); else toast('Les dades ja estan desades'); };
+`;
   const fn = { personals: bPersonals, gerencia: bGerencia, categoria: bCategoria, estat: bEstat, centres: bCentres, disponibilitat: bDisp, consultes: bConsultes }[subs ? sub : tab];
   await fn($('#bbody'));
 }
@@ -945,6 +977,7 @@ function bPersonals(el) {
       <div class="grid3" id="disc" style="margin-top:8px">${inp('Grau de discapacitat (%)', 'grau', 0, 'type="number" min="33" max="100"')}
         <div class="field"><label class="l" style="font-weight:500">Requereix adaptació</label><label class="chkline"><input type="checkbox" name="adaptacio" ${p.adaptacio ? 'checked' : ''}> Sí</label></div>
         <div class="field"><label class="l" style="font-weight:500">Descripció de l'adaptació</label><textarea class="in" name="descripcio" rows="2">${v('descripcio')}</textarea></div></div></details>
+    <div class="actions"><button class="btn orange" id="bdesa">${ic('check')} Desar les dades personals</button></div>
   </form>`;
   const f = el.querySelector('form');
   const sync = () => { const d = f.discapacitat.checked; f.grau.disabled = !d; f.adaptacio.disabled = !d; f.descripcio.disabled = !d || !f.adaptacio.checked; };
@@ -977,7 +1010,7 @@ function bGerencia(el) {
     try { await desaBorsa('gerencies', [...BS.gerencies, ...nous]); BSEL.clear(); toast(BS.gerencies.length > abans ? `${BS.gerencies.length - abans} centre(s) afegit(s)` : 'Aquests centres ja estaven seleccionats'); vBorsa('sollicitud', 'gerencia'); } catch (er) { toast(er.message); }
   });
 }
-async function treuGer(i) { if (!confirm('Vols treure aquest centre de la sol·licitud?')) return; await desaBorsa('gerencies', BS.gerencies.filter((_, j) => j !== i), 'Centre tret'); vBorsa('sollicitud', 'gerencia'); }
+async function treuGer(i) { if (!(await confirma({ t: 'Treure el centre', m: 'Vols treure aquest centre de la sol·licitud?', ok: 'Treure', perill: true }))) return; await desaBorsa('gerencies', BS.gerencies.filter((_, j) => j !== i), 'Centre tret'); vBorsa('sollicitud', 'gerencia'); }
 
 /* ---- Dades sol·licitud: Categoria ---- */
 function bCategoria(el) {
@@ -1002,7 +1035,7 @@ function bCategoria(el) {
   $('#cq').oninput = e => { $('#carbre').innerHTML = arbre(e.target.value); };
 }
 async function afegeixCat(cat, esp) { try { await desaBorsa('categories', [...BS.categories, { categoria: cat, especialitat: esp }], 'Categoria afegida'); vBorsa('sollicitud', 'categoria'); } catch (er) { toast(er.message); } }
-async function treuCat(i) { if (!confirm('Vols treure aquesta categoria?')) return; await desaBorsa('categories', BS.categories.filter((_, j) => j !== i), 'Categoria treta'); vBorsa('sollicitud', 'categoria'); }
+async function treuCat(i) { if (!(await confirma({ t: 'Treure la categoria', m: 'Vols treure aquesta categoria de la sol·licitud?', ok: 'Treure', perill: true }))) return; await desaBorsa('categories', BS.categories.filter((_, j) => j !== i), 'Categoria treta'); vBorsa('sollicitud', 'categoria'); }
 function requisitsCat() {
   openModal(`<div class="mh"><h3>Requisits per a cada categoria</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div><div class="mb">
   ${Object.entries(BORSA.CATEGORIES).map(([a, l]) => `<h2 class="sec" style="font-size:15px">${esc(a)}</h2><table style="margin-bottom:16px"><tbody>${l.map(c => `<tr><td style="width:40%"><b>${esc(c.nom)}</b>${c.esp ? `<div class="sub">${c.esp.map(esc).join(', ')}</div>` : ''}</td><td>${esc(c.req)}</td></tr>`).join('')}</tbody></table>`).join('')}
@@ -1031,8 +1064,8 @@ function bEstat(el) {
        : `<div class="note" style="margin:18px 0">${ic('info')}<div>Per registrar la sol·licitud cal tenir desades les <b>dades personals</b> obligatòries, almenys una <b>gerència territorial</b> i almenys una <b>categoria</b>.<br>
           ${BS.gerencies.length ? '✓' : '✗'} Gerències: ${BS.gerencies.length} · ${BS.categories.length ? '✓' : '✗'} Categories: ${BS.categories.length} · ${BS.personals.tel1 && BS.personals.via && BS.personals.cp ? '✓ Dades personals completes' : '✗ Dades personals incompletes'}</div></div>`}
   ${BS.historial.length ? `<h2 class="sec" style="font-size:15px">Historial</h2><ul class="timeline">${BS.historial.map(h => `<li><time>${fmtDT(h.data)}</time>${esc(h.text)}</li>`).join('')}</ul>` : ''}`;
-  $('#best').onclick = () => {
-    if (BS.activa && !confirm('Si desactives la sol·licitud no rebràs ofertes de nomenament fins que la tornis a activar. Vols continuar?')) return;
+  $('#best').onclick = async () => {
+    if (BS.activa && !(await confirma({ t: 'Desactivar la sol·licitud', m: 'Si la desactives <b>no rebràs ofertes de feina</b> fins que la tornis a activar. Vols continuar?', ok: 'Desactivar', perill: true }))) return;
     busy($('#best'), async () => { try { BS = await api('/api/borsa/estat', { method: 'POST', body: { accio: BS.activa ? 'desactivar' : 'activar' } }); toast(BS.activa ? 'Sol·licitud activada' : 'Sol·licitud desactivada'); vBorsa('sollicitud', 'estat'); } catch (er) { toast(er.message); } });
   };
 }
@@ -1069,7 +1102,7 @@ function bDisp(el) {
   el.innerHTML = `<form data-desa class="dispgrid">
     <div>${radios('periode', 'Període')}<div class="vac">${D.vacances.map(v => `<label class="chkline"><input type="checkbox" name="vacances" value="${v}" ${d.vacances.includes(v) ? 'checked' : ''}> ${v}</label>`).join('')}</div>${radios('torn', 'Torn')}</div>
     <div>${radios('dies', 'Dies de la setmana')}${radios('dedicacio', 'Dedicació')}</div>
-  </form>${notaPref()}`;
+  </form><p class="hint" style="margin-top:8px">${ic('check').replace('<svg', '<svg width="14" height="14" style="vertical-align:-2px"')} Els canvis de disponibilitat es desen automàticament.</p>${notaPref()}`;
   const f = el.querySelector('form');
   const sync = () => { const vac = f.periode.value === D.periode[1]; f.querySelectorAll('[name=vacances]').forEach(c => c.disabled = !vac); };
   const llegeix = () => ({ ...BS.preferencies, disponibilitat: { periode: f.periode.value, vacances: [...f.querySelectorAll('[name=vacances]:checked')].map(c => c.value), dies: f.dies.value, torn: f.torn.value, dedicacio: f.dedicacio.value } });
@@ -1437,7 +1470,7 @@ function fInscripcions() {
   <div class="note" style="margin-top:16px">${ic('info')}<div>Les sol·licituds queden pendents d'admissió per part de la unitat de formació. Pots anul·lar-les fins al dia abans de l'inici.</div></div>`;
 }
 async function anulaAct(id) {
-  if (!confirm('Vols anul·lar la inscripció a aquesta activitat?')) return;
+  if (!(await confirma({ t: 'Anul·lar la inscripció', m: 'Vols anul·lar la inscripció a aquesta activitat formativa?', ok: 'Anul·lar', perill: true }))) return;
   try { FD = await api('/api/formacio', { method: 'POST', body: { accio: 'anula', dades: { id } } }); toast('Inscripció anul·lada'); fInscripcions(); } catch (er) { toast(er.message); }
 }
 
