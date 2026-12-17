@@ -77,7 +77,7 @@ function pwField(name, label, opts = '') {
 /* =================== Capçalera =================== */
 let ME = null, CAT = null;
 /* Desplegable de la dreta per canviar d'aplicació (el mateix que hi ha a l'Inici) */
-const APPS = [['inici', 'home', 'Inici', '#/inici'], ['curriculum', 'edit', 'Gestió de currículum', '#/curriculum/fc'], ['carrera', 'award', 'Carrera professional', '#/carrera'],
+const APPS = [['inici', 'home', 'Inici', '#/inici'], ['curriculum', 'edit', 'Gestió de currículum', '#/curriculum/fc'], ['carrera', 'award', 'Carrera professional', '#/carrera'], ['formacio', 'book', 'Formació', '#/formacio'],
   ['conv', 'clip', 'Convocatòries de selecció', '#/conv'], ['borsa', 'briefcase', 'Selecció temporal', '#/borsa'], ['dades', 'user', 'Dades personals', '#/dades'], ['clau', 'check', 'Canvi de clau', '#/clau']];
 function appsMenu() {
   const pg = (location.hash.split('/')[1] || 'inici'), act = APPS.find(a => a[0] === pg) || APPS[0];
@@ -268,7 +268,7 @@ function vInici() {
   <div class="menus">
     ${card('briefcase', 'Selecció i provisió', [`<a href="#/conv">Convocatòries de selecció <span>→</span></a>`, `<a href="#/borsa">Selecció temporal – Borsa de treball <span>→</span></a>`, dis('Trasllat obert i permanent')])}
     ${card('clip', "Gestió de l'acompliment", [dis("Qüestionaris d'avaluació")])}
-    ${card('award', 'Desenvolupament', [`<a href="#/carrera">Carrera professional <span>→</span></a>`, dis('Formació')])}
+    ${card('award', 'Desenvolupament', [`<a href="#/carrera">Carrera professional <span>→</span></a>`, `<a href="#/formacio">Formació – Oferta d'activitats formatives <span>→</span></a>`])}
     ${card('edit', 'Gestió curricular', [`<a href="#/curriculum/fc">Gestió de currículum <span>→</span></a>`])}
     ${card('bell', 'Notificacions personals', [dis('Descàrrega de certificats de formació (autoformatius)'), dis('Detall puntuació valoració definitiva de mèrits fase 1')], true)}
   </div>
@@ -1228,6 +1228,125 @@ function taulaInsc(l, ren) {
 function cInscripcions(el) { el.innerHTML = CS.inscripcions.length ? taulaInsc([...CS.inscripcions].reverse()) : sense('Encara no tens cap inscripció.'); }
 function cRenuncies(el) { const l = CS.inscripcions.filter(i => i.estat === 'Renunciada'); el.innerHTML = l.length ? taulaInsc(l.reverse(), true) : sense('No has renunciat a cap inscripció.', false); }
 
+/* =================== Formació: oferta d'activitats formatives =================== */
+let FD = null, FS = null;
+const FS0 = () => ({ tipus: '', modalitat: '', linia: '', any: '', periode: '', tematica: '', gerencia: '', centre: '', grup: '', obertes: true, acreditades: false, ordre: 'inici' });
+const FPAG = 12; let FMOSTRA = FPAG;
+const formMenu = () => [['Inici', '#/inici', false],
+  ['Professional', null, true, [{ t: 'Alumne', sub: [{ t: "Oferta d'activitats formatives", h: '#/formacio' }, { t: 'Les meves inscripcions', h: '#/formacio/inscripcions' }] }]],
+  ['Utilitats', null, false, [{ t: 'Gestió de currículum', h: '#/curriculum/fc' }, { t: 'Calculadora de formació continuada', h: CALC_URL }]]];
+const TCOL = { Curs: 'blau', Taller: 'taronja', Jornada: 'lila', 'Sessió formativa': 'verd', Autoformatiu: 'gris' };
+const MIC = { Presencial: 'users', 'On-line': 'list', Semipresencial: 'clip', 'Videoconferència': 'phone' };
+const avuiISO = () => new Date().toISOString().slice(0, 10);
+const diesFins = d => Math.round((new Date(d + 'T12:00:00') - new Date(avuiISO() + 'T12:00:00')) / 864e5);
+const numCa = n => String(n).replace('.', ',');
+const fActiva = id => FD.inscripcions.find(i => i.id === id && i.estat !== 'Anul·lada');
+
+async function vFormacio(sub) {
+  header('Formació', formMenu(), sub === 'inscripcions' ? 'Professional › Alumne › Les meves inscripcions' : "Professional › Alumne › Oferta d'activitats formatives");
+  FD = await api('/api/formacio'); FS = FS || FS0();
+  if (sub === 'inscripcions') return fInscripcions();
+  const any = [...new Set(FD.cataleg.map(a => a.inici.slice(0, 4)))].sort();
+  const temes = [...new Set(FD.cataleg.map(a => a.tematica))].sort();
+  const sel = (k, l, opts) => `<div class="field"><label class="l">${l}</label><select class="in" name="${k}"><option value="">Tots</option>${opts.map(o => `<option ${o === FS[k] ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+  const nAct = FD.inscripcions.filter(i => i.estat !== 'Anul·lada').length;
+  $('#app').innerHTML = `<div class="fhead"><div><h1 class="page-title" style="margin:0">Oferta d'activitats formatives</h1><p class="page-sub" style="margin:4px 0 0">Cerca els cursos, tallers i jornades que s'organitzen internament i inscriu-t'hi.</p></div>
+    <a class="btn" href="#/formacio/inscripcions">${ic('list')} Les meves inscripcions${nAct ? ` <span class="qbadge">${nAct}</span>` : ''}</a></div>
+  <form id="fcerca" class="fsearch" novalidate>
+    <h2>${ic('search')} Camps de cerca</h2>
+    <div class="fgrid">
+      ${sel('tipus', 'Tipus activitat', FORMA.TIPUS)}${sel('modalitat', 'Modalitat', FORMA.MODALITATS)}${sel('linia', 'Línia', FORMA.LINIES)}
+      ${sel('any', 'Any', any)}${sel('periode', 'Període', FORMA.PERIODES)}
+      <div class="field fspan"><label class="l">Temàtica o paraula clau</label><div class="search">${ic('search')}<input class="in" name="tematica" list="ftemes" value="${esc(FS.tematica)}" placeholder="Ex.: reanimació, ofimàtica…"></div><datalist id="ftemes">${temes.map(t => `<option>${esc(t)}</option>`).join('')}</datalist></div>
+    </div>
+    <div class="fmore">
+      <details ${FS.gerencia || FS.centre ? 'open' : ''}><summary>${ic('map')} Selecció d'ubicació</summary><div class="fgrid2">${sel('gerencia', 'Gerència territorial', FORMA.GERENCIES)}
+        <div class="field"><label class="l">SAP / Centre</label><select class="in" name="centre"></select></div></div></details>
+      <details ${FS.grup ? 'open' : ''}><summary>${ic('users')} Selecció de categoria</summary><div class="fgrid2">${sel('grup', 'Adreçat a', FORMA.GRUPS)}</div></details>
+    </div>
+    <div class="fbtns"><button type="button" class="btn" id="fnet">${ic('x')} Netejar</button><button class="btn orange">${ic('search')} Cercar</button></div>
+  </form>
+  <div class="fres"><h2>Resultat de la cerca <span id="fcount"></span></h2>
+    <div class="fchips"><label class="chip"><input type="checkbox" id="fob" ${FS.obertes ? 'checked' : ''}> Només amb inscripció oberta</label><label class="chip"><input type="checkbox" id="fac" ${FS.acreditades ? 'checked' : ''}> Acreditades</label>
+    <select class="in sm" id="ford"><option value="inici">Ordenar per data d'inici</option><option value="limit">Per data màxima d'inscripció</option><option value="titol">Per títol</option></select></div></div>
+  <div id="flist" class="fgridres"></div>`;
+  const f = $('#fcerca');
+  const centres = () => { const l = f.gerencia.value ? FORMA.CENTRES[f.gerencia.value] : Object.values(FORMA.CENTRES).flat(); f.centre.innerHTML = `<option value="">Tots</option>${l.map(c => `<option ${c === FS.centre ? 'selected' : ''}>${esc(c)}</option>`).join('')}`; };
+  f.gerencia.onchange = centres; centres();
+  f.onsubmit = e => { e.preventDefault(); Object.assign(FS, formData(f)); pintaFormacio(); $('#fcount').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('#fnet').onclick = () => { FS = FS0(); vFormacio(); };
+  $('#fob').onchange = e => { FS.obertes = e.target.checked; pintaFormacio(); };
+  $('#fac').onchange = e => { FS.acreditades = e.target.checked; pintaFormacio(); };
+  $('#ford').value = FS.ordre; $('#ford').onchange = e => { FS.ordre = e.target.value; pintaFormacio(); };
+  pintaFormacio();
+}
+function pintaFormacio(mes) {
+  FMOSTRA = mes ? FMOSTRA + FPAG : FPAG;
+  const avui = avuiISO(), q = FS.tematica.trim().toLowerCase();
+  const trim = d => FORMA.PERIODES[Math.floor((Number(d.slice(5, 7)) - 1) / 3)];
+  let l = FD.cataleg.filter(a => (!FS.tipus || a.tipus === FS.tipus) && (!FS.modalitat || a.modalitat === FS.modalitat) && (!FS.linia || a.linia === FS.linia)
+    && (!FS.any || a.inici.startsWith(FS.any)) && (!FS.periode || trim(a.inici) === FS.periode) && (!FS.gerencia || a.gerencia === FS.gerencia) && (!FS.centre || a.centre === FS.centre)
+    && (!FS.grup || a.adrecat.includes(FS.grup)) && (!q || (a.titol + ' ' + a.tematica + ' ' + a.linia + ' ' + a.codi).toLowerCase().includes(q))
+    && (!FS.obertes || FORMA.estat(a, avui) === 'Inscripció oberta') && (!FS.acreditades || a.credits > 0));
+  l = l.sort((a, b) => FS.ordre === 'titol' ? a.titol.localeCompare(b.titol) : a[FS.ordre].localeCompare(b[FS.ordre]));
+  $('#fcount').textContent = `· ${l.length} ${l.length === 1 ? 'activitat' : 'activitats'}`;
+  $('#flist').innerHTML = l.length ? l.slice(0, FMOSTRA).map(actCard).join('') + (l.length > FMOSTRA ? `<div class="fmes"><button class="btn" onclick="pintaFormacio(true)">Mostrar-ne més (${l.length - FMOSTRA} més)</button></div>` : '') : `<div class="empty" style="grid-column:1/-1">${ic('search').replace('<svg', '<svg width="34" height="34"')}<p>No hi ha cap activitat amb aquests criteris.<br>Prova de treure algun filtre.</p></div>`;
+}
+function actBoto(a) {
+  const e = FORMA.estat(a, avuiISO());
+  if (fActiva(a.id)) return `<span class="cja">${ic('check')} Sol·licitada</span>`;
+  if (e === 'Inscripció oberta') return `<button class="btn orange sm" onclick="event.stopPropagation();detallAct('${a.id}',true)">Inscriure'm</button>`;
+  return `<span class="fclosed">${e}</span>`;
+}
+function actCard(a) {
+  const e = FORMA.estat(a, avuiISO()), d = diesFins(a.limit), lliures = a.places - a.ocupades, pc = Math.round(a.ocupades / a.places * 100);
+  return `<article class="acard t-${TCOL[a.tipus]} ${e !== 'Inscripció oberta' ? 'off' : ''}" onclick="detallAct('${a.id}')" tabindex="0">
+    <div class="atop"><span class="atip">${esc(a.tipus)}</span><span class="amod">${ic(MIC[a.modalitat])} ${esc(a.modalitat)}</span>${a.credits ? `<span class="acred">${ic('award')} ${numCa(a.credits)} crèdits</span>` : ''}</div>
+    <h3>${esc(a.titol)}</h3><p class="acodi">${a.codi} · Edició ${a.edicio} · ${esc(a.linia)}</p>
+    <ul class="ameta"><li>${ic('clip')} ${a.inici === a.fi ? fmtD(a.inici) : `${fmtD(a.inici)} – ${fmtD(a.fi)}`}</li><li>${ic('clock')} ${numCa(a.hores)} hores</li><li>${ic('map')} ${esc(a.centre)}</li></ul>
+    <div class="aplaces"><div class="cbar"><i style="width:${pc}%;${pc >= 90 ? 'background:#f97316' : ''}"></i></div><span>${lliures > 0 ? `<b>${lliures}</b> ${lliures === 1 ? 'plaça lliure' : 'places lliures'} de ${a.places}` : 'Sense places lliures'}</span></div>
+    <div class="cfoot"><span class="cdies ${e === 'Inscripció oberta' && d <= 7 ? 'urg' : ''}">${e === 'Inscripció oberta' ? `${ic('clock')} Inscripció fins al ${fmtD(a.limit).slice(0, 5)}` : ''}</span>${actBoto(a)}</div></article>`;
+}
+function detallAct(id, inscriu) {
+  const a = FD.cataleg.find(x => x.id === id), e = FORMA.estat(a, avuiISO()), act = fActiva(id), pot = !act && e === 'Inscripció oberta';
+  openModal(`<div class="mh"><h3>${esc(a.titol)}</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div>
+  <div class="mb"><div class="atop" style="margin-bottom:12px"><span class="atip t-${TCOL[a.tipus]}">${esc(a.tipus)}</span><span class="amod">${ic(MIC[a.modalitat])} ${esc(a.modalitat)}</span>${a.credits ? `<span class="acred">${ic('award')} ${numCa(a.credits)} crèdits</span>` : '<span class="amod">No acreditada</span>'}</div>
+    <p style="margin-top:0">${esc(a.descripcio)}</p>
+    <dl class="kv"><dt>Codi / edició</dt><dd>${a.codi} · Edició ${a.edicio}</dd><dt>Línia</dt><dd>${esc(a.linia)}</dd><dt>Temàtica</dt><dd>${esc(a.tematica)}</dd>
+      <dt>Dates</dt><dd>${a.inici === a.fi ? fmtD(a.inici) : `${fmtD(a.inici)} – ${fmtD(a.fi)}`}</dd><dt>Horari</dt><dd>${esc(a.horari)}</dd><dt>Durada</dt><dd>${numCa(a.hores)} hores</dd>
+      <dt>Lloc</dt><dd>${esc(a.centre)}${a.gerencia !== 'Formació virtual' ? ` · ${esc(a.gerencia)}` : ''}</dd><dt>Adreçat a</dt><dd>${a.adrecat.map(esc).join(', ')}</dd>
+      <dt>Places</dt><dd>${a.places - a.ocupades} lliures de ${a.places}</dd><dt>Inscripció fins al</dt><dd>${fmtD(a.limit)} · ${e}</dd></dl>
+    ${pot ? `<form id="fins" novalidate style="margin-top:14px"><div class="field"><label class="l">Motiu o comentari (opcional)</label><textarea class="in" name="motiu" rows="2" maxlength="300" placeholder="Per què t'interessa aquesta activitat?"></textarea></div>
+      <label class="chkline"><input type="checkbox" name="accepta"> Tinc el vistiplau del meu comandament per assistir-hi.</label></form>` : ''}
+    ${act ? `<div class="note ok" style="margin-top:14px">${ic('check')}<div>Ja has sol·licitat aquesta activitat el ${fmtD(act.data)}. La pots consultar a <a href="#/formacio/inscripcions" onclick="closeModal()">Les meves inscripcions</a>.</div></div>` : ''}
+  </div><div class="mf"><button class="btn" onclick="closeModal()">Tancar</button>${pot ? `<button class="btn orange" id="finsok">${ic('check')} Inscriure'm</button>` : ''}</div>`);
+  if (pot) {
+    const f = $('#fins'); if (inscriu) f.accepta.focus();
+    $('#finsok').onclick = () => busy($('#finsok'), async () => {
+      try { FD = await api('/api/formacio', { method: 'POST', body: { accio: 'inscriu', dades: { id, motiu: f.motiu.value, accepta: f.accepta.checked } } }); closeModal(); toast("Inscripció sol·licitada"); pintaFormacio(); }
+      catch (er) { showErr(f, er.message); toast(er.message); }
+    });
+  }
+}
+function fInscripcions() {
+  const l = [...FD.inscripcions].reverse(), act = l.filter(i => i.estat !== 'Anul·lada');
+  const hores = act.reduce((s, i) => s + i.hores, 0), cred = act.reduce((s, i) => s + (i.credits || 0), 0);
+  $('#app').innerHTML = `<div class="fhead"><div><h1 class="page-title" style="margin:0">Les meves inscripcions</h1><p class="page-sub" style="margin:4px 0 0">Activitats formatives que has sol·licitat.</p></div>
+    <a class="btn orange" href="#/formacio">${ic('search')} Cercar activitats</a></div>
+  <div class="fkpis"><div><b>${act.length}</b><span>sol·licituds actives</span></div><div><b>${numCa(hores)}</b><span>hores de formació</span></div><div><b>${numCa(Math.round(cred * 10) / 10)}</b><span>crèdits previstos</span></div></div>
+  ${l.length ? `<div class="tablewrap"><table><thead><tr><th>Codi</th><th>Activitat</th><th>Dates</th><th>Modalitat</th><th>Sol·licitada</th><th>Estat</th><th></th></tr></thead><tbody>
+  ${l.map(i => `<tr><td><b>${i.codi}</b><br><small class="hint">Edició ${i.edicio}</small></td><td class="nomc"><a href="javascript:detallAct('${i.id}')">${esc(i.titol)}</a><br><small class="hint">${esc(i.centre)}</small></td>
+    <td>${fmtD(i.inici)}${i.fi !== i.inici ? ' – ' + fmtD(i.fi) : ''}</td><td>${esc(i.modalitat)}</td><td>${fmtD(i.data)}</td>
+    <td><span class="pill ${i.estat === 'Anul·lada' ? 'e-AII' : 'e-PVA'}"><i></i>${i.estat}</span></td>
+    <td class="acts">${i.estat !== 'Anul·lada' && i.inici > avuiISO() ? `<button class="btn sm" style="color:var(--bad)" onclick="anulaAct('${i.id}')">Anul·lar</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+  : `<div class="empty">${ic('list').replace('<svg', '<svg width="34" height="34"')}<p>Encara no t'has inscrit a cap activitat.</p><a class="btn orange" href="#/formacio">Veure l'oferta formativa</a></div>`}
+  <div class="note" style="margin-top:16px">${ic('info')}<div>Les sol·licituds queden pendents d'admissió per part de la unitat de formació. Pots anul·lar-les fins al dia abans de l'inici.</div></div>`;
+}
+async function anulaAct(id) {
+  if (!confirm('Vols anul·lar la inscripció a aquesta activitat?')) return;
+  try { FD = await api('/api/formacio', { method: 'POST', body: { accio: 'anula', dades: { id } } }); toast('Inscripció anul·lada'); fInscripcions(); } catch (er) { toast(er.message); }
+}
+
 async function route() {
   closeModal();
   document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open'));
@@ -1237,7 +1356,7 @@ async function route() {
   if (publiques[page]) { if (ME && page === 'login') return location.hash = '#/inici'; return publiques[page](); }
   if (!ME) return location.hash = '#/login';
   try {
-    await ({ inici: vInici, clau: vClau, dades: vDades, curriculum: () => vCurriculum(arg), carrera: () => vCarrera(arg), borsa: () => vBorsa(arg, h.split('/')[3]), conv: () => vConv(arg) }[page] || vInici)();
+    await ({ inici: vInici, clau: vClau, dades: vDades, curriculum: () => vCurriculum(arg), carrera: () => vCarrera(arg), borsa: () => vBorsa(arg, h.split('/')[3]), conv: () => vConv(arg), formacio: () => vFormacio(arg) }[page] || vInici)();
   } catch (er) { toast(er.message); }
   window.scrollTo(0, 0);
 }

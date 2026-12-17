@@ -119,3 +119,12 @@ Des de l'Inici › *Selecció i provisió* › **Convocatòries de selecció** s
 
 Les convocatòries són inventades i els terminis es calculen a partir de la data d'avui, perquè
 sempre n'hi hagi d'obertes, de properes i de tancades. La lògica és a `public/conv-core.js`.
+
+## Formació
+
+Inici › *Desenvolupament* › **Formació** obre l'«Oferta d'activitats formatives»: un cercador de
+cursos interns amb filtres (tipus d'activitat, modalitat, línia, any, període, temàtica, ubicació
+i categoria professional), resultats en targetes (places lliures, crèdits, termini d'inscripció) i
+inscripció amb vistiplau del comandament. A «Les meves inscripcions» es poden anul·lar fins al dia
+abans de l'inici. Les activitats són inventades (`public/form-core.js`) i les dates es calculen a
+partir d'avui.

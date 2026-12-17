@@ -73,13 +73,13 @@ async function sbApi(path, opts) {
 async function sbCarrega() {
   const r = await rpc('rrhh_llegeix', { p_token: sbToken() }), d = r.dades || {};
   return { usuaris: [{ ...r.perfil, id: 1, dni: r.dni }], merits: (d.merits || []).map(m => ({ ...m, usuari: 1 })), seq: d.seq || 6500000, sessio: r.dni,
-    carrera: d.carrera ? { 1: d.carrera } : {}, borsa: d.borsa ? { 1: d.borsa } : {}, conv: d.conv ? { 1: d.conv } : {} };
+    carrera: d.carrera ? { 1: d.carrera } : {}, borsa: d.borsa ? { 1: d.borsa } : {}, conv: d.conv ? { 1: d.conv } : {}, formacio: d.formacio ? { 1: d.formacio } : {} };
 }
 async function sbDesa(db) {
   const tok = sbToken();
   for (const m of db.merits) if (m.doc_dades) { await rpc('rrhh_doc_desa', { p_token: tok, p_codi: m.codi, p_nom: m.doc_nom, p_dades: m.doc_dades }); m.doc_dades = null; }
   const { id, dni, ...perfil } = db.usuaris[0];
-  await rpc('rrhh_desa', { p_token: tok, p_perfil: perfil, p_dades: { merits: db.merits.map(({ usuari, doc_dades, ...m }) => m), seq: db.seq, carrera: db.carrera[1] || null, borsa: db.borsa[1] || null, conv: db.conv[1] || null } });
+  await rpc('rrhh_desa', { p_token: tok, p_perfil: perfil, p_dades: { merits: db.merits.map(({ usuari, doc_dades, ...m }) => m), seq: db.seq, carrera: db.carrera[1] || null, borsa: db.borsa[1] || null, conv: db.conv[1] || null, formacio: db.formacio[1] || null } });
 }
 
 function demoDB() { return store.get() || { usuaris: [], merits: [], seq: 6500000, sessio: null }; }
@@ -201,6 +201,13 @@ async function api(path, opts = {}) {
 async function rutes(db, u, p, url, b, method, desa) {
   if (p === '/api/jo' && method === 'GET') return perfilDemo(u);
   if (p === '/api/jo' && method === 'PUT') { Object.assign(u, dadesU(b)); desa(); return perfilDemo(u); }
+  if (p === '/api/formacio') {
+    db.formacio = db.formacio || {};
+    const st = db.formacio[u.id] || FORMA.seed();
+    if (method === 'GET') return { ...st, cataleg: FORMA.cataleg() };
+    const resultat = FORMA.aplica(st, b.accio, b.dades); db.formacio[u.id] = st; desa();
+    return { ...st, cataleg: FORMA.cataleg(), resultat };
+  }
   if (p === '/api/conv') {
     db.conv = db.conv || {};
     const nou = !db.conv[u.id], st = db.conv[u.id] || CONV.seed(u);

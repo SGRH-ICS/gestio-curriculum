@@ -486,6 +486,61 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
 .qsec{gap:12px}.qsec a{white-space:nowrap}
 @media (max-width:640px){.qsec h2{font-size:16px}}
 
+/* Formació: oferta d'activitats formatives */
+.fhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.fsearch{background:#f4f9fc;border:1px solid #d6e8f2;border-radius:18px;padding:20px 22px}
+.fsearch h2,.fres h2{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:17px;font-weight:800;color:#1e293b}
+.fsearch h2 svg{width:19px;height:19px;color:var(--navy)}
+.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 16px}
+.fgrid2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 16px;padding:12px 2px 4px}
+.fsearch .search{width:100%}
+.fmore{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.fmore details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.fmore summary{cursor:pointer;font-weight:700;color:#334155;display:flex;align-items:center;gap:8px;list-style:none}
+.fmore summary::-webkit-details-marker{display:none}
+.fmore summary::after{content:"+";margin-left:auto;font-size:18px;color:var(--muted)}.fmore details[open] summary::after{content:"–"}
+.fmore summary svg{width:17px;height:17px;color:var(--navy)}
+.fbtns{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.fres{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin:26px 2px 12px}
+.fres h2{margin:0}.fres h2 span{color:var(--muted);font-weight:600;font-size:15px}
+.fchips{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;color:#334155;cursor:pointer}
+.chip:has(input:checked){background:#e2f0f8;border-color:#9cc9e2;color:var(--navy)}
+.chip input{accent-color:var(--navy)}
+.in.sm{height:34px;padding:4px 10px;font-size:13px;width:auto;border-radius:99px}
+.fgridres{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.acard{--c:#1479b0;--cb:#e2f0f8;position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px 14px;cursor:pointer;
+  box-shadow:0 8px 22px -18px rgba(15,40,70,.4);transition:transform .15s,box-shadow .15s;overflow:hidden}
+.acard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+.acard:hover{transform:translateY(-2px);box-shadow:0 14px 30px -18px rgba(15,40,70,.5)}
+.acard.off{opacity:.7}
+.t-taronja{--c:#ea7a00;--cb:#fff1df}.t-lila{--c:#7c3aed;--cb:#efe7fd}.t-verd{--c:#15803d;--cb:#dcfce7}.t-gris{--c:#475569;--cb:#e8edf3}.t-blau{--c:#1479b0;--cb:#e2f0f8}
+.atop{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.atip{background:var(--cb);color:var(--c);font-weight:700;font-size:12px;border-radius:99px;padding:3px 10px}
+.amod,.acred{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#475569;background:#f1f5f9;border-radius:99px;padding:3px 9px}
+.acred{background:#fef3c7;color:#92400e}
+.amod svg,.acred svg{width:13px;height:13px}
+.acard h3{margin:12px 0 2px;font-size:16.5px;line-height:1.3;color:#1e293b}
+.acodi{margin:0;font-size:12px;color:var(--muted)}
+.ameta{list-style:none;margin:12px 0 10px;padding:0;display:flex;flex-direction:column;gap:5px;font-size:13px;color:#475569;flex:1}
+.ameta li{display:flex;align-items:center;gap:7px}.ameta svg{width:15px;height:15px;color:#94a3b8;flex:none}
+.aplaces{display:flex;flex-direction:column;gap:5px;margin-bottom:10px;font-size:12.5px;color:#475569}
+.aplaces .cbar{margin:0}.aplaces .cbar i{background:var(--c)}
+.fclosed{font-size:12.5px;font-weight:700;color:#64748b;background:#f1f5f9;border-radius:99px;padding:5px 10px}
+.fkpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.fkpis div{background:#0e5a85;color:#fff;border-radius:16px;padding:16px 18px}
+.fkpis b{display:block;font-size:28px;line-height:1.1}.fkpis span{font-size:13px;opacity:.85}
+.empty svg{color:#94a3b8;margin-bottom:6px}
+@media (max-width:900px){.fgrid{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){
+  .fgrid{grid-template-columns:1fr 1fr;gap:10px}.fgrid .fspan{grid-column:1/-1}.fgrid2{grid-template-columns:1fr}
+  .fsearch{padding:16px}.fsearch .l{font-size:12.5px}
+  .fbtns .btn{flex:1;justify-content:center}
+  .fkpis{gap:8px}.fkpis div{padding:12px}.fkpis b{font-size:22px}.fkpis span{font-size:11.5px}
+  .fhead .btn{width:100%;justify-content:center}
+}
+.fmes{grid-column:1/-1;text-align:center;margin-top:6px}
+
 </style>
 </head>
 <body>
@@ -882,6 +937,117 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
+<script>
+/* Lògica compartida de Formació (oferta d'activitats formatives internes).
+   La fa servir el servidor (require) i la versió de demostració (inclosa a la pàgina).
+   Totes les activitats són inventades: és un prototip no oficial. */
+(function (root) {
+  'use strict';
+
+  const TIPUS = ['Curs', 'Taller', 'Jornada', 'Sessió formativa', 'Autoformatiu'];
+  const MODALITATS = ['Presencial', 'On-line', 'Semipresencial', 'Videoconferència'];
+  const LINIES = ['Atenció assistencial', 'Seguretat del pacient', 'Gestió i organització', "Tecnologies de la informació", 'Idiomes', 'Prevenció de riscos laborals', 'Habilitats i comunicació', 'Docència i recerca'];
+  const PERIODES = ['1r trimestre (gener-març)', '2n trimestre (abril-juny)', '3r trimestre (juliol-setembre)', '4t trimestre (octubre-desembre)'];
+  const GRUPS = ['Medicina', 'Infermeria', "Tècnics/ques en cures auxiliars d'infermeria", 'Tècnics/ques sanitaris', 'Fisioteràpia i rehabilitació', 'Gestió i serveis'];
+  const TOTS = GRUPS;
+  const CENTRES = {
+    'Barcelona': ['Hospital de Barcelona (exemple)', 'SAP Barcelona Nord (exemple)'],
+    'Girona': ['Hospital de Girona (exemple)', 'SAP Girona (exemple)'],
+    'Lleida': ['Hospital de Lleida (exemple)', 'SAP Lleida (exemple)'],
+    'Tarragona': ['Hospital de Tarragona (exemple)', 'SAP Tarragona (exemple)'],
+    'Metropolitana Nord': ['Hospital Metropolità Nord (exemple)', 'SAP Vallès (exemple)'],
+    'Metropolitana Sud': ['Hospital Metropolità Sud (exemple)', 'SAP Baix Llobregat (exemple)'],
+    'Catalunya Central': ['SAP Bages (exemple)'],
+    "Terres de l'Ebre": ["Hospital de Terres de l'Ebre (exemple)"],
+    'Formació virtual': ['Campus virtual (exemple)'],
+  };
+  const GERENCIES = Object.keys(CENTRES);
+
+  // [títol, tipus, modalitat, línia, temàtica, hores, crèdits (0 = no acreditada), adreçat a, places, descripció]
+  const PLANTILLES = [
+    ['Suport vital bàsic i DEA', 'Curs', 'Presencial', 'Atenció assistencial', 'Suport vital i reanimació cardiopulmonar', 8, 1.4, TOTS, 16, "Reconeixement de l'aturada cardiorespiratòria, maniobres de reanimació i ús del desfibril·lador extern automàtic."],
+    ['Suport vital immediat', 'Curs', 'Semipresencial', 'Atenció assistencial', 'Suport vital i reanimació cardiopulmonar', 12, 2.1, ['Medicina', 'Infermeria'], 14, "Algoritmes de suport vital avançat inicial i treball en equip en situacions d'emergència."],
+    ['Higiene de mans i precaucions estàndard', 'Autoformatiu', 'On-line', 'Seguretat del pacient', 'Control de la infecció', 4, 0.6, TOTS, 500, 'Els cinc moments de la higiene de mans, ús correcte dels guants i precaucions per evitar infeccions.'],
+    ['Notificació i anàlisi d\'incidents de seguretat', 'Curs', 'On-line', 'Seguretat del pacient', 'Seguretat del pacient', 10, 1.7, TOTS, 200, "Com notificar incidents i esdeveniments adversos i aprendre'n per millorar."],
+    ['Ús segur del medicament', 'Taller', 'Presencial', 'Seguretat del pacient', 'Farmacologia i ús del medicament', 6, 1, ['Medicina', 'Infermeria'], 20, 'Prevenció d\'errors de medicació, conciliació i medicaments d\'alt risc.'],
+    ['Cures de ferides cròniques', 'Curs', 'Semipresencial', 'Atenció assistencial', "Cures d'infermeria", 15, 2.6, ['Infermeria', "Tècnics/ques en cures auxiliars d'infermeria"], 25, 'Valoració i tractament de lesions per pressió, úlceres vasculars i peu diabètic.'],
+    ['Mobilització segura de pacients', 'Taller', 'Presencial', 'Prevenció de riscos laborals', 'Prevenció de riscos laborals', 5, 0, ["Tècnics/ques en cures auxiliars d'infermeria", 'Infermeria', 'Gestió i serveis'], 18, 'Tècniques i ajudes tècniques per mobilitzar pacients sense lesionar-se.'],
+    ['Prevenció de riscos laborals: nivell bàsic', 'Autoformatiu', 'On-line', 'Prevenció de riscos laborals', 'Prevenció de riscos laborals', 30, 0, TOTS, 1000, "Conceptes bàsics de seguretat i salut a la feina i riscos del sector sanitari."],
+    ['Full de càlcul: nivell intermedi', 'Curs', 'On-line', "Tecnologies de la informació", 'Ofimàtica', 20, 0, TOTS, 60, 'Fórmules, taules dinàmiques i gràfics per a la gestió diària.'],
+    ['Estació clínica i història compartida', 'Sessió formativa', 'Videoconferència', "Tecnologies de la informació", "Sistemes d'informació", 3, 0, TOTS, 100, "Consulta i registre a la història clínica i bones pràctiques de registre."],
+    ['Protecció de dades en l\'àmbit sanitari', 'Curs', 'On-line', 'Gestió i organització', 'Protecció de dades i normativa', 10, 0, TOTS, 300, 'Confidencialitat, drets dels pacients i tractament segur de les dades de salut.'],
+    ['Atenció a la ciutadania i gestió de conflictes', 'Taller', 'Presencial', 'Habilitats i comunicació', 'Comunicació', 8, 0, ['Gestió i serveis', 'Infermeria'], 20, "Comunicació assertiva, gestió d'emocions i resolució de situacions difícils al taulell."],
+    ['Comunicació de males notícies', 'Taller', 'Presencial', 'Habilitats i comunicació', 'Comunicació', 6, 1, ['Medicina', 'Infermeria'], 16, 'Protocols i habilitats per comunicar notícies difícils a pacients i famílies.'],
+    ['Anglès per a professionals de la salut (B1)', 'Curs', 'Semipresencial', 'Idiomes', 'Idiomes', 40, 0, TOTS, 25, 'Comunicació oral i escrita en anglès en situacions assistencials.'],
+    ['Lideratge i treball en equip', 'Curs', 'Presencial', 'Gestió i organització', 'Habilitats personals i lideratge', 16, 0, TOTS, 20, 'Eines per liderar equips, delegar i fer reunions eficaces.'],
+    ['Metodologia de la recerca bàsica', 'Curs', 'On-line', 'Docència i recerca', 'Docència i recerca', 25, 3.2, ['Medicina', 'Infermeria', 'Fisioteràpia i rehabilitació', 'Tècnics/ques sanitaris'], 80, 'Pregunta de recerca, cerca bibliogràfica i lectura crítica d\'articles.'],
+    ['Jornada d\'actualització en atenció primària', 'Jornada', 'Presencial', 'Atenció assistencial', 'Atenció primària i comunitària', 6, 0.8, TOTS, 150, "Novetats en l'abordatge de la cronicitat i l'atenció comunitària."],
+    ['Radioprotecció per a professionals', 'Curs', 'Semipresencial', 'Prevenció de riscos laborals', 'Diagnòstic per la imatge', 12, 1.9, ['Tècnics/ques sanitaris', 'Medicina', 'Infermeria'], 30, 'Fonaments de protecció radiològica i normativa.'],
+    ['Igualtat i prevenció de l\'assetjament', 'Autoformatiu', 'On-line', 'Gestió i organització', 'Igualtat', 6, 0, TOTS, 1000, "Perspectiva de gènere, llenguatge inclusiu i protocol de prevenció de l'assetjament."],
+    ['Exercici terapèutic en pacients crònics', 'Taller', 'Presencial', 'Atenció assistencial', 'Rehabilitació', 10, 1.5, ['Fisioteràpia i rehabilitació'], 15, 'Programes d\'exercici adaptats a persones amb malalties cròniques.'],
+  ];
+
+  const iso = d => d.toISOString().slice(0, 10);
+  const mes = (avui, n) => { const d = new Date(avui + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+
+  /* Catàleg: 2 edicions per activitat, amb dates calculades a partir d'avui
+     perquè sempre n'hi hagi d'obertes, de tancades i de properes. */
+  function cataleg(avui) {
+    avui = avui || iso(new Date());
+    const out = [];
+    PLANTILLES.forEach((t, i) => {
+      for (let e = 1; e <= 2; e++) {
+        const n = i * 2 + e;
+        const online = t[2] === 'On-line' || t[1] === 'Autoformatiu';
+        const ger = online ? 'Formació virtual' : GERENCIES[(n * 3) % (GERENCIES.length - 1)];
+        const centre = CENTRES[ger][n % CENTRES[ger].length];
+        const off = ((n * 17) % 90) - 25 + (e - 1) * 45;            // de -25 a +110 dies
+        const inici = mes(avui, off), dur = t[5] <= 8 ? 0 : Math.min(Math.ceil(t[5] / 4), 40);
+        const ocupades = n % 11 === 0 ? t[8] : Math.min(t[8] - 1, Math.round(t[8] * (((n * 37) % 100) / 100)));
+        out.push({
+          codi: `F${String(26000 + i * 7).slice(-5)}`, edicio: e, id: `F${String(26000 + i * 7).slice(-5)}-${e}`,
+          titol: t[0], tipus: t[1], modalitat: t[2], linia: t[3], tematica: t[4], hores: t[5], credits: t[6], adrecat: t[7],
+          places: t[8], ocupades, descripcio: t[9], gerencia: ger, centre,
+          inici, fi: mes(inici, dur), limit: mes(inici, -7),
+          horari: online ? 'Accés lliure a la plataforma, a qualsevol hora' : t[1] === 'Jornada' ? 'De 9 a 15 h' : (n % 2 ? 'De 9 a 13 h' : 'De 15 a 19 h'),
+        });
+      }
+    });
+    return out.sort((a, b) => a.inici.localeCompare(b.inici));
+  }
+
+  const estat = (a, avui) => a.limit < avui ? 'Inscripció tancada' : a.ocupades >= a.places ? 'Places exhaurides' : 'Inscripció oberta';
+
+  function seed() { return { inscripcions: [] }; }
+
+  const err = m => { const e = new Error(m); e.status = 400; return e; };
+
+  function aplica(st, accio, d, avui) {
+    avui = avui || iso(new Date()); d = d || {};
+    const a = cataleg(avui).find(x => x.id === d.id); if (!a) throw err('Activitat no trobada.');
+    const meva = st.inscripcions.find(i => i.id === a.id && i.estat !== 'Anul·lada');
+    if (accio === 'inscriu') {
+      if (meva) throw err('Ja estàs inscrit/a en aquesta edició.');
+      const e = estat(a, avui); if (e !== 'Inscripció oberta') throw err(e === 'Places exhaurides' ? "No queden places en aquesta edició." : "El termini d'inscripció ja s'ha acabat.");
+      if (!d.accepta) throw err("Has de confirmar que tens el vistiplau del teu comandament.");
+      st.inscripcions.push({ id: a.id, codi: a.codi, edicio: a.edicio, titol: a.titol, centre: a.centre, inici: a.inici, fi: a.fi, hores: a.hores, credits: a.credits,
+        modalitat: a.modalitat, data: avui, estat: 'Sol·licitada', motiu: String(d.motiu || '').trim().slice(0, 300) });
+      return a.id;
+    }
+    if (accio === 'anula') {
+      if (!meva) throw err('No tens cap inscripció activa en aquesta edició.');
+      if (a.inici <= avui) throw err("L'activitat ja ha començat: no es pot anul·lar la inscripció.");
+      meva.estat = 'Anul·lada'; meva.anulada = avui;
+      return a.id;
+    }
+    throw err('Acció no vàlida.');
+  }
+
+  const api = { TIPUS, MODALITATS, LINIES, PERIODES, GRUPS, CENTRES, GERENCIES, cataleg, estat, seed, aplica };
+  if (typeof module === 'object' && module.exports) module.exports = api; else root.FORMA = api;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
   <script>
 /* ===== Currículum complet en PDF =====
    Genera el PDF directament al navegador, sense llibreries externes.
@@ -1134,13 +1300,13 @@ async function sbApi(path, opts) {
 async function sbCarrega() {
   const r = await rpc('rrhh_llegeix', { p_token: sbToken() }), d = r.dades || {};
   return { usuaris: [{ ...r.perfil, id: 1, dni: r.dni }], merits: (d.merits || []).map(m => ({ ...m, usuari: 1 })), seq: d.seq || 6500000, sessio: r.dni,
-    carrera: d.carrera ? { 1: d.carrera } : {}, borsa: d.borsa ? { 1: d.borsa } : {}, conv: d.conv ? { 1: d.conv } : {} };
+    carrera: d.carrera ? { 1: d.carrera } : {}, borsa: d.borsa ? { 1: d.borsa } : {}, conv: d.conv ? { 1: d.conv } : {}, formacio: d.formacio ? { 1: d.formacio } : {} };
 }
 async function sbDesa(db) {
   const tok = sbToken();
   for (const m of db.merits) if (m.doc_dades) { await rpc('rrhh_doc_desa', { p_token: tok, p_codi: m.codi, p_nom: m.doc_nom, p_dades: m.doc_dades }); m.doc_dades = null; }
   const { id, dni, ...perfil } = db.usuaris[0];
-  await rpc('rrhh_desa', { p_token: tok, p_perfil: perfil, p_dades: { merits: db.merits.map(({ usuari, doc_dades, ...m }) => m), seq: db.seq, carrera: db.carrera[1] || null, borsa: db.borsa[1] || null, conv: db.conv[1] || null } });
+  await rpc('rrhh_desa', { p_token: tok, p_perfil: perfil, p_dades: { merits: db.merits.map(({ usuari, doc_dades, ...m }) => m), seq: db.seq, carrera: db.carrera[1] || null, borsa: db.borsa[1] || null, conv: db.conv[1] || null, formacio: db.formacio[1] || null } });
 }
 
 function demoDB() { return store.get() || { usuaris: [], merits: [], seq: 6500000, sessio: null }; }
@@ -1262,6 +1428,13 @@ async function api(path, opts = {}) {
 async function rutes(db, u, p, url, b, method, desa) {
   if (p === '/api/jo' && method === 'GET') return perfilDemo(u);
   if (p === '/api/jo' && method === 'PUT') { Object.assign(u, dadesU(b)); desa(); return perfilDemo(u); }
+  if (p === '/api/formacio') {
+    db.formacio = db.formacio || {};
+    const st = db.formacio[u.id] || FORMA.seed();
+    if (method === 'GET') return { ...st, cataleg: FORMA.cataleg() };
+    const resultat = FORMA.aplica(st, b.accio, b.dades); db.formacio[u.id] = st; desa();
+    return { ...st, cataleg: FORMA.cataleg(), resultat };
+  }
   if (p === '/api/conv') {
     db.conv = db.conv || {};
     const nou = !db.conv[u.id], st = db.conv[u.id] || CONV.seed(u);
@@ -1360,7 +1533,7 @@ function pwField(name, label, opts = '') {
 /* =================== Capçalera =================== */
 let ME = null, CAT = null;
 /* Desplegable de la dreta per canviar d'aplicació (el mateix que hi ha a l'Inici) */
-const APPS = [['inici', 'home', 'Inici', '#/inici'], ['curriculum', 'edit', 'Gestió de currículum', '#/curriculum/fc'], ['carrera', 'award', 'Carrera professional', '#/carrera'],
+const APPS = [['inici', 'home', 'Inici', '#/inici'], ['curriculum', 'edit', 'Gestió de currículum', '#/curriculum/fc'], ['carrera', 'award', 'Carrera professional', '#/carrera'], ['formacio', 'book', 'Formació', '#/formacio'],
   ['conv', 'clip', 'Convocatòries de selecció', '#/conv'], ['borsa', 'briefcase', 'Selecció temporal', '#/borsa'], ['dades', 'user', 'Dades personals', '#/dades'], ['clau', 'check', 'Canvi de clau', '#/clau']];
 function appsMenu() {
   const pg = (location.hash.split('/')[1] || 'inici'), act = APPS.find(a => a[0] === pg) || APPS[0];
@@ -1551,7 +1724,7 @@ function vInici() {
   <div class="menus">
     ${card('briefcase', 'Selecció i provisió', [`<a href="#/conv">Convocatòries de selecció <span>→</span></a>`, `<a href="#/borsa">Selecció temporal – Borsa de treball <span>→</span></a>`, dis('Trasllat obert i permanent')])}
     ${card('clip', "Gestió de l'acompliment", [dis("Qüestionaris d'avaluació")])}
-    ${card('award', 'Desenvolupament', [`<a href="#/carrera">Carrera professional <span>→</span></a>`, dis('Formació')])}
+    ${card('award', 'Desenvolupament', [`<a href="#/carrera">Carrera professional <span>→</span></a>`, `<a href="#/formacio">Formació – Oferta d'activitats formatives <span>→</span></a>`])}
     ${card('edit', 'Gestió curricular', [`<a href="#/curriculum/fc">Gestió de currículum <span>→</span></a>`])}
     ${card('bell', 'Notificacions personals', [dis('Descàrrega de certificats de formació (autoformatius)'), dis('Detall puntuació valoració definitiva de mèrits fase 1')], true)}
   </div>
@@ -2511,6 +2684,125 @@ function taulaInsc(l, ren) {
 function cInscripcions(el) { el.innerHTML = CS.inscripcions.length ? taulaInsc([...CS.inscripcions].reverse()) : sense('Encara no tens cap inscripció.'); }
 function cRenuncies(el) { const l = CS.inscripcions.filter(i => i.estat === 'Renunciada'); el.innerHTML = l.length ? taulaInsc(l.reverse(), true) : sense('No has renunciat a cap inscripció.', false); }
 
+/* =================== Formació: oferta d'activitats formatives =================== */
+let FD = null, FS = null;
+const FS0 = () => ({ tipus: '', modalitat: '', linia: '', any: '', periode: '', tematica: '', gerencia: '', centre: '', grup: '', obertes: true, acreditades: false, ordre: 'inici' });
+const FPAG = 12; let FMOSTRA = FPAG;
+const formMenu = () => [['Inici', '#/inici', false],
+  ['Professional', null, true, [{ t: 'Alumne', sub: [{ t: "Oferta d'activitats formatives", h: '#/formacio' }, { t: 'Les meves inscripcions', h: '#/formacio/inscripcions' }] }]],
+  ['Utilitats', null, false, [{ t: 'Gestió de currículum', h: '#/curriculum/fc' }, { t: 'Calculadora de formació continuada', h: CALC_URL }]]];
+const TCOL = { Curs: 'blau', Taller: 'taronja', Jornada: 'lila', 'Sessió formativa': 'verd', Autoformatiu: 'gris' };
+const MIC = { Presencial: 'users', 'On-line': 'list', Semipresencial: 'clip', 'Videoconferència': 'phone' };
+const avuiISO = () => new Date().toISOString().slice(0, 10);
+const diesFins = d => Math.round((new Date(d + 'T12:00:00') - new Date(avuiISO() + 'T12:00:00')) / 864e5);
+const numCa = n => String(n).replace('.', ',');
+const fActiva = id => FD.inscripcions.find(i => i.id === id && i.estat !== 'Anul·lada');
+
+async function vFormacio(sub) {
+  header('Formació', formMenu(), sub === 'inscripcions' ? 'Professional › Alumne › Les meves inscripcions' : "Professional › Alumne › Oferta d'activitats formatives");
+  FD = await api('/api/formacio'); FS = FS || FS0();
+  if (sub === 'inscripcions') return fInscripcions();
+  const any = [...new Set(FD.cataleg.map(a => a.inici.slice(0, 4)))].sort();
+  const temes = [...new Set(FD.cataleg.map(a => a.tematica))].sort();
+  const sel = (k, l, opts) => `<div class="field"><label class="l">${l}</label><select class="in" name="${k}"><option value="">Tots</option>${opts.map(o => `<option ${o === FS[k] ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+  const nAct = FD.inscripcions.filter(i => i.estat !== 'Anul·lada').length;
+  $('#app').innerHTML = `<div class="fhead"><div><h1 class="page-title" style="margin:0">Oferta d'activitats formatives</h1><p class="page-sub" style="margin:4px 0 0">Cerca els cursos, tallers i jornades que s'organitzen internament i inscriu-t'hi.</p></div>
+    <a class="btn" href="#/formacio/inscripcions">${ic('list')} Les meves inscripcions${nAct ? ` <span class="qbadge">${nAct}</span>` : ''}</a></div>
+  <form id="fcerca" class="fsearch" novalidate>
+    <h2>${ic('search')} Camps de cerca</h2>
+    <div class="fgrid">
+      ${sel('tipus', 'Tipus activitat', FORMA.TIPUS)}${sel('modalitat', 'Modalitat', FORMA.MODALITATS)}${sel('linia', 'Línia', FORMA.LINIES)}
+      ${sel('any', 'Any', any)}${sel('periode', 'Període', FORMA.PERIODES)}
+      <div class="field fspan"><label class="l">Temàtica o paraula clau</label><div class="search">${ic('search')}<input class="in" name="tematica" list="ftemes" value="${esc(FS.tematica)}" placeholder="Ex.: reanimació, ofimàtica…"></div><datalist id="ftemes">${temes.map(t => `<option>${esc(t)}</option>`).join('')}</datalist></div>
+    </div>
+    <div class="fmore">
+      <details ${FS.gerencia || FS.centre ? 'open' : ''}><summary>${ic('map')} Selecció d'ubicació</summary><div class="fgrid2">${sel('gerencia', 'Gerència territorial', FORMA.GERENCIES)}
+        <div class="field"><label class="l">SAP / Centre</label><select class="in" name="centre"></select></div></div></details>
+      <details ${FS.grup ? 'open' : ''}><summary>${ic('users')} Selecció de categoria</summary><div class="fgrid2">${sel('grup', 'Adreçat a', FORMA.GRUPS)}</div></details>
+    </div>
+    <div class="fbtns"><button type="button" class="btn" id="fnet">${ic('x')} Netejar</button><button class="btn orange">${ic('search')} Cercar</button></div>
+  </form>
+  <div class="fres"><h2>Resultat de la cerca <span id="fcount"></span></h2>
+    <div class="fchips"><label class="chip"><input type="checkbox" id="fob" ${FS.obertes ? 'checked' : ''}> Només amb inscripció oberta</label><label class="chip"><input type="checkbox" id="fac" ${FS.acreditades ? 'checked' : ''}> Acreditades</label>
+    <select class="in sm" id="ford"><option value="inici">Ordenar per data d'inici</option><option value="limit">Per data màxima d'inscripció</option><option value="titol">Per títol</option></select></div></div>
+  <div id="flist" class="fgridres"></div>`;
+  const f = $('#fcerca');
+  const centres = () => { const l = f.gerencia.value ? FORMA.CENTRES[f.gerencia.value] : Object.values(FORMA.CENTRES).flat(); f.centre.innerHTML = `<option value="">Tots</option>${l.map(c => `<option ${c === FS.centre ? 'selected' : ''}>${esc(c)}</option>`).join('')}`; };
+  f.gerencia.onchange = centres; centres();
+  f.onsubmit = e => { e.preventDefault(); Object.assign(FS, formData(f)); pintaFormacio(); $('#fcount').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('#fnet').onclick = () => { FS = FS0(); vFormacio(); };
+  $('#fob').onchange = e => { FS.obertes = e.target.checked; pintaFormacio(); };
+  $('#fac').onchange = e => { FS.acreditades = e.target.checked; pintaFormacio(); };
+  $('#ford').value = FS.ordre; $('#ford').onchange = e => { FS.ordre = e.target.value; pintaFormacio(); };
+  pintaFormacio();
+}
+function pintaFormacio(mes) {
+  FMOSTRA = mes ? FMOSTRA + FPAG : FPAG;
+  const avui = avuiISO(), q = FS.tematica.trim().toLowerCase();
+  const trim = d => FORMA.PERIODES[Math.floor((Number(d.slice(5, 7)) - 1) / 3)];
+  let l = FD.cataleg.filter(a => (!FS.tipus || a.tipus === FS.tipus) && (!FS.modalitat || a.modalitat === FS.modalitat) && (!FS.linia || a.linia === FS.linia)
+    && (!FS.any || a.inici.startsWith(FS.any)) && (!FS.periode || trim(a.inici) === FS.periode) && (!FS.gerencia || a.gerencia === FS.gerencia) && (!FS.centre || a.centre === FS.centre)
+    && (!FS.grup || a.adrecat.includes(FS.grup)) && (!q || (a.titol + ' ' + a.tematica + ' ' + a.linia + ' ' + a.codi).toLowerCase().includes(q))
+    && (!FS.obertes || FORMA.estat(a, avui) === 'Inscripció oberta') && (!FS.acreditades || a.credits > 0));
+  l = l.sort((a, b) => FS.ordre === 'titol' ? a.titol.localeCompare(b.titol) : a[FS.ordre].localeCompare(b[FS.ordre]));
+  $('#fcount').textContent = `· ${l.length} ${l.length === 1 ? 'activitat' : 'activitats'}`;
+  $('#flist').innerHTML = l.length ? l.slice(0, FMOSTRA).map(actCard).join('') + (l.length > FMOSTRA ? `<div class="fmes"><button class="btn" onclick="pintaFormacio(true)">Mostrar-ne més (${l.length - FMOSTRA} més)</button></div>` : '') : `<div class="empty" style="grid-column:1/-1">${ic('search').replace('<svg', '<svg width="34" height="34"')}<p>No hi ha cap activitat amb aquests criteris.<br>Prova de treure algun filtre.</p></div>`;
+}
+function actBoto(a) {
+  const e = FORMA.estat(a, avuiISO());
+  if (fActiva(a.id)) return `<span class="cja">${ic('check')} Sol·licitada</span>`;
+  if (e === 'Inscripció oberta') return `<button class="btn orange sm" onclick="event.stopPropagation();detallAct('${a.id}',true)">Inscriure'm</button>`;
+  return `<span class="fclosed">${e}</span>`;
+}
+function actCard(a) {
+  const e = FORMA.estat(a, avuiISO()), d = diesFins(a.limit), lliures = a.places - a.ocupades, pc = Math.round(a.ocupades / a.places * 100);
+  return `<article class="acard t-${TCOL[a.tipus]} ${e !== 'Inscripció oberta' ? 'off' : ''}" onclick="detallAct('${a.id}')" tabindex="0">
+    <div class="atop"><span class="atip">${esc(a.tipus)}</span><span class="amod">${ic(MIC[a.modalitat])} ${esc(a.modalitat)}</span>${a.credits ? `<span class="acred">${ic('award')} ${numCa(a.credits)} crèdits</span>` : ''}</div>
+    <h3>${esc(a.titol)}</h3><p class="acodi">${a.codi} · Edició ${a.edicio} · ${esc(a.linia)}</p>
+    <ul class="ameta"><li>${ic('clip')} ${a.inici === a.fi ? fmtD(a.inici) : `${fmtD(a.inici)} – ${fmtD(a.fi)}`}</li><li>${ic('clock')} ${numCa(a.hores)} hores</li><li>${ic('map')} ${esc(a.centre)}</li></ul>
+    <div class="aplaces"><div class="cbar"><i style="width:${pc}%;${pc >= 90 ? 'background:#f97316' : ''}"></i></div><span>${lliures > 0 ? `<b>${lliures}</b> ${lliures === 1 ? 'plaça lliure' : 'places lliures'} de ${a.places}` : 'Sense places lliures'}</span></div>
+    <div class="cfoot"><span class="cdies ${e === 'Inscripció oberta' && d <= 7 ? 'urg' : ''}">${e === 'Inscripció oberta' ? `${ic('clock')} Inscripció fins al ${fmtD(a.limit).slice(0, 5)}` : ''}</span>${actBoto(a)}</div></article>`;
+}
+function detallAct(id, inscriu) {
+  const a = FD.cataleg.find(x => x.id === id), e = FORMA.estat(a, avuiISO()), act = fActiva(id), pot = !act && e === 'Inscripció oberta';
+  openModal(`<div class="mh"><h3>${esc(a.titol)}</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div>
+  <div class="mb"><div class="atop" style="margin-bottom:12px"><span class="atip t-${TCOL[a.tipus]}">${esc(a.tipus)}</span><span class="amod">${ic(MIC[a.modalitat])} ${esc(a.modalitat)}</span>${a.credits ? `<span class="acred">${ic('award')} ${numCa(a.credits)} crèdits</span>` : '<span class="amod">No acreditada</span>'}</div>
+    <p style="margin-top:0">${esc(a.descripcio)}</p>
+    <dl class="kv"><dt>Codi / edició</dt><dd>${a.codi} · Edició ${a.edicio}</dd><dt>Línia</dt><dd>${esc(a.linia)}</dd><dt>Temàtica</dt><dd>${esc(a.tematica)}</dd>
+      <dt>Dates</dt><dd>${a.inici === a.fi ? fmtD(a.inici) : `${fmtD(a.inici)} – ${fmtD(a.fi)}`}</dd><dt>Horari</dt><dd>${esc(a.horari)}</dd><dt>Durada</dt><dd>${numCa(a.hores)} hores</dd>
+      <dt>Lloc</dt><dd>${esc(a.centre)}${a.gerencia !== 'Formació virtual' ? ` · ${esc(a.gerencia)}` : ''}</dd><dt>Adreçat a</dt><dd>${a.adrecat.map(esc).join(', ')}</dd>
+      <dt>Places</dt><dd>${a.places - a.ocupades} lliures de ${a.places}</dd><dt>Inscripció fins al</dt><dd>${fmtD(a.limit)} · ${e}</dd></dl>
+    ${pot ? `<form id="fins" novalidate style="margin-top:14px"><div class="field"><label class="l">Motiu o comentari (opcional)</label><textarea class="in" name="motiu" rows="2" maxlength="300" placeholder="Per què t'interessa aquesta activitat?"></textarea></div>
+      <label class="chkline"><input type="checkbox" name="accepta"> Tinc el vistiplau del meu comandament per assistir-hi.</label></form>` : ''}
+    ${act ? `<div class="note ok" style="margin-top:14px">${ic('check')}<div>Ja has sol·licitat aquesta activitat el ${fmtD(act.data)}. La pots consultar a <a href="#/formacio/inscripcions" onclick="closeModal()">Les meves inscripcions</a>.</div></div>` : ''}
+  </div><div class="mf"><button class="btn" onclick="closeModal()">Tancar</button>${pot ? `<button class="btn orange" id="finsok">${ic('check')} Inscriure'm</button>` : ''}</div>`);
+  if (pot) {
+    const f = $('#fins'); if (inscriu) f.accepta.focus();
+    $('#finsok').onclick = () => busy($('#finsok'), async () => {
+      try { FD = await api('/api/formacio', { method: 'POST', body: { accio: 'inscriu', dades: { id, motiu: f.motiu.value, accepta: f.accepta.checked } } }); closeModal(); toast("Inscripció sol·licitada"); pintaFormacio(); }
+      catch (er) { showErr(f, er.message); toast(er.message); }
+    });
+  }
+}
+function fInscripcions() {
+  const l = [...FD.inscripcions].reverse(), act = l.filter(i => i.estat !== 'Anul·lada');
+  const hores = act.reduce((s, i) => s + i.hores, 0), cred = act.reduce((s, i) => s + (i.credits || 0), 0);
+  $('#app').innerHTML = `<div class="fhead"><div><h1 class="page-title" style="margin:0">Les meves inscripcions</h1><p class="page-sub" style="margin:4px 0 0">Activitats formatives que has sol·licitat.</p></div>
+    <a class="btn orange" href="#/formacio">${ic('search')} Cercar activitats</a></div>
+  <div class="fkpis"><div><b>${act.length}</b><span>sol·licituds actives</span></div><div><b>${numCa(hores)}</b><span>hores de formació</span></div><div><b>${numCa(Math.round(cred * 10) / 10)}</b><span>crèdits previstos</span></div></div>
+  ${l.length ? `<div class="tablewrap"><table><thead><tr><th>Codi</th><th>Activitat</th><th>Dates</th><th>Modalitat</th><th>Sol·licitada</th><th>Estat</th><th></th></tr></thead><tbody>
+  ${l.map(i => `<tr><td><b>${i.codi}</b><br><small class="hint">Edició ${i.edicio}</small></td><td class="nomc"><a href="javascript:detallAct('${i.id}')">${esc(i.titol)}</a><br><small class="hint">${esc(i.centre)}</small></td>
+    <td>${fmtD(i.inici)}${i.fi !== i.inici ? ' – ' + fmtD(i.fi) : ''}</td><td>${esc(i.modalitat)}</td><td>${fmtD(i.data)}</td>
+    <td><span class="pill ${i.estat === 'Anul·lada' ? 'e-AII' : 'e-PVA'}"><i></i>${i.estat}</span></td>
+    <td class="acts">${i.estat !== 'Anul·lada' && i.inici > avuiISO() ? `<button class="btn sm" style="color:var(--bad)" onclick="anulaAct('${i.id}')">Anul·lar</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+  : `<div class="empty">${ic('list').replace('<svg', '<svg width="34" height="34"')}<p>Encara no t'has inscrit a cap activitat.</p><a class="btn orange" href="#/formacio">Veure l'oferta formativa</a></div>`}
+  <div class="note" style="margin-top:16px">${ic('info')}<div>Les sol·licituds queden pendents d'admissió per part de la unitat de formació. Pots anul·lar-les fins al dia abans de l'inici.</div></div>`;
+}
+async function anulaAct(id) {
+  if (!confirm('Vols anul·lar la inscripció a aquesta activitat?')) return;
+  try { FD = await api('/api/formacio', { method: 'POST', body: { accio: 'anula', dades: { id } } }); toast('Inscripció anul·lada'); fInscripcions(); } catch (er) { toast(er.message); }
+}
+
 async function route() {
   closeModal();
   document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open'));
@@ -2520,7 +2812,7 @@ async function route() {
   if (publiques[page]) { if (ME && page === 'login') return location.hash = '#/inici'; return publiques[page](); }
   if (!ME) return location.hash = '#/login';
   try {
-    await ({ inici: vInici, clau: vClau, dades: vDades, curriculum: () => vCurriculum(arg), carrera: () => vCarrera(arg), borsa: () => vBorsa(arg, h.split('/')[3]), conv: () => vConv(arg) }[page] || vInici)();
+    await ({ inici: vInici, clau: vClau, dades: vDades, curriculum: () => vCurriculum(arg), carrera: () => vCarrera(arg), borsa: () => vBorsa(arg, h.split('/')[3]), conv: () => vConv(arg), formacio: () => vFormacio(arg) }[page] || vInici)();
   } catch (er) { toast(er.message); }
   window.scrollTo(0, 0);
 }
