@@ -497,7 +497,7 @@ function taula() {
   const filtrant = CV.q || Object.values(CV.f).some(Boolean);
   $('#taula').innerHTML = !total ? `<div class="tablewrap"><div class="empty"><b>${filtrant ? 'Cap resultat' : 'Sense dades'}</b>${filtrant ? 'Prova amb uns altres criteris de cerca.' : 'Encara no has informat cap dada en aquest apartat.'}<br><br>${filtrant ? '' : `<button class="btn orange" onclick="formMerit()">${ic('plus')} Afegir noves dades</button>`}</div></div>` : `
   <div class="tablewrap"><table><thead><tr><th class="acts"></th>${th('codi', 'Codi')}${th('tipus', 'Tipus')}${th('subtipus', 'Subtipus')}${th('nom', 'Nom descriptiu')}${th('data_inici', 'Data')}${th('estat', 'Estat')}<th>CC</th><th>AU</th></tr></thead><tbody>
-  ${page.map(m => `<tr>
+  ${page.map(m => `<tr class="obre" title="Doble clic per obrir el mèrit" ondblclick="obreFila(event, ${m.codi})">
     <td class="acts" style="white-space:nowrap"><button class="ibtn" title="Veure el detall" onclick="detall(${m.codi})">${ic('zoom')}</button><button class="ibtn" title="Historial d'estats" onclick="detall(${m.codi},true)">${ic('info')}</button>${m.doc_nom ? `<a class="ibtn pdf" title="Obrir el document: ${esc(m.doc_nom)}" href="/api/merits/${m.codi}/document" target="_blank" rel="noopener">${ic('pdf')}</a>` : ''}</td>
     <td class="code">${m.codi}</td><td>${esc(m.tipus)}</td><td>${esc(m.subtipus)}${m.nivell ? `<div class="sub">${esc(m.nivell)}</div>` : ''}</td>
     <td class="nomc"><b style="font-weight:600">${esc(m.nom)}</b>${m.entitat ? `<div class="sub">${esc(m.entitat)}</div>` : ''}</td>
@@ -513,6 +513,8 @@ function ajudaApartat() {
   <p class="hint">Sense document acreditatiu la dada queda en estat AII i no es pot validar.</p></div><div class="mf"><button class="btn primary" onclick="closeModal()">Entesos</button></div>`);
 }
 
+// Doble clic a qualsevol lloc de la fila (menys botons, enllaços i caselles) obre el mèrit
+function obreFila(e, codi) { if (e.target.closest('button,a,input,label,select')) return; getSelection().removeAllRanges(); detall(codi); }
 async function detall(codi, nomesHist) {
   const m = await api('/api/merits/' + codi);
   const s = SECC[m.apartat];

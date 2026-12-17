@@ -1245,3 +1245,4 @@ html{background:#f3f6fa}
 .fcval small{display:block;color:inherit;opacity:.8}
 .fcval.ok{background:#e8f7ee;color:#14532d}.fcval.ko{background:#fdf0e6;color:#8a3b06}
 @media(max-width:700px){.fctip,.fcls{grid-template-columns:1fr}}
+tr.obre{cursor:pointer}tr.obre:hover td{background:#f5f9fd}
