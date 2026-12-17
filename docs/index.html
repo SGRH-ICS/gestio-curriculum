@@ -2800,14 +2800,20 @@ function borsaGuia(merits) {
     : `<div class="bhero"><div class="bhl"><span class="beye">Selecció temporal · Borsa de treball</span><h1>Vols treballar amb nosaltres?</h1><p>Inscriu-te a la borsa de treball en <b>5 passos senzills</b>. Quan la sol·licitud estigui activa, rebràs ofertes de feina temporal.</p>
          <div class="bprog"><div class="bbar2"><i style="width:${pct}%"></i></div><span><b>${fets} de ${passos.length}</b> passos fets</span></div></div>
        <div class="bhr"><div class="bst"><i></i>${BS.registre ? 'Sol·licitud desactivada' : 'Encara no inscrit/a'}</div>
-         <div class="bnext"><small>Següent pas</small><b>${seg + 1}. ${passos[seg][1]}</b><a class="btn orange" href="${passos[seg][3]}">${passos[seg][5]} ${ic('arrow')}</a></div></div></div>`;
+         <div class="bnext"><small>Següent pas</small><b>${seg + 1}. ${passos[seg][1]}</b>${seg === 4 ? `<button class="btn orange" onclick="activaBorsa(this)">${ic('check')} Activar ara</button>` : `<a class="btn orange" href="${passos[seg][3]}">${passos[seg][5]} ${ic('arrow')}</a>`}</div></div></div>`;
   const pas = (x, i) => { let st = x[4] ? 'done' : i === seg ? 'next' : '', aqui = h === x[3] || (x[3] === '#/borsa/sollicitud/gerencia' && h === '#/borsa');
     if (i === 0 && senseDoc) st += ' warn';
-    return `<li class="bpas ${st} ${aqui ? 'aqui' : ''}"><a href="${x[3]}"><span class="bnum">${x[4] ? ic('check') : i + 1}</span><span class="btx"><b>${x[1]}</b><small>${x[2]}</small></span>
+    return `<li class="bpas ${st} ${aqui ? 'aqui' : ''}"><a href="${x[3]}"${i === 4 && i === seg ? ' onclick="event.preventDefault();activaBorsa(this)"' : ''}><span class="bnum">${x[4] ? ic('check') : i + 1}</span><span class="btx"><b>${x[1]}</b><small>${x[2]}</small></span>
       <span class="bgo">${x[4] ? 'Fet' : i === seg ? x[5] + ' →' : 'Anar-hi →'}</span></a></li>`; };
   return `${hero}${BS.activa ? `<details class="bguia"><summary>Veure els passos d'inscripció</summary><ol class="bpassos">${passos.map(pas).join('')}</ol></details>` : `<ol class="bpassos">${passos.map(pas).join('')}</ol>`}`;
 }
 
+async function activaBorsa(btn) {
+  busy(btn, async () => {
+    try { BS = await api('/api/borsa/estat', { method: 'POST', body: { accio: 'activar' } }); toast('Sol·licitud activada! Ja pots rebre ofertes'); vBorsa(BT.tab, BT.sub); scrollTo({ top: 0, behavior: 'smooth' }); }
+    catch (er) { toast(er.message); }
+  });
+}
 /* ---- Dades personals ---- */
 function bPersonals(el) {
   const p = BS.personals, u = ME, v = k => esc(p[k] ?? '');
