@@ -486,7 +486,9 @@ async function api(req, res, url) {
       const b = await llegeixBody(req);
       const d = dadesMerit({ ...b, apartat: merit.apartat }, res); if (!d) return;
       let doc; try { doc = desaDocument(b.document); } catch (e) { return err(res, 400, e.message); }
-      if (doc && merit.doc_fitxer) fs.rmSync(path.join(UPLOADS, merit.doc_fitxer), { force: true });
+      const treu = !doc && b.treu_document === true;
+      if ((doc || treu) && merit.doc_fitxer) fs.rmSync(path.join(UPLOADS, merit.doc_fitxer), { force: true });
+      if (treu) { merit.doc_nom = null; merit.doc_fitxer = null; }
       const estat = d.estat_manual || calculaEstat(u.id, d, !!(doc || merit.doc_fitxer), codi);
       db.prepare(`UPDATE merits SET tipus=?, subtipus=?, nom=?, entitat=?, data_inici=?, data_fi=?, hores=?, credits=?, modalitat=?, observacions=?, estat=?, doc_nom=?, doc_fitxer=?, organisme=?, acreditacio=?, resolucio=?, aprofitament=?, hores_pres=?, tematica=?, rol=?, durada=?, durada_unitat=?, nivell=?, modificat=datetime('now') WHERE codi=?`)
         .run(d.tipus, d.subtipus, d.nom, d.entitat, d.data_inici, d.data_fi || null, d.hores, d.credits, d.modalitat, d.observacions, estat, doc ? doc.nom : merit.doc_nom, doc ? doc.fitxer : merit.doc_fitxer, d.organisme, d.acreditacio, d.resolucio, d.aprofitament, d.hores_pres, d.tematica, d.rol, d.durada, d.durada_unitat, d.nivell, codi);

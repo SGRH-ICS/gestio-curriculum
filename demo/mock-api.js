@@ -276,6 +276,7 @@ async function rutes(db, u, p, url, b, method, desa) {
     if (method === 'GET') return publicM(m);
     if (method === 'PUT') {
       const d = dadesM({ ...b, apartat: m.apartat }), doc = b.document;
+      if (!doc && b.treu_document === true) { m.doc_nom = null; m.doc_dades = null; }
       const estat = (ESTATS_DEMO[b.estat_manual] ? b.estat_manual : '') || estatDe(db, u.id, d, !!(doc || m.doc_nom), m.codi);
       Object.assign(m, d); if (doc) { m.doc_nom = doc.nom; m.doc_dades = doc.dades; }
       m.historial.push({ data: avui(), text: 'Modificació per part del professional' + (doc ? ' (nou document)' : '') });

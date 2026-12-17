@@ -576,7 +576,7 @@ async function formMerit(codi) {
     ${codi ? fila('Codi', `<span class="codi">${codi}</span>`) : ''}
     ${cos}
     <div class="field" style="margin-top:12px">${acadForm ? '' : '<label class="l">Document acreditatiu</label>'}
-      <label class="drop" id="drop">${ic('upload').replace('<svg', '<svg width="22" height="22"')}<div id="dropTxt">${m.doc_nom ? `Document actual: <b>${esc(m.doc_nom)}</b><br>Arrossega'n un de nou o fes clic per substituir-lo` : '<b>Arrossega aquí el certificat</b> o fes clic per triar-lo'}</div><div class="hint">PDF, JPG o PNG · màxim 5 MB</div>
+      <label class="drop" id="drop">${ic('upload').replace('<svg', '<svg width="22" height="22"')}<div id="dropTxt"></div><button type="button" class="dropx" id="dropx" title="Treure el document" aria-label="Treure el document" hidden>${ic('x')}</button><div class="hint">PDF, JPG o PNG · màxim 5 MB</div>
       <input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden></label></div>
     <div class="provaestat">
       ${fila('Estat <small>(per fer proves)</small>', `<select class="in" name="estat_manual"><option value="">Automàtic: PVA/PCL amb document, AII sense document</option>${Object.entries(ESTAT_LLARG).map(([k, v]) => `<option value="${k}" ${codi && m.estat === k ? 'selected' : ''}>${k} · ${esc(v.split('.')[0])}</option>`).join('')}</select>`)}
@@ -614,13 +614,22 @@ async function formMerit(codi) {
   };
   if (!acadForm) f.tipus.onchange = () => { omple(); visFC(); }; omple(); visFC();
   if (fcForm) { f.acreditacio.onchange = visFC; f.modalitat.onchange = visFC; }
-  let fitxer = null; const drop = $('#drop'), inp = $('#file');
+  let fitxer = null, treuDoc = false; const drop = $('#drop'), inp = $('#file');
+  const pintaDoc = () => {
+    const actual = m.doc_nom && !treuDoc;
+    $('#dropTxt').innerHTML = fitxer ? `${ic('clip')} <b>${esc(fitxer.name)}</b> (${(fitxer.size / 1024).toFixed(0)} KB) · fes clic per canviar-lo`
+      : actual ? `Document actual: <b>${esc(m.doc_nom)}</b><br>Arrossega'n un de nou o fes clic per substituir-lo`
+      : `<b>Arrossega aquí el certificat</b> o fes clic per triar-lo${treuDoc ? '<br><span class="dropwarn">El document actual es traurà quan desis. La dada quedarà en AII.</span>' : ''}`;
+    $('#dropx').hidden = !(fitxer || actual); drop.classList.toggle('teDoc', !!(fitxer || actual));
+  };
   const tria = file => {
     if (!file) return;
     if (!/\.(pdf|jpe?g|png)$/i.test(file.name)) return toast('Només PDF, JPG o PNG');
     if (file.size > 5 * 1024 * 1024) return toast('El document supera els 5 MB');
-    fitxer = file; $('#dropTxt').innerHTML = `<b>${esc(file.name)}</b> (${(file.size / 1024).toFixed(0)} KB) · fes clic per canviar-lo`;
+    fitxer = file; if (f.estat_manual && f.estat_manual.value === 'AII') f.estat_manual.value = ''; pintaDoc();
   };
+  $('#dropx').onclick = e => { e.preventDefault(); e.stopPropagation(); if (fitxer) { fitxer = null; inp.value = ''; } else { treuDoc = true; if (f.estat_manual && f.estat_manual.value !== 'DUP') f.estat_manual.value = ''; } pintaDoc(); };
+  pintaDoc();
   inp.onchange = () => tria(inp.files[0]);
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
   drop.ondragleave = () => drop.classList.remove('over');
@@ -651,6 +660,7 @@ async function formMerit(codi) {
     else if (!d.data_inici) falta.push(['data_inici', fcForm ? 'la data (De)' : "la data d'inici"]);
     if (falta.length) return avisa('Falta omplir: ' + falta.map(x => x[1]).join(', ') + '.', falta.map(x => x[0]));
     if (d.data_fi && d.data_fi < d.data_inici) return avisa("La data final no pot ser anterior a la d'inici.", ['data_fi']);
+    if (!fitxer && treuDoc) d.treu_document = true;
     if (fitxer) d.document = { nom: fitxer.name, dades: await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => ko(new Error("No s'ha pogut llegir el document.")); r.readAsDataURL(fitxer); }) };
     const r = await api('/api/merits' + (codi ? '/' + codi : ''), { method: codi ? 'PUT' : 'POST', body: d });
     closeModal(); toast({ C: 'Desat · estat C (correcte)', 'PVA/PCL': 'Desat · pendent de validar i classificar', PVA: 'Desat · pendent de validar', AII: 'Desat · falta el document acreditatiu', DUP: 'Atenció: ja existeix una dada igual (duplicat)' }[r.estat] || 'Desat');
