@@ -19,7 +19,7 @@ html = html.replace('<script src="/form-core.js"></script>', '<script>\n' + (roo
 html = html.replace('<script src="/tras-core.js"></script>', '<script>\n' + (root/'public/tras-core.js').read_text() + '\n</script>')
 html = html.replace('<script src="/cv-pdf.js"></script>', '<script>\n' + (root/'public/cv-pdf.js').read_text() + '\n</script>')
 html = html.replace('<script src="/app.js"></script>', '<script>\n' + app + '\n</script>')
-html = html.replace('Prototip no oficial · no està vinculat a cap institució.', 'Versió de demostració · <span id="bdmode"></span><span id="bdesb"> · <a href="javascript:if(confirm(\'Esborrar totes les dades de la demostració?\')){localStorage.removeItem(DEMO_KEY);location.hash=\'#/login\';location.reload()}" style="color:#fff">Esborrar dades</a></span>')
+html = html.replace('Prototip no oficial · no està vinculat a cap institució.', 'Versió de demostració · <span id="bdmode"></span><span id="bdesb"> · <a href="javascript:if(confirm(\'Esborrar totes les dades de la demostració?\')){localStorage.removeItem(DEMO_KEY);location.hash=\'#/login\';location.reload()}">Esborrar dades</a></span>')
 html = html.replace('<title>Portal RRHH · Gestió de currículum (prototip)</title>', '<title>Gestió de currículum · demostració</title>')
 avis = ('<div class="alert err" style="margin-bottom:16px"><b>Web de demostració.</b> No hi escriguis la clau real '
         'de cap sistema de la teva feina ni dades personals reals: inventa-les.</div>')

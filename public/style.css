@@ -607,3 +607,23 @@ body[data-mod=trasllat] .btn.orange:hover{background:#115e59}
   .tsteps li:not(:last-child)::after{display:none}
 }
 @media (max-width:640px){.tacc .tbtn:last-child:nth-child(odd){grid-column:1/-1}}
+
+/* ===== Pantalla completa: capçalera de punta a punta i contingut a tota l'amplada ===== */
+html{background:#f3f6fa}
+.wrap{max-width:none;padding:0}
+.header{border-radius:0;box-shadow:0 2px 10px rgba(10,60,90,.15);position:sticky;top:0;z-index:40}
+.header .hbar,.header .userbar{border-radius:0}
+.hbar{padding:12px 32px}.menu{padding:0 22px}.userbar{padding:8px 32px}
+.page{margin:0;border-radius:0;box-shadow:none;background:transparent;padding:28px 32px 24px;min-height:calc(100vh - 190px)}
+#app>*{max-width:1500px;margin-left:auto;margin-right:auto}
+.auth .card{background:#fff}.auth .new{background:linear-gradient(160deg,#fff8ef,#fff)}
+.page .qvf{max-width:1500px}
+.mcard,.qpanel,.ccard,.acard,.tbtn,.tcard,.tins,.fitxa .card,.tform section{background:#fff}
+.page>.tablewrap,.page .tablewrap{background:#fff}
+.proto{color:#64748b;margin:0;padding:0 16px 24px}.proto a{color:var(--link)}
+@media (max-width:640px){
+  .header{position:static}
+  .hbar{padding:10px 12px}.menu{padding:0 4px}.userbar{padding:8px 12px}
+  .page{padding:18px 12px 20px;min-height:0}
+}
+@media print{html{background:#fff}.page{padding:0;min-height:0}}
