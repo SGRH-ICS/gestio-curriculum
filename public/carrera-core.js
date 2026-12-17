@@ -146,6 +146,14 @@
   const puntsMerit = m => compta(m) ? Math.round((Number(m.credits) || (Number(m.hores) || 0) / 10) * 100) / 100 : 0;
   const puntsDe = ms => Math.round((ms || []).reduce((a, m) => a + puntsMerit(m), 0) * 100) / 100;
   const foto = ms => (ms || []).filter(m => m.estat !== 'DUP').map(m => ({ codi: m.codi, apartat: m.apartat, nom: m.nom, hores: m.hores, credits: m.credits, estat: m.estat }));
+  /* Diferències entre els mèrits de la provisional i els actuals (al·legacions). */
+  function canvisMerits(abans, ara) {
+    ara = foto(ara);
+    const l = ara.map(m => { const a = abans.find(x => x.codi === m.codi); const dif = Math.round((puntsMerit(m) - (a ? puntsMerit(a) : 0)) * 100) / 100;
+      return (!a || a.estat !== m.estat || dif) ? { codi: m.codi, nom: m.nom, apartat: m.apartat, abans: a ? a.estat : null, ara: m.estat, punts: dif } : null; }).filter(Boolean);
+    for (const a of abans) if (!ara.some(m => m.codi === a.codi)) l.push({ codi: a.codi, nom: a.nom, apartat: a.apartat, abans: a.estat, ara: null, punts: -puntsMerit(a) });
+    return l;
+  }
   /* merits: el currículum actual. A la provisional es valoren els mèrits tal com estan en aquell moment;
      a la definitiva es tornen a valorar (com si fossin al·legacions) i es guarden els canvis. */
   function simulaResolucio(state, id, dataFixa, merits) {
@@ -163,9 +171,7 @@
       const abans = s.meritsProv || s.merits;
       if (merits) s.merits = foto(merits);
       const punts = puntsDe(s.merits), pAbans = puntsDe(abans);
-      s.alegacions = s.merits.map(m => { const a = abans.find(x => x.codi === m.codi); const dif = Math.round((puntsMerit(m) - (a ? puntsMerit(a) : 0)) * 100) / 100;
-        return (!a || a.estat !== m.estat || dif) ? { codi: m.codi, nom: m.nom, apartat: m.apartat, abans: a ? a.estat : null, ara: m.estat, punts: dif } : null; }).filter(Boolean);
-      for (const a of abans) if (!s.merits.some(m => m.codi === a.codi) && puntsMerit(a)) s.alegacions.push({ codi: a.codi, nom: a.nom, apartat: a.apartat, abans: a.estat, ara: null, punts: -puntsMerit(a) });
+      s.alegacions = canvisMerits(abans, s.merits);
       s.puntsProv = pAbans; s.puntsDef = punts;
       for (const r of s.provisional || []) state.nivells.unshift({ campanya: s.campanyaNom, sollicitud: s.id, grup: s.grup, nivell: r.nivell, estat: r.estat, motiu: r.motiu, data, homologacio: 'No', puntuacio: punts, puntuacioProv: r.puntuacio });
       s.estat = 'RES'; s.dataResolucio = data; s.fases.push({ estat: 'RES', data });
@@ -199,6 +205,6 @@
   const ultimNivell = state => state.nivells.filter(n => atorgat(n.estat)).sort((a, b) => b.nivell - a.nivell)[0] || null;
 
   const CAMPANYES = campanyes();
-  const api = { CAMPANYES, campanyes, calendari, RESULTATS, resultatNivell, actualitzaFases, atorgat, GRUPS, NIVELLS, ESTATS_SOL, seed, serveisPrestats, diesTram, compleix, novaSollicitud, renuncia, simulaResolucio, elimina, eliminaNivell, puntsDe, puntsMerit, ultimNivell };
+  const api = { CAMPANYES, campanyes, calendari, RESULTATS, resultatNivell, actualitzaFases, atorgat, GRUPS, NIVELLS, ESTATS_SOL, seed, serveisPrestats, diesTram, compleix, novaSollicitud, renuncia, simulaResolucio, elimina, eliminaNivell, puntsDe, puntsMerit, canvisMerits, ultimNivell };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CARRERA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

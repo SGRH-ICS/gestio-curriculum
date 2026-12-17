@@ -904,7 +904,8 @@ function blocMerits(s) {
       <p>S'han vinculat els mèrits del teu currículum tal com estaven el ${fmtD(s.dataProvisional)}: ${parts.join(', ').replace(/, ([^,]*)$/, ' i $1')}.</p></div>
       <div class="algp"><span>Puntuació provisional</span><b>${f2(CARRERA.puntsDe(ms))}</b></div></div>
       ${ms.length ? `<details class="algd"><summary>Veure els ${ms.length} mèrits vinculats</summary><ul class="algl">${ms.map(m => `<li><span class="algn">${esc(m.nom || 'Mèrit ' + m.codi)}</span><span class="alge">${estatPill(m.estat)}</span><b>${CARRERA.puntsMerit(m) ? f2(CARRERA.puntsMerit(m)) : '<span class="hint">—</span>'}</b></li>`).join('')}</ul></details>` : ''}
-      <div class="algtip">${ic('info')}<span><b>Al·legacions:</b> si corregeixes un mèrit al <a href="#/curriculum">currículum</a> (per exemple, hi afegeixes el document i passa d'AII a correcte) o n'hi afegeixes de nous, a la resolució definitiva es tornaran a valorar.</span></div></section>`;
+      <div id="algviu"></div>
+      <div class="algtip">${ic('info')}<span><b>Al·legacions:</b> si corregeixes un mèrit al <a href="#/curriculum">currículum</a> (per exemple, hi afegeixes el document i passa d'AII a correcte) o n'hi afegeixes de nous, a la resolució definitiva es tornaran a valorar. Només deixen de sumar els mèrits en AII o DUP: passar d'un estat a un altre entre C, PVA i PCL no canvia la puntuació.</span></div></section>`;
   }
   if (s.estat === 'RES' && s.puntsDef != null) {
     const dif = Math.round((s.puntsDef - s.puntsProv) * 100) / 100, al = s.alegacions || [];
@@ -916,6 +917,17 @@ function blocMerits(s) {
         <b class="${x.punts > 0 ? 'up' : x.punts < 0 ? 'down' : ''}">${x.punts > 0 ? '+' : ''}${f2(x.punts)}</b></li>`).join('')}</ul>` : ''}</section>`;
   }
   return '';
+}
+
+/* Mentre és provisional: compara amb el currículum actual i mostra les al·legacions pendents. */
+async function alegacionsViu(s) {
+  const el = $('#algviu'); if (!el) return;
+  let ms; try { ms = (await api('/api/merits')).merits; } catch { return; }
+  const abans = s.meritsProv || s.merits || [], l = CARRERA.canvisMerits(abans, ms), p0 = CARRERA.puntsDe(abans), p1 = CARRERA.puntsDe(ms), dif = Math.round((p1 - p0) * 100) / 100;
+  if (!$('#algviu')) return;
+  el.innerHTML = l.length ? `<div class="algviu"><div class="algh"><div><h4>${ic('edit')} Al·legacions pendents</h4><p>Has modificat <b>${l.length}</b> ${l.length === 1 ? 'mèrit' : 'mèrits'} des de la provisional. Es tindran en compte a la resolució definitiva.</p></div>
+    <div class="algp"><span>Puntuació prevista</span><b>${f2(p0)} → ${f2(p1)}</b>${dif ? `<em class="${dif > 0 ? 'up' : 'down'}">${dif > 0 ? '+' : ''}${f2(dif)} punts</em>` : '<em>sense canvi de punts</em>'}</div></div>
+    <ul class="algl">${l.map(x => `<li><span class="algn">${esc(x.nom || 'Mèrit ' + x.codi)}</span><span class="alge">${x.abans ? estatPill(x.abans) : '<span class="hint">nou</span>'} → ${x.ara ? estatPill(x.ara) : '<span class="hint">esborrat</span>'}</span><b class="${x.punts > 0 ? 'up' : x.punts < 0 ? 'down' : ''}">${x.punts > 0 ? '+' : ''}${f2(x.punts)}</b></li>`).join('')}</ul></div>` : '';
 }
 
 /* ---- Estat i seguiment de la sol·licitud ---- */
@@ -947,6 +959,7 @@ function cpEstat(app, titol) {
     ${s.estat === 'REG' || s.estat === 'PROV' ? `<button class="btn ghost" title="Només al prototip: fa avançar la sol·licitud com ho faria RRHH" onclick="resoldre('${s.id}')">⚙ Simular ${s.estat === 'REG' ? 'resolució provisional' : 'resolució definitiva'}</button>` : ''}
   </div>
   ${s.estat === 'REG' || s.estat === 'PROV' ? `<p class="hint" style="text-align:right;margin-top:6px">El botó «Simular» només existeix en aquest prototip: a la realitat la resolució triga gairebé un any.</p>` : ''}${sortir()}`;
+  if (s.estat === 'PROV') alegacionsViu(s);
 }
 
 let SP_CALC = false;
