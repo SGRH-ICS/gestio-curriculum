@@ -1371,17 +1371,21 @@ async function vTrasllat(sub) {
     const comptes = { inscripcions: act.length, renuncies: TD.inscripcions.length - act.length };
     const tiles = g => Object.entries(TSUBS).filter(([, v]) => v[1] === g).map(([k, v]) => `<a class="qtile" href="#/trasllat/${k}">
       <span class="qic">${ic(v[2])}</span><span class="qtx"><b>${v[0]}</b><small>${v[3]}</small></span>${comptes[k] ? `<span class="qbadge">${comptes[k]}</span>` : ''}<span class="qarr">›</span></a>`).join('');
-    $('#app').innerHTML = `<div class="qvf">
-      <div class="qhero"><div><p class="qkick">Mobilitat del personal fix</p><h1>Què vols fer?</h1>
-        <p>El trasllat obert i permanent et permet demanar canvi de destí en qualsevol moment. Les sol·licituds es resolen cada trimestre.</p></div>
+    const pas = (n, t, d) => `<li><span>${n}</span><b>${t}</b><small>${d}</small></li>`;
+    $('#app').innerHTML = `<div class="qvf tras">
+      <div class="qhero thero"><div class="thero-ic">${ic('map')}</div><div><p class="qkick">Mobilitat del personal fix</p><h1>Trasllat obert i permanent</h1>
+        <p>Demana canvi de destí en qualsevol moment de l'any. Les sol·licituds es resolen cada trimestre.</p></div>
         <div class="qstats"><div><b>${act.length}</b><span>inscripcions actives</span></div><div><b>${nd}</b><span>destins sol·licitats</span></div><div><b>${diesFins(r0.tall)}</b><span>dies per al proper tall</span></div></div></div>
-      <div class="qvf2"><section class="qpanel ins"><h2>${ic('clip')} Inscripcions</h2>${tiles('Inscripcions')}</section>
-        <section class="qpanel con"><h2>${ic('search')} Consultes</h2>${tiles('Consultes')}</section></div>
+      <h2 class="tqvf">Què vols fer?</h2>
+      <div class="tacc">${Object.entries(TSUBS).map(([k, v]) => `<a class="tbtn ${v[1] === 'Consultes' ? 'cons' : ''}" href="#/trasllat/${k}"><span class="tbic">${ic(v[2])}</span>
+        <span class="tbtag">${v[1] === 'Consultes' ? 'Consulta' : 'Inscripció'}</span><b>${v[0]}</b><small>${v[3]}</small>${comptes[k] ? `<span class="qbadge">${comptes[k]}</span>` : ''}</a>`).join('')}</div>
+      <div class="qsec"><h2>Com funciona</h2></div>
+      <ol class="tsteps">${pas(1, 'Inscriu-te', 'Indica la categoria de la teva plaça en propietat.')}${pas(2, 'Tria fins a 5 destins', 'Per ordre de preferència: gerència i, si vols, centre.')}${pas(3, 'Data de tall', "L'últim dia de cada trimestre es tanquen les sol·licituds.")}${pas(4, 'Resolució', 'Es publica unes setmanes després del tall.')}</ol>
       <div class="qsec"><h2>Properes resolucions</h2></div>
       <div class="tres">${TD.resolucions.map((r, k) => `<article class="tcard ${k ? '' : 'next'}"><span class="tq">${r.trimestre}</span>
         <div class="tdate"><b>${fmtD(r.tall).slice(0, 5)}</b><span>${r.tall.slice(0, 4)}</span></div>
         <p>Data de tall per a les inscripcions</p><small>${ic('clock')} Publicació prevista: ${fmtD(r.publicacio)}</small>${k ? '' : `<span class="tnext">Propera · queden ${diesFins(r.tall)} dies</span>`}</article>`).join('')}</div>
-      <div class="note" style="margin-top:18px">${ic('info')}<div>Podeu utilitzar la barra del menú o fer clic sobre alguna de les opcions mostrades en aquesta pàgina inicial. Les inscripcions fetes fins a la data de tall entren a la resolució d'aquell trimestre. Centres d'exemple: aquest prototip no té cap validesa.</div></div></div>`;
+      <div class="note" style="margin-top:18px">${ic('info')}<div>Podeu utilitzar la barra del menú o fer clic sobre alguna de les opcions mostrades en aquesta pàgina inicial. Centres d'exemple: aquest prototip no té cap validesa.</div></div></div>`;
     return;
   }
   $('#app').innerHTML = `<h1 class="page-title">${TSUBS[sub][0]}</h1><div id="tbody"></div>
@@ -1476,6 +1480,7 @@ async function route() {
   closeModal();
   document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open'));
   const h = location.hash || '#/login', [, page, arg] = h.split('/');
+  document.body.dataset.mod = page || '';
   const publiques = { login: vLogin, alta: vAlta, recuperar: vRecuperar };
   if (!ME) { try { ME = await api('/api/jo'); } catch { ME = null; } }
   if (publiques[page]) { if (ME && page === 'login') return location.hash = '#/inici'; return publiques[page](); }
