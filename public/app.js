@@ -576,7 +576,7 @@ async function formMerit(codi) {
     ${codi ? fila('Codi', `<span class="codi">${codi}</span>`) : ''}
     ${cos}
     <div class="field" style="margin-top:12px">${acadForm ? '' : '<label class="l">Document acreditatiu</label>'}
-      <label class="drop" id="drop">${ic('upload').replace('<svg', '<svg width="22" height="22"')}<div id="dropTxt"></div><button type="button" class="dropx" id="dropx" title="Treure el document" aria-label="Treure el document" hidden>${ic('x')}</button><div class="hint">PDF, JPG o PNG · màxim 5 MB</div>
+      <label class="drop" id="drop">${ic('upload').replace('<svg', '<svg width="22" height="22"')}<div id="dropTxt"></div><div class="hint">PDF, JPG o PNG · màxim 5 MB</div>
       <input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden></label></div>
     <div class="provaestat">
       ${fila('Estat <small>(per fer proves)</small>', `<select class="in" name="estat_manual"><option value="">Automàtic: PVA/PCL amb document, AII sense document</option>${Object.entries(ESTAT_LLARG).map(([k, v]) => `<option value="${k}" ${codi && m.estat === k ? 'selected' : ''}>${k} · ${esc(v.split('.')[0])}</option>`).join('')}</select>`)}
@@ -616,19 +616,18 @@ async function formMerit(codi) {
   if (fcForm) { f.acreditacio.onchange = visFC; f.modalitat.onchange = visFC; }
   let fitxer = null, treuDoc = false; const drop = $('#drop'), inp = $('#file');
   const pintaDoc = () => {
-    const actual = m.doc_nom && !treuDoc;
-    $('#dropTxt').innerHTML = fitxer ? `${ic('clip')} <b>${esc(fitxer.name)}</b> (${(fitxer.size / 1024).toFixed(0)} KB) · fes clic per canviar-lo`
-      : actual ? `Document actual: <b>${esc(m.doc_nom)}</b><br>Arrossega'n un de nou o fes clic per substituir-lo`
-      : `<b>Arrossega aquí el certificat</b> o fes clic per triar-lo${treuDoc ? '<br><span class="dropwarn">El document actual es traurà quan desis. La dada quedarà en AII.</span>' : ''}`;
-    $('#dropx').hidden = !(fitxer || actual); drop.classList.toggle('teDoc', !!(fitxer || actual));
+    const nom = fitxer ? fitxer.name : !treuDoc && m.doc_nom;
+    $('#dropTxt').innerHTML = nom ? `<span class="dropf">${ic('clip')}<b>${esc(nom)}</b><button type="button" class="dropx" id="dropx" title="Treure el document" aria-label="Treure el document">${ic('x')}</button></span><br>Arrossega'n un altre o fes clic per substituir-lo`
+      : '<b>Arrossega aquí el certificat</b> o fes clic per triar-lo';
+    drop.classList.toggle('teDoc', !!nom);
+    if (nom) $('#dropx').onclick = e => { e.preventDefault(); e.stopPropagation(); if (fitxer) { fitxer = null; inp.value = ''; } else treuDoc = true; pintaDoc(); };
   };
   const tria = file => {
     if (!file) return;
     if (!/\.(pdf|jpe?g|png)$/i.test(file.name)) return toast('Només PDF, JPG o PNG');
     if (file.size > 5 * 1024 * 1024) return toast('El document supera els 5 MB');
-    fitxer = file; if (f.estat_manual && f.estat_manual.value === 'AII') f.estat_manual.value = ''; pintaDoc();
+    fitxer = file; pintaDoc();
   };
-  $('#dropx').onclick = e => { e.preventDefault(); e.stopPropagation(); if (fitxer) { fitxer = null; inp.value = ''; } else { treuDoc = true; if (f.estat_manual && f.estat_manual.value !== 'DUP') f.estat_manual.value = ''; } pintaDoc(); };
   pintaDoc();
   inp.onchange = () => tria(inp.files[0]);
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
