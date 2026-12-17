@@ -433,6 +433,8 @@ async function api(req, res, url) {
         const sol = CARRERA.novaSollicitud(state, await llegeixBody(req), u, merits);
         desa(); return send(res, 201, sol);
       }
+      const md = p.match(/^\/api\/carrera\/sollicituds\/([\w-]+)$/);
+      if (md && m === 'DELETE') { const r = CARRERA.elimina(state, md[1]); desa(); return send(res, 200, r); }
       const ms = p.match(/^\/api\/carrera\/sollicituds\/([\w-]+)\/(renuncia|resoldre)$/);
       if (ms && m === 'POST') {
         const sol = ms[2] === 'renuncia' ? CARRERA.renuncia(state, ms[1]) : CARRERA.simulaResolucio(state, ms[1]);

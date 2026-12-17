@@ -15,7 +15,8 @@
   /* Calendari de la resolució: la provisional es publica a l'octubre i la definitiva al novembre de l'any de la campanya.
      Fins aleshores la sol·licitud està pendent. */
   function calendari(s) {
-    const any = Number(String(s.campanya).slice(2)) || new Date(s.data).getUTCFullYear() + 1;
+    /* Les inscripcions són al desembre: la resolució arriba l'octubre i el novembre de l'any següent al registre. */
+    const any = Number(String(s.data).slice(0, 4)) + 1 || Number(String(s.campanya).slice(2));
     return { provisional: `${any}-10-01`, definitiva: `${any}-11-01` };
   }
   /* Resultat de cada nivell: Atorgat, Denegat o Exclòs. */
@@ -155,6 +156,14 @@
     } else throw err('Aquesta sol·licitud ja no té cap fase pendent.');
     return s;
   }
+  /* Només per al prototip: esborra la sol·licitud i els nivells que se'n deriven, per poder tornar a fer tot el procés. */
+  function elimina(state, id) {
+    const i = state.sollicituds.findIndex(x => x.id === id);
+    if (i < 0) throw err('Sol·licitud no trobada.');
+    state.sollicituds.splice(i, 1);
+    state.nivells = state.nivells.filter(n => n.sollicitud !== id);
+    return { ok: true };
+  }
   /* Fa avançar soles les sol·licituds segons el calendari: provisional a l'octubre, definitiva al novembre. */
   function actualitzaFases(state, data) {
     const d = iso(data || avui()); let canvi = false;
@@ -168,6 +177,6 @@
   const ultimNivell = state => state.nivells.filter(n => atorgat(n.estat)).sort((a, b) => b.nivell - a.nivell)[0] || null;
 
   const CAMPANYES = campanyes();
-  const api = { CAMPANYES, campanyes, calendari, RESULTATS, resultatNivell, actualitzaFases, atorgat, GRUPS, NIVELLS, ESTATS_SOL, seed, serveisPrestats, diesTram, compleix, novaSollicitud, renuncia, simulaResolucio, ultimNivell };
+  const api = { CAMPANYES, campanyes, calendari, RESULTATS, resultatNivell, actualitzaFases, atorgat, GRUPS, NIVELLS, ESTATS_SOL, seed, serveisPrestats, diesTram, compleix, novaSollicitud, renuncia, simulaResolucio, elimina, ultimNivell };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CARRERA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

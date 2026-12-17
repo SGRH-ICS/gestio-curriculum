@@ -246,6 +246,8 @@ async function rutes(db, u, p, url, b, method, desa) {
     const resp = () => ({ ...st, campanyes: CARRERA.campanyes(), grups: CARRERA.GRUPS, nivellsReq: CARRERA.NIVELLS });
     if (p === '/api/carrera' && method === 'GET') return resp();
     if (p === '/api/carrera/sollicituds' && method === 'POST') { const s = CARRERA.novaSollicitud(st, b, u, db.merits.filter(m => m.usuari === u.id)); desa(); return s; }
+    const md = p.match(/^\/api\/carrera\/sollicituds\/([\w-]+)$/);
+    if (md && method === 'DELETE') { const r = CARRERA.elimina(st, md[1]); desa(); return r; }
     const ms = p.match(/^\/api\/carrera\/sollicituds\/([\w-]+)\/(renuncia|resoldre)$/);
     if (ms) { const s = ms[2] === 'renuncia' ? CARRERA.renuncia(st, ms[1]) : CARRERA.simulaResolucio(st, ms[1]); desa(); return s; }
   }
