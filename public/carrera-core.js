@@ -21,10 +21,12 @@
   }
   /* Resultat de cada nivell: Atorgat, Denegat o Exclòs. */
   const RESULTATS = ['Atorgat', 'Denegat', 'Exclòs'];
-  function resultatNivell(state, n) {
+  /* credits: crèdits de formació continuada valorats (si no s'indiquen, no es comprova el mínim). */
+  function resultatNivell(state, n, credits) {
     const niv = NIVELLS.find(x => x.n === n), sp = serveisPrestats(state.vinculacions);
     if (!/fix/i.test(state.actual.vinculacio)) return { estat: 'Exclòs', motiu: "No reuneix els requisits de participació: cal nomenament d'estatutari fix." };
     if (sp.anysDecimals < niv.anys) return { estat: 'Denegat', motiu: `No arriba als ${niv.anys} anys de serveis prestats que demana el nivell ${n} (en té ${sp.anys}).` };
+    if (credits != null && credits < 7) return { estat: 'Denegat', motiu: `No arriba al mínim de 7 crèdits de formació continuada (en té ${String(Math.round(credits * 100) / 100).replace('.', ',')}).` };
     return { estat: 'Atorgat', motiu: '' };
   }
   const atorgat = e => e === 'Atorgat' || e === 'Favorable';
@@ -231,7 +233,7 @@
       if (merits) s.merits = foto(merits);
       s.meritsProv = s.merits;
       const punts = puntsDe(s.merits, s.categoria);
-      s.provisional = s.nivells.map(n => ({ nivell: n, ...resultatNivell(state, n), puntuacio: punts }));
+      s.provisional = s.nivells.map(n => ({ nivell: n, ...resultatNivell(state, n, punts), puntuacio: punts }));
       s.estat = 'PROV'; s.dataProvisional = data; s.fases.push({ estat: 'PROV', data });
     } else if (s.estat === 'PROV') {
       const abans = s.meritsProv || s.merits;
@@ -239,7 +241,9 @@
       const punts = puntsDe(s.merits, s.categoria), pAbans = puntsDe(abans, s.categoria);
       s.alegacions = canvisMerits(abans, s.merits, s.categoria);
       s.puntsProv = pAbans; s.puntsDef = punts;
-      for (const r of s.provisional || []) state.nivells.unshift({ campanya: s.campanyaNom, sollicitud: s.id, grup: s.grup, nivell: r.nivell, estat: r.estat, motiu: r.motiu, data, homologacio: 'No', puntuacio: punts, puntuacioProv: r.puntuacio });
+      /* La definitiva es torna a resoldre amb els mèrits actuals: unes al·legacions poden fer passar un nivell de denegat a atorgat. */
+      for (const r of s.provisional || []) { const d = resultatNivell(state, r.nivell, punts);
+        state.nivells.unshift({ campanya: s.campanyaNom, sollicitud: s.id, grup: s.grup, nivell: r.nivell, estat: d.estat, motiu: d.motiu, data, homologacio: 'No', puntuacio: punts, puntuacioProv: r.puntuacio, estatProv: r.estat }); }
       s.estat = 'RES'; s.dataResolucio = data; s.fases.push({ estat: 'RES', data });
     } else throw err('Aquesta sol·licitud ja no té cap fase pendent.');
     return s;

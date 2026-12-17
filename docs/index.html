@@ -1037,6 +1037,7 @@ html{background:#f3f6fa}
 .algk .up,.algk .down{font-weight:700}
 .algn small{display:block;font-size:12px;color:#64748b;margin-top:2px}
 .algn small.down{color:#b91c1c}
+.stres small.algcv{color:#0369a1;font-weight:600}
 
 </style>
 </head>
@@ -1072,10 +1073,12 @@ html{background:#f3f6fa}
   }
   /* Resultat de cada nivell: Atorgat, Denegat o Exclòs. */
   const RESULTATS = ['Atorgat', 'Denegat', 'Exclòs'];
-  function resultatNivell(state, n) {
+  /* credits: crèdits de formació continuada valorats (si no s'indiquen, no es comprova el mínim). */
+  function resultatNivell(state, n, credits) {
     const niv = NIVELLS.find(x => x.n === n), sp = serveisPrestats(state.vinculacions);
     if (!/fix/i.test(state.actual.vinculacio)) return { estat: 'Exclòs', motiu: "No reuneix els requisits de participació: cal nomenament d'estatutari fix." };
     if (sp.anysDecimals < niv.anys) return { estat: 'Denegat', motiu: `No arriba als ${niv.anys} anys de serveis prestats que demana el nivell ${n} (en té ${sp.anys}).` };
+    if (credits != null && credits < 7) return { estat: 'Denegat', motiu: `No arriba al mínim de 7 crèdits de formació continuada (en té ${String(Math.round(credits * 100) / 100).replace('.', ',')}).` };
     return { estat: 'Atorgat', motiu: '' };
   }
   const atorgat = e => e === 'Atorgat' || e === 'Favorable';
@@ -1282,7 +1285,7 @@ html{background:#f3f6fa}
       if (merits) s.merits = foto(merits);
       s.meritsProv = s.merits;
       const punts = puntsDe(s.merits, s.categoria);
-      s.provisional = s.nivells.map(n => ({ nivell: n, ...resultatNivell(state, n), puntuacio: punts }));
+      s.provisional = s.nivells.map(n => ({ nivell: n, ...resultatNivell(state, n, punts), puntuacio: punts }));
       s.estat = 'PROV'; s.dataProvisional = data; s.fases.push({ estat: 'PROV', data });
     } else if (s.estat === 'PROV') {
       const abans = s.meritsProv || s.merits;
@@ -1290,7 +1293,9 @@ html{background:#f3f6fa}
       const punts = puntsDe(s.merits, s.categoria), pAbans = puntsDe(abans, s.categoria);
       s.alegacions = canvisMerits(abans, s.merits, s.categoria);
       s.puntsProv = pAbans; s.puntsDef = punts;
-      for (const r of s.provisional || []) state.nivells.unshift({ campanya: s.campanyaNom, sollicitud: s.id, grup: s.grup, nivell: r.nivell, estat: r.estat, motiu: r.motiu, data, homologacio: 'No', puntuacio: punts, puntuacioProv: r.puntuacio });
+      /* La definitiva es torna a resoldre amb els mèrits actuals: unes al·legacions poden fer passar un nivell de denegat a atorgat. */
+      for (const r of s.provisional || []) { const d = resultatNivell(state, r.nivell, punts);
+        state.nivells.unshift({ campanya: s.campanyaNom, sollicitud: s.id, grup: s.grup, nivell: r.nivell, estat: d.estat, motiu: d.motiu, data, homologacio: 'No', puntuacio: punts, puntuacioProv: r.puntuacio, estatProv: r.estat }); }
       s.estat = 'RES'; s.dataResolucio = data; s.fases.push({ estat: 'RES', data });
     } else throw err('Aquesta sol·licitud ja no té cap fase pendent.');
     return s;
@@ -3135,7 +3140,8 @@ async function alegacionsViu(s) {
   let ms; try { ms = (await api('/api/merits')).merits; } catch { return; }
   const abans = s.meritsProv || s.merits || [], l = CARRERA.canvisMerits(abans, ms, s.categoria), p0 = CARRERA.puntsDe(abans, s.categoria), p1 = CARRERA.puntsDe(ms, s.categoria), dif = Math.round((p1 - p0) * 100) / 100;
   if (!$('#algviu')) return;
-  el.innerHTML = l.length ? `<div class="algviu"><div class="algh"><div><h4>${ic('edit')} Al·legacions pendents</h4><p>Has modificat <b>${l.length}</b> ${l.length === 1 ? 'mèrit' : 'mèrits'} des de la provisional. Es tindran en compte a la resolució definitiva.</p></div>
+  el.innerHTML = l.length ? `<div class="algviu"><div class="algh"><div><h4>${ic('edit')} Al·legacions pendents</h4><p>Has modificat <b>${l.length}</b> ${l.length === 1 ? 'mèrit' : 'mèrits'} des de la provisional. Es tindran en compte a la resolució definitiva.</p>
+    ${p0 < 7 && p1 >= 7 ? `<p class="up" style="font-weight:700;margin-top:6px">✓ Amb aquests canvis arribaries al mínim de 7 crèdits.</p>` : p0 >= 7 && p1 < 7 ? `<p class="down" style="font-weight:700;margin-top:6px">✗ Amb aquests canvis deixaries d'arribar al mínim de 7 crèdits.</p>` : ''}</div>
     <div class="algp"><span>Crèdits FC previstos</span><b>${f2(p0)} → ${f2(p1)}</b>${dif ? `<em class="${dif > 0 ? 'up' : 'down'}">${dif > 0 ? '+' : ''}${f2(dif)} crèdits</em>` : '<em>sense canvi de crèdits</em>'}</div></div>
     <ul class="algl">${l.map(x => `<li><span class="algn">${esc(x.nom || 'Mèrit ' + x.codi)}</span><span class="alge">${x.abans ? estatPill(x.abans) : '<span class="hint">nou</span>'} → ${x.ara ? estatPill(x.ara) : '<span class="hint">esborrat</span>'}</span><b class="${x.punts > 0 ? 'up' : x.punts < 0 ? 'down' : ''}">${x.punts > 0 ? '+' : ''}${f2(x.punts)}</b></li>`).join('')}</ul></div>` : '';
 }
@@ -3160,7 +3166,7 @@ function cpEstat(app, titol) {
   <h2 class="sec" style="margin-top:22px">Fases de la tramitació</h2>
   ${solStepper(s)}
   ${res ? `<h2 class="sec" style="margin-top:22px">${s.estat === 'PROV' ? 'Resultat provisional' : 'Resultat definitiu'}</h2>
-    <div class="stres">${res.map(r => `<div class="${CARRERA.atorgat(r.estat) ? 'ok' : r.estat === 'Exclòs' ? 'ex' : 'ko'}"><b>Nivell ${r.nivell}</b>${resPill(r.estat)}${r.motiu ? `<small>${esc(r.motiu)}</small>` : ''}<small>Puntuació: ${Number(r.puntuacio).toFixed(2)}</small></div>`).join('')}</div>` : ''}
+    <div class="stres">${res.map(r => `<div class="${CARRERA.atorgat(r.estat) ? 'ok' : r.estat === 'Exclòs' ? 'ex' : 'ko'}"><b>Nivell ${r.nivell}</b>${resPill(r.estat)}${r.motiu ? `<small>${esc(r.motiu)}</small>` : ''}${r.estatProv && r.estatProv !== r.estat ? `<small class="algcv">A la provisional era «${esc(r.estatProv)}»: ha canviat per les al·legacions.</small>` : ''}<small>Crèdits FC: ${Number(r.puntuacio).toFixed(2)}</small></div>`).join('')}</div>` : ''}
   ${blocMerits(s)}
   <div class="actions" style="flex-wrap:wrap;margin-top:22px">
     <button class="btn" onclick="justificant('${s.id}')">${ic('zoom')} Veure el justificant</button>

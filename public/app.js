@@ -926,7 +926,8 @@ async function alegacionsViu(s) {
   let ms; try { ms = (await api('/api/merits')).merits; } catch { return; }
   const abans = s.meritsProv || s.merits || [], l = CARRERA.canvisMerits(abans, ms, s.categoria), p0 = CARRERA.puntsDe(abans, s.categoria), p1 = CARRERA.puntsDe(ms, s.categoria), dif = Math.round((p1 - p0) * 100) / 100;
   if (!$('#algviu')) return;
-  el.innerHTML = l.length ? `<div class="algviu"><div class="algh"><div><h4>${ic('edit')} Al·legacions pendents</h4><p>Has modificat <b>${l.length}</b> ${l.length === 1 ? 'mèrit' : 'mèrits'} des de la provisional. Es tindran en compte a la resolució definitiva.</p></div>
+  el.innerHTML = l.length ? `<div class="algviu"><div class="algh"><div><h4>${ic('edit')} Al·legacions pendents</h4><p>Has modificat <b>${l.length}</b> ${l.length === 1 ? 'mèrit' : 'mèrits'} des de la provisional. Es tindran en compte a la resolució definitiva.</p>
+    ${p0 < 7 && p1 >= 7 ? `<p class="up" style="font-weight:700;margin-top:6px">✓ Amb aquests canvis arribaries al mínim de 7 crèdits.</p>` : p0 >= 7 && p1 < 7 ? `<p class="down" style="font-weight:700;margin-top:6px">✗ Amb aquests canvis deixaries d'arribar al mínim de 7 crèdits.</p>` : ''}</div>
     <div class="algp"><span>Crèdits FC previstos</span><b>${f2(p0)} → ${f2(p1)}</b>${dif ? `<em class="${dif > 0 ? 'up' : 'down'}">${dif > 0 ? '+' : ''}${f2(dif)} crèdits</em>` : '<em>sense canvi de crèdits</em>'}</div></div>
     <ul class="algl">${l.map(x => `<li><span class="algn">${esc(x.nom || 'Mèrit ' + x.codi)}</span><span class="alge">${x.abans ? estatPill(x.abans) : '<span class="hint">nou</span>'} → ${x.ara ? estatPill(x.ara) : '<span class="hint">esborrat</span>'}</span><b class="${x.punts > 0 ? 'up' : x.punts < 0 ? 'down' : ''}">${x.punts > 0 ? '+' : ''}${f2(x.punts)}</b></li>`).join('')}</ul></div>` : '';
 }
@@ -951,7 +952,7 @@ function cpEstat(app, titol) {
   <h2 class="sec" style="margin-top:22px">Fases de la tramitació</h2>
   ${solStepper(s)}
   ${res ? `<h2 class="sec" style="margin-top:22px">${s.estat === 'PROV' ? 'Resultat provisional' : 'Resultat definitiu'}</h2>
-    <div class="stres">${res.map(r => `<div class="${CARRERA.atorgat(r.estat) ? 'ok' : r.estat === 'Exclòs' ? 'ex' : 'ko'}"><b>Nivell ${r.nivell}</b>${resPill(r.estat)}${r.motiu ? `<small>${esc(r.motiu)}</small>` : ''}<small>Puntuació: ${Number(r.puntuacio).toFixed(2)}</small></div>`).join('')}</div>` : ''}
+    <div class="stres">${res.map(r => `<div class="${CARRERA.atorgat(r.estat) ? 'ok' : r.estat === 'Exclòs' ? 'ex' : 'ko'}"><b>Nivell ${r.nivell}</b>${resPill(r.estat)}${r.motiu ? `<small>${esc(r.motiu)}</small>` : ''}${r.estatProv && r.estatProv !== r.estat ? `<small class="algcv">A la provisional era «${esc(r.estatProv)}»: ha canviat per les al·legacions.</small>` : ''}<small>Crèdits FC: ${Number(r.puntuacio).toFixed(2)}</small></div>`).join('')}</div>` : ''}
   ${blocMerits(s)}
   <div class="actions" style="flex-wrap:wrap;margin-top:22px">
     <button class="btn" onclick="justificant('${s.id}')">${ic('zoom')} Veure el justificant</button>
