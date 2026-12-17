@@ -242,6 +242,7 @@ async function rutes(db, u, p, url, b, method, desa) {
     db.carrera = db.carrera || {};
     if (!db.carrera[u.id]) { db.carrera[u.id] = CARRERA.seed(u); desa(); }
     const st = db.carrera[u.id];
+    if (CARRERA.actualitzaFases(st)) desa();
     const resp = () => ({ ...st, campanyes: CARRERA.campanyes(), grups: CARRERA.GRUPS, nivellsReq: CARRERA.NIVELLS });
     if (p === '/api/carrera' && method === 'GET') return resp();
     if (p === '/api/carrera/sollicituds' && method === 'POST') { const s = CARRERA.novaSollicitud(st, b, u, db.merits.filter(m => m.usuari === u.id)); desa(); return s; }

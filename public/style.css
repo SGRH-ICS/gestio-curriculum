@@ -981,3 +981,4 @@ html{background:#f3f6fa}
   .cpban{flex-wrap:wrap}
 }
 .sstep .sb{flex:none}@media(max-width:860px){.sthero .bprog{flex-wrap:wrap}.sthero .bbar2{flex:1 1 100%}}
+.stres>div.ex{border-left-color:#94a3b8}

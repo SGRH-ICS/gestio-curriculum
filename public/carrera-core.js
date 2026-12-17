@@ -12,11 +12,21 @@
     return [ord(y + 1, des), ord(y, false),
       { id: 'CE' + y, nom: `Campanya Extraordinària ${y} Nivell 1`, info: 'Campanya Extraordinària per a professionals de nou accés. Només Nivell 1', oberta: false, ini: '', fi: '' }];
   }
-  /* Calendari orientatiu de la resolució: provisional cap al juny i definitiva cap al novembre de l'any de la campanya. */
+  /* Calendari de la resolució: la provisional es publica a l'octubre i la definitiva al novembre de l'any de la campanya.
+     Fins aleshores la sol·licitud està pendent. */
   function calendari(s) {
     const any = Number(String(s.campanya).slice(2)) || new Date(s.data).getUTCFullYear() + 1;
-    return { provisional: `${any}-06-30`, definitiva: `${any}-11-30` };
+    return { provisional: `${any}-10-01`, definitiva: `${any}-11-01` };
   }
+  /* Resultat de cada nivell: Atorgat, Denegat o Exclòs. */
+  const RESULTATS = ['Atorgat', 'Denegat', 'Exclòs'];
+  function resultatNivell(state, n) {
+    const niv = NIVELLS.find(x => x.n === n), sp = serveisPrestats(state.vinculacions);
+    if (!/fix/i.test(state.actual.vinculacio)) return { estat: 'Exclòs', motiu: "No reuneix els requisits de participació: cal nomenament d'estatutari fix." };
+    if (sp.anysDecimals < niv.anys) return { estat: 'Denegat', motiu: `No arriba als ${niv.anys} anys de serveis prestats que demana el nivell ${n} (en té ${sp.anys}).` };
+    return { estat: 'Atorgat', motiu: '' };
+  }
+  const atorgat = e => e === 'Atorgat' || e === 'Favorable';
   const GRUPS = {
     'Administratius': ['Auxiliar administratiu/va', 'Administratiu/va', 'Gestor/a de la funció administrativa'],
     'Infermeria': ['Infermer/a', 'Infermer/a especialista'],
@@ -130,14 +140,14 @@
   }
   /* Només per al prototip: fa avançar la sol·licitud a la fase següent, com ho faria RRHH.
      Pendent → Resolució provisional (amb el resultat de cada nivell) → Resolució definitiva (els nivells passen a «Nivells resolts»). */
-  function simulaResolucio(state, id) {
+  function simulaResolucio(state, id, dataFixa) {
     const s = state.sollicituds.find(x => x.id === id);
     if (!s) throw err('Sol·licitud no trobada.');
-    const data = new Date().toISOString().slice(0, 10);
+    const data = dataFixa || new Date().toISOString().slice(0, 10);
     s.fases = s.fases || [{ estat: 'REG', data: String(s.data).slice(0, 10) }];
     if (s.estat === 'REG') {
       const punts = Math.round(s.merits.filter(m => m.estat !== 'AII').reduce((a, m) => a + (Number(m.credits) || (Number(m.hores) || 0) / 10), 0) * 100) / 100;
-      s.provisional = s.nivells.map(n => { const c = compleix(state, n); return { nivell: n, estat: c.ok ? 'Favorable' : 'Desfavorable', motiu: c.ok ? '' : c.motius.join('; '), puntuacio: punts }; });
+      s.provisional = s.nivells.map(n => ({ nivell: n, ...resultatNivell(state, n), puntuacio: punts }));
       s.estat = 'PROV'; s.dataProvisional = data; s.fases.push({ estat: 'PROV', data });
     } else if (s.estat === 'PROV') {
       for (const r of s.provisional || []) state.nivells.unshift({ campanya: s.campanyaNom, sollicitud: s.id, grup: s.grup, nivell: r.nivell, estat: r.estat, motiu: r.motiu, data, homologacio: 'No', puntuacio: r.puntuacio });
@@ -145,9 +155,19 @@
     } else throw err('Aquesta sol·licitud ja no té cap fase pendent.');
     return s;
   }
-  const ultimNivell = state => state.nivells.filter(n => n.estat === 'Favorable').sort((a, b) => b.nivell - a.nivell)[0] || null;
+  /* Fa avançar soles les sol·licituds segons el calendari: provisional a l'octubre, definitiva al novembre. */
+  function actualitzaFases(state, data) {
+    const d = iso(data || avui()); let canvi = false;
+    for (const s of state.sollicituds) {
+      const cal = calendari(s);
+      if (s.estat === 'REG' && d >= cal.provisional) { simulaResolucio(state, s.id, cal.provisional); canvi = true; }
+      if (s.estat === 'PROV' && d >= cal.definitiva) { simulaResolucio(state, s.id, cal.definitiva); canvi = true; }
+    }
+    return canvi;
+  }
+  const ultimNivell = state => state.nivells.filter(n => atorgat(n.estat)).sort((a, b) => b.nivell - a.nivell)[0] || null;
 
   const CAMPANYES = campanyes();
-  const api = { CAMPANYES, campanyes, calendari, GRUPS, NIVELLS, ESTATS_SOL, seed, serveisPrestats, diesTram, compleix, novaSollicitud, renuncia, simulaResolucio, ultimNivell };
+  const api = { CAMPANYES, campanyes, calendari, RESULTATS, resultatNivell, actualitzaFases, atorgat, GRUPS, NIVELLS, ESTATS_SOL, seed, serveisPrestats, diesTram, compleix, novaSollicitud, renuncia, simulaResolucio, ultimNivell };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CARRERA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

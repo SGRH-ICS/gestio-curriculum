@@ -327,7 +327,7 @@ async function estatsInici() {
     st.formacio = meves ? ['ok', pl(meves, 'inscripció', 'inscripcions')] : ['info', pl(ob, 'curs obert', 'cursos oberts')]; }
   if (tr) { const a = tr.inscripcions.filter(i => i.estat === 'Activa').length; st.trasllat = a ? ['ok', pl(a, 'inscripció activa', 'inscripcions actives')] : ['muted', 'Sense inscripció']; }
   if (cp) { const camp = (cp.campanyes || []).find(c => c.oberta), tramit = (cp.sollicituds || []).find(x => x.estat === 'REG' || x.estat === 'PROV'), feta = camp && (cp.sollicituds || []).some(x => x.campanya === camp.id && x.estat !== 'REN');
-    st.carrera = camp && !feta ? ['warn', 'Inscripcions obertes'] : tramit ? ['info', tramit.estat === 'PROV' ? 'Resolució provisional' : 'Sol·licitud pendent'] : camp ? ['ok', 'Sol·licitud presentada'] : ['muted', 'Inscripcions tancades']; }
+    st.carrera = camp && !feta ? ['warn', 'Inscripcions obertes'] : tramit ? ['info', tramit.estat === 'PROV' ? 'Resolució provisional' : 'Sol·licitud pendent'] : camp ? ['ok', 'Sol·licitud presentada'] : (cp.sollicituds || []).some(x => x.estat === 'RES' && x.dataResolucio >= new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10)) ? ['ok', 'Resolució definitiva'] : ['muted', 'Inscripcions tancades']; }
   document.querySelectorAll('.lst[data-st]').forEach(el => { const v = st[el.dataset.st]; el.className = 'lst' + (v ? ' ' + v[0] : ''); el.textContent = v ? v[1] : ''; });
 }
 
@@ -686,6 +686,7 @@ const carreraMenu = () => [
 const dataAvui = () => new Date().toLocaleDateString('ca-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const durada = s => `${s.anys} anys, ${s.mesos} mesos i ${s.diesResta} dies`;
 const solEstat = e => `<span class="pill ${{ REG: 'e-PVA', PROV: 'e-PCL', REN: 'e-AII', RES: 'e-C' }[e]}"><i></i>${CARRERA.ESTATS_SOL[e]}</span>`;
+const resPill = e => `<span class="pill ${CARRERA.atorgat(e) ? 'e-C' : e === 'Exclòs' ? 'e-DUP' : 'e-AII'}"><i></i>${e === 'Favorable' ? 'Atorgat' : e === 'Desfavorable' ? 'Denegat' : esc(e)}</span>`;
 const MESOS = ['gener', 'febrer', 'març', 'abril', 'maig', 'juny', 'juliol', 'agost', 'setembre', 'octubre', 'novembre', 'desembre'];
 const mesAny = d => { const [y, m] = d.split('-'); return MESOS[+m - 1] + ' de ' + y; };
 const perAl = d => { const t = mesAny(d); return (/^[aeiou]/.test(t) ? "per a l'" : 'per al ') + t; };
@@ -703,9 +704,9 @@ function solStepper(s, compacte) {
   const ordre = { REG: 1, PROV: 2, RES: 3, REN: -1 }[s.estat], ren = s.estat === 'REN';
   const passos = [
     ['Sol·licitud presentada', fmtD(String(s.data).slice(0, 10)), 'Registrada i amb els mèrits abocats.'],
-    ['Pendent de resolució', ordre === 1 ? 'Ara' : '', 'RRHH revisa els requisits i els mèrits. És la fase més llarga.'],
-    ['Resolució provisional', f('PROV') ? fmtD(f('PROV')) : 'Prevista: ' + mesAny(cal.provisional), "Es publica el resultat provisional. Tens 10 dies per presentar al·legacions."],
-    ['Resolució definitiva', f('RES') ? fmtD(f('RES')) : 'Prevista: ' + mesAny(cal.definitiva), "Resultat final. El nivell assolit apareix a «Nivells resolts»."]];
+    ['Pendent de resolució', ordre === 1 ? 'Ara · fins a l\'octubre' : '', 'RRHH revisa els requisits i els mèrits. És la fase més llarga.'],
+    ['Resolució provisional', f('PROV') ? fmtD(f('PROV')) : 'Prevista: ' + mesAny(cal.provisional), "Resultat provisional per nivell: atorgat, denegat o exclòs. Tens 10 dies per presentar al·legacions."],
+    ['Resolució definitiva', f('RES') ? fmtD(f('RES')) : 'Prevista: ' + mesAny(cal.definitiva), "Resultat definitiu per nivell: atorgat, denegat o exclòs. Els nivells atorgats passen a «Nivells resolts»."]];
   const estatPas = i => ren ? (i === 0 ? 'done' : '') : i < ordre ? 'done' : i === ordre ? (ordre === 3 ? 'done' : 'cur') : '';
   return `<ol class="sstep ${compacte ? 'mini' : ''} ${ren ? 'ren' : ''}">${passos.map(([t, d, x], i) => `<li class="${estatPas(i)}"><span class="sb">${estatPas(i) === 'done' ? ic('check') : i + 1}</span><div><b>${t}</b><time>${d}</time>${compacte ? '' : `<small>${x}</small>`}</div></li>`).join('')}</ol>
   ${ren ? `<p class="sren">${ic('x')} Hi vas renunciar el ${fmtD(String(s.dataRenuncia).slice(0, 10))}.</p>` : ''}`;
@@ -888,7 +889,7 @@ function cpEstat(app, titol) {
   const cal = CARRERA.calendari(s), ini = new Date(String(s.data).slice(0, 10)), fi = new Date(cal.definitiva), ara = new Date();
   const pct = s.estat === 'RES' ? 100 : s.estat === 'REN' ? 0 : Math.max(4, Math.min(96, Math.round((ara - ini) / (fi - ini) * 100)));
   const dies = Math.max(0, Math.round((fi - ara) / 864e5));
-  const res = s.estat === 'PROV' ? s.provisional : s.estat === 'RES' ? CP.nivells.filter(n => n.sollicitud === s.id) : null;
+  const res = (s.estat === 'PROV' ? s.provisional : s.estat === 'RES' ? CP.nivells.filter(n => n.sollicitud === s.id) : null)?.slice().sort((a, b) => a.nivell - b.nivell);
   const titolEstat = { REG: 'La teva sol·licitud està pendent de resolució', PROV: 'Ja tens la resolució provisional', RES: 'La teva sol·licitud està resolta', REN: 'Has renunciat a aquesta sol·licitud' }[s.estat];
   const textEstat = { REG: `RRHH està revisant els requisits i els mèrits. La resolució provisional es preveu ${perAl(cal.provisional)} i la definitiva ${perAl(cal.definitiva)}.`,
     PROV: `Consulta el resultat provisional. Si no hi estàs d'acord, tens 10 dies per presentar al·legacions. La definitiva es preveu ${perAl(cal.definitiva)}.`,
@@ -901,7 +902,7 @@ function cpEstat(app, titol) {
   <h2 class="sec" style="margin-top:22px">Fases de la tramitació</h2>
   ${solStepper(s)}
   ${res ? `<h2 class="sec" style="margin-top:22px">${s.estat === 'PROV' ? 'Resultat provisional' : 'Resultat definitiu'}</h2>
-    <div class="stres">${res.map(r => `<div class="${r.estat === 'Favorable' ? 'ok' : 'ko'}"><b>Nivell ${r.nivell}</b><span class="pill ${r.estat === 'Favorable' ? 'e-C' : 'e-AII'}"><i></i>${r.estat}</span>${r.motiu ? `<small>${esc(r.motiu)}</small>` : ''}<small>Puntuació: ${Number(r.puntuacio).toFixed(2)}</small></div>`).join('')}</div>` : ''}
+    <div class="stres">${res.map(r => `<div class="${CARRERA.atorgat(r.estat) ? 'ok' : r.estat === 'Exclòs' ? 'ex' : 'ko'}"><b>Nivell ${r.nivell}</b>${resPill(r.estat)}${r.motiu ? `<small>${esc(r.motiu)}</small>` : ''}<small>Puntuació: ${Number(r.puntuacio).toFixed(2)}</small></div>`).join('')}</div>` : ''}
   <div class="actions" style="flex-wrap:wrap;margin-top:22px">
     <button class="btn" onclick="justificant('${s.id}')">${ic('zoom')} Veure el justificant</button>
     ${s.estat === 'REG' || s.estat === 'PROV' ? `<button class="btn" style="color:var(--bad)" onclick="renunciar('${s.id}')">${ic('x')} Renunciar</button>` : ''}
@@ -939,7 +940,7 @@ function cpNivells(app, titol) {
     <div class="infogrid c3 boxes"><div><span>Últim nivell assolit</span><b>${ult ? ult.nivell : 0}</b></div><div><span>Campanya</span><b>${ult ? esc(ult.campanya) : '-'}</b></div><div><span>Grup professional</span><b>${ult ? esc(ult.grup) : '-'}</b></div></div></details>
   <details open class="sect"><summary>Nivells resolts</summary>
     <div class="tablewrap"><table><thead><tr><th>Campanya</th><th>Grup professional</th><th>Nivell</th><th>Estat resolució</th><th>Data resolució</th><th>Homologació</th><th style="text-align:right">Puntuació</th></tr></thead><tbody>
-    ${l.length ? l.map(n => `<tr><td>${esc(n.campanya)}<div class="sub">${esc(n.sollicitud)}</div></td><td>${esc(n.grup)}</td><td><b>${n.nivell}</b></td><td><span class="pill ${n.estat === 'Favorable' ? 'e-C' : 'e-AII'}" title="${esc(n.motiu)}"><i></i>${n.estat}</span>${n.motiu ? `<div class="sub">${esc(n.motiu)}</div>` : ''}</td><td class="code">${fmtD(n.data)}</td><td>${n.homologacio}</td><td class="code" style="text-align:right">${n.puntuacio.toFixed(2)}</td></tr>`).join('')
+    ${l.length ? l.map(n => `<tr><td>${esc(n.campanya)}<div class="sub">${esc(n.sollicitud)}</div></td><td>${esc(n.grup)}</td><td><b>${n.nivell}</b></td><td>${resPill(n.estat)}${n.motiu ? `<div class="sub">${esc(n.motiu)}</div>` : ''}</td><td class="code">${fmtD(n.data)}</td><td>${n.homologacio}</td><td class="code" style="text-align:right">${n.puntuacio.toFixed(2)}</td></tr>`).join('')
       : '<tr><td colspan="7" class="empty" style="padding:18px">SENSE DADES</td></tr>'}
     </tbody></table></div></details>${sortir()}`;
 }

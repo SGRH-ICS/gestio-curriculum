@@ -423,6 +423,7 @@ async function api(req, res, url) {
     const fila = db.prepare('SELECT dades FROM carrera WHERE usuari_id=?').get(u.id);
     const state = fila ? JSON.parse(fila.dades) : CARRERA.seed(u);
     const desa = () => db.prepare('INSERT INTO carrera(usuari_id, dades) VALUES (?,?) ON CONFLICT(usuari_id) DO UPDATE SET dades=excluded.dades').run(u.id, JSON.stringify(state));
+    if (CARRERA.actualitzaFases(state)) desa();
     if (!fila) desa();
     const resposta = () => ({ ...state, campanyes: CARRERA.campanyes(), grups: CARRERA.GRUPS, nivellsReq: CARRERA.NIVELLS });
     try {
