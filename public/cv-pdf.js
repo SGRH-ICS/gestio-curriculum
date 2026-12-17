@@ -96,7 +96,7 @@
       if (ap !== 'fc') {
         d.apartat(titol);
         if (!l.length) { d.text('Sense dades.'); continue; }
-        for (const m of l) d.fitxa([...base(m), ['Tipus', m.tipus], ['Subtipus', m.subtipus], ['Nom descriptiu', m.nom], ['Entitat', m.entitat],
+        for (const m of l) d.fitxa([...base(m), ['Tipus', m.tipus], ['Subtipus', m.subtipus], ...(m.nivell ? [['Nivell', m.nivell], ['Paper subjecte', m.rol || 'Alumne']] : []), ['Nom descriptiu', m.nom], ['Entitat', m.entitat],
           ['Període', dmy(m.data_inici) + (m.data_fi ? ' - ' + dmy(m.data_fi) : '')], ['Hores', num(m.hores)], ['Crèdits', num(m.credits)], ['Observacions', m.observacions]]);
         continue;
       }

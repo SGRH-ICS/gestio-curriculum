@@ -445,7 +445,7 @@ function taula() {
   <div class="tablewrap"><table><thead><tr><th class="acts"></th>${th('codi', 'Codi')}${th('tipus', 'Tipus')}${th('subtipus', 'Subtipus')}${th('nom', 'Nom descriptiu')}${th('data_inici', 'Data')}${th('estat', 'Estat')}<th>CC</th><th>AU</th></tr></thead><tbody>
   ${page.map(m => `<tr>
     <td class="acts" style="white-space:nowrap"><button class="ibtn" title="Veure el detall" onclick="detall(${m.codi})">${ic('zoom')}</button><button class="ibtn" title="Historial d'estats" onclick="detall(${m.codi},true)">${ic('info')}</button>${m.doc_nom ? `<a class="ibtn pdf" title="Obrir el document: ${esc(m.doc_nom)}" href="/api/merits/${m.codi}/document" target="_blank" rel="noopener">${ic('pdf')}</a>` : ''}</td>
-    <td class="code">${m.codi}</td><td>${esc(m.tipus)}</td><td>${esc(m.subtipus)}</td>
+    <td class="code">${m.codi}</td><td>${esc(m.tipus)}</td><td>${esc(m.subtipus)}${m.nivell ? `<div class="sub">${esc(m.nivell)}</div>` : ''}</td>
     <td class="nomc"><b style="font-weight:600">${esc(m.nom)}</b>${m.entitat ? `<div class="sub">${esc(m.entitat)}</div>` : ''}</td>
     <td class="code" style="white-space:nowrap">${fmtD(m.data_inici)}</td><td>${estatPill(m.estat)}</td><td>${chk(m.cc)}</td><td>${chk(m.au)}</td></tr>`).join('')}
   </tbody></table></div>
@@ -462,7 +462,7 @@ function ajudaApartat() {
 async function detall(codi, nomesHist) {
   const m = await api('/api/merits/' + codi);
   const s = SECC[m.apartat];
-  const kv = [['Codi', m.codi], ['Apartat', s.t], ['Tipus', m.tipus], ['Subtipus', m.subtipus], ['Nom descriptiu', m.nom],
+  const kv = [['Codi', m.codi], ['Apartat', s.t], ['Tipus', m.tipus], ['Subtipus', m.subtipus], ...(m.apartat === 'acad' ? [['Nivell', m.nivell || '—'], ['Paper subjecte', m.rol || 'Alumne']] : []), ['Nom descriptiu', m.nom],
     ...s.camps.filter(c => m[c] != null && m[c] !== '' || CAMPS[c][2]).map(c => [CAMPS[c][0], CAMPS[c][1] === 'date' ? fmtD(m[c]) : c === 'durada' ? `${m.durada} ${(m.durada_unitat || 'Hores').toLowerCase()}` : (m[c] ?? '—')]), ['Observacions', m.observacions || '—'],
     ['Estat', `${estatPill(m.estat)} <span class="hint">${esc(ESTAT_LLARG[m.estat])}</span>`], ['Validació CC / AU', `${chk(m.cc)} CC &nbsp; ${chk(m.au)} AU`],
     ['Document', m.doc_nom ? `<a href="/api/merits/${m.codi}/document" target="_blank" rel="noopener">${esc(m.doc_nom)}</a>` : '<span style="color:var(--bad)">Sense document</span>']];
@@ -489,7 +489,29 @@ async function formMerit(codi) {
   const avui = new Date().toISOString().slice(0, 10);
   const tems = TEMATIQUES.flatMap(([g, l]) => l.map(t => g + ' / ' + t));
   const temSel = `<select class="in" name="tematica"><option value="">Selecciona la temàtica…</option>${TEMATIQUES.map(([g, l]) => `<optgroup label="${g}">${l.map(t => `<option value="${esc(g + ' / ' + t)}" ${g + ' / ' + t === m.tematica ? 'selected' : ''}>${esc(t)}</option>`).join('')}</optgroup>`).join('')}${m.tematica && !tems.includes(m.tematica) ? `<option selected>${esc(m.tematica)}</option>` : ''}</select>`;
-  const cos = fcForm ? `
+  const acadForm = ap === 'acad';
+  const SUBS_ACAD = { 'Títol acadèmic oficial': ['award', 'ESO, batxillerat, FP, grau, màster, especialitat…'], 'Homologació de títol oficial': ['check', 'Títols estrangers homologats o equivalents'],
+    "Curs d'anivellació de ATS a DUI": ['clip', "Adaptació d'ATS a diplomatura d'infermeria"], 'Estudis de Doctorat': ['book', 'Doctorat o cursos de doctorat'] };
+  const tipAcad = Object.keys(tipusCat)[0], subsAcad = acadForm ? tipusCat[tipAcad] : [];
+  const subIni = acadForm && subsAcad.includes(m.subtipus) ? m.subtipus : '';
+  const cosAcad = acadForm ? `
+    <div class="astep"><span class="an">1</span><div><h4>Tipologia de l'element</h4><p>Tria quin tipus de formació reglada vols afegir.</p></div></div>
+    <div class="arow"><span class="al">Tipus d'element</span><span class="achip on">${ic('award')} ${esc(tipAcad)}</span><input type="hidden" name="tipus" value="${esc(tipAcad)}"></div>
+    <div class="al" style="margin:14px 0 8px">Subtipus <span class="req">*</span></div>
+    <div class="asubs" id="asubs">${subsAcad.map(x => { const [icn, d] = SUBS_ACAD[x] || ['award', '']; return `<label class="asub"><input type="radio" name="subtipus" value="${esc(x)}" ${x === subIni ? 'checked' : ''}><span class="aic">${ic(icn)}</span><span class="atx"><b>${esc(x)}</b><small>${esc(d)}</small></span><span class="ack">${ic('check')}</span></label>`; }).join('')}</div>
+    <div id="aniv" class="aniv"></div>
+    <div class="arow" style="margin-top:14px"><span class="al">Paper subjecte <span class="req">*</span></span><label class="achip on"><input type="radio" name="rol" value="Alumne" checked hidden>${ic('user')} Alumne</label></div>
+    <div class="astep"><span class="an">2</span><div><h4>Dades del títol</h4><p>Escriu el nom tal com apareix al títol.</p></div></div>
+    <div class="grid2">
+      <div class="field span2"><label class="l">Nom del títol <span class="req">*</span></label><input class="in" name="nom" maxlength="250" value="${esc(m.nom || '')}" placeholder="Ex.: Grau en Infermeria"></div>
+      <div class="field span2"><label class="l">Centre o universitat que l'expedeix <span class="req">*</span></label><input class="in" name="entitat" maxlength="200" value="${esc(m.entitat || '')}" placeholder="Ex.: Universitat de Girona"></div>
+      <div class="field"><label class="l">Data d'inici dels estudis <span class="req">*</span></label><input class="in" type="date" name="data_inici" max="${avui}" value="${esc(m.data_inici || '')}"></div>
+      <div class="field"><label class="l">Data d'obtenció del títol</label><input class="in" type="date" name="data_fi" max="${avui}" value="${esc(m.data_fi || '')}"></div>
+      <div class="field"><label class="l">Crèdits</label><input class="in" type="number" name="credits" min="0" step="0.1" value="${esc(m.credits ?? '')}" placeholder="Ex.: 240"></div>
+      <div class="field span2"><label class="l">Observacions</label><textarea class="in" name="observacions" rows="2" maxlength="1000">${esc(m.observacions || '')}</textarea></div>
+    </div>
+    <div class="astep"><span class="an">3</span><div><h4>Document acreditatiu</h4><p>Adjunta el títol o el resguard de pagament de les taxes.</p></div></div>` : '';
+  const cos = acadForm ? cosAcad : fcForm ? `
     <h4 class="fsec">Tipologia de l'element</h4>
     ${fila("Tipus d'element", `<select class="in" name="tipus">${Object.keys(tipusCat).map(t => `<option ${t === m.tipus ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`, 1)}
     ${fila('Subtipus', '<select class="in" name="subtipus"></select>', 1)}
@@ -519,7 +541,7 @@ async function formMerit(codi) {
   <form id="fm" class="mb" novalidate>
     ${codi ? fila('Codi', `<span class="codi">${codi}</span>`) : ''}
     ${cos}
-    <div class="field" style="margin-top:12px"><label class="l">Document acreditatiu</label>
+    <div class="field" style="margin-top:12px">${acadForm ? '' : '<label class="l">Document acreditatiu</label>'}
       <label class="drop" id="drop">${ic('upload').replace('<svg', '<svg width="22" height="22"')}<div id="dropTxt">${m.doc_nom ? `Document actual: <b>${esc(m.doc_nom)}</b><br>Arrossega'n un de nou o fes clic per substituir-lo` : '<b>Arrossega aquí el certificat</b> o fes clic per triar-lo'}</div><div class="hint">PDF, JPG o PNG · màxim 5 MB</div>
       <input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden></label></div>
     <div class="provaestat">
@@ -530,7 +552,17 @@ async function formMerit(codi) {
   </form>
   <div class="mf"><button class="btn" onclick="closeModal()">Cancel·lar</button><button class="btn orange" id="desa">${ic('check')} Desar</button></div>`);
   const f = $('#fm'), sub = f.subtipus;
-  const omple = () => { sub.innerHTML = tipusCat[f.tipus.value].map(x => `<option ${x === m.subtipus ? 'selected' : ''}>${esc(x)}</option>`).join(''); };
+  const NIV = (CAT && CAT.nivells) || {};
+  const pintaNiv = () => {
+    const sv = f.querySelector('[name=subtipus]:checked')?.value, el = $('#aniv');
+    f.querySelectorAll('.asub').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+    if (!sv) { el.innerHTML = '<p class="hint" style="margin:10px 0 0">Tria un subtipus per veure els nivells.</p>'; return; }
+    const l = NIV[sv] || [], val = l.length === 1 ? l[0] : m.nivell;
+    el.innerHTML = `<div class="al" style="margin:16px 0 8px">Nivell <span class="req">*</span></div><div class="anivs">${l.map(x => `<label class="apill"><input type="radio" name="nivell" value="${esc(x)}" ${x === val ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>`;
+    el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+  };
+  if (acadForm) { f.querySelectorAll('[name=subtipus]').forEach(r => r.onchange = () => { m.nivell = ''; pintaNiv(); f.querySelector('#asubs').classList.remove('inerr'); }); pintaNiv(); }
+  const omple = () => { if (acadForm) return; sub.innerHTML = tipusCat[f.tipus.value].map(x => `<option ${x === m.subtipus ? 'selected' : ''}>${esc(x)}</option>`).join(''); };
   // Camps propis dels cursos de formació continuada (no dels idiomes ni dels certificats)
   const esCurs = () => fcForm && f.tipus.value === 'Formació continuada';
   const visFC = () => {
@@ -542,7 +574,7 @@ async function formMerit(codi) {
     f.querySelector('.lnom').textContent = esCurs() ? "Nom de l'activitat" : f.tipus.value.startsWith('Títols') ? 'Nom del títol' : 'Nom descriptiu';
     f.querySelector('.ldata').textContent = esCurs() ? "Data d'impartició" : "Data d'obtenció";
   };
-  f.tipus.onchange = () => { omple(); visFC(); }; omple(); visFC();
+  if (!acadForm) f.tipus.onchange = () => { omple(); visFC(); }; omple(); visFC();
   if (fcForm) { f.acreditacio.onchange = visFC; f.modalitat.onchange = visFC; }
   let fitxer = null; const drop = $('#drop'), inp = $('#file');
   const tria = file => {
@@ -559,12 +591,12 @@ async function formMerit(codi) {
   const avisa = (msg, camps = []) => {
     f.querySelectorAll('.inerr').forEach(el => el.classList.remove('inerr'));
     showErr(f, msg); toast(msg);
-    const els = camps.map(c => f.querySelector(`[name="${c}"]`)).filter(Boolean);
+    const els = camps.map(c => c === 'subtipus' && acadForm ? f.querySelector('#asubs') : c === 'nivell' ? f.querySelector('.anivs') : f.querySelector(`[name="${c}"]`)).filter(Boolean);
     els.forEach(el => el.classList.add('inerr'));
     if (els[0]) { els[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); els[0].focus({ preventScroll: true }); }
   };
   f.addEventListener('input', e => e.target.classList.remove('inerr'));
-  f.addEventListener('change', e => e.target.classList.remove('inerr'));
+  f.addEventListener('change', e => { e.target.classList.remove('inerr'); e.target.closest('.inerr')?.classList.remove('inerr'); });
   $('#desa').onclick = () => busy($('#desa'), async () => { try {
     const d = { ...formData(f), apartat: ap };
     if (fcForm) {
@@ -574,7 +606,8 @@ async function formMerit(codi) {
     }
     const falta = [];
     if (esCurs()) [['modalitat', 'la modalitat'], ['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].forEach(([k, t]) => !d[k] && falta.push([k, t]));
-    if (!d.nom.trim()) falta.push(['nom', fcForm && esCurs() ? "el nom de l'activitat" : 'el nom']);
+    if (acadForm) { if (!d.subtipus) falta.push(['subtipus', 'el subtipus']); else if (!d.nivell) falta.push(['nivell', 'el nivell']); }
+    if (!d.nom.trim()) falta.push(['nom', fcForm && esCurs() ? "el nom de l'activitat" : acadForm ? 'el nom del títol' : 'el nom']);
     if (!d.entitat?.trim()) falta.push(['entitat', "l'entitat"]);
     if (!d.data_inici) falta.push(['data_inici', fcForm ? 'la data (De)' : "la data d'inici"]);
     if (falta.length) return avisa('Falta omplir: ' + falta.map(x => x[1]).join(', ') + '.', falta.map(x => x[0]));

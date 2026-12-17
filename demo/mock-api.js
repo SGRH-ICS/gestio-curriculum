@@ -83,8 +83,14 @@ async function sbDesa(db) {
 }
 
 function demoDB() { return store.get() || { usuaris: [], merits: [], seq: 6500000, sessio: null }; }
+const NIVELLS_DEMO = {
+  'Títol acadèmic oficial': ["Certificat d'escolaritat o equivalent", 'Educació primària o equivalent', 'E.S.O. o equivalent', 'Batxillerat o equivalent', 'Títol de Tècnic Especialista de Grau Mig o equivalent', 'Títol de Tècnic Especialista de Grau Superior o equivalent', 'Diplomatura', 'Primer cicle Llicenciatura o equivalent', 'Llicenciatura', 'Examen de grau de final de Llicenciatura (anterior a Bolonya)', "Grau de l'Espai Europeu d'Educació Superior", "Màster universitari de l'Espai Europeu d'Educació Superior", 'Especialitat Ciències de la salut'],
+  'Homologació de títol oficial': ['Educació primària o equivalent', 'E.S.O. o equivalent', 'Batxillerat o equivalent', 'Títol de Tècnic Especialista de Grau Mig o equivalent', 'Títol de Tècnic Especialista de Grau Superior o equivalent', 'Diplomatura', 'Primer cicle Llicenciatura o equivalent', 'Llicenciatura', 'Examen de grau de final de Llicenciatura (anterior a Bolonya)', "Grau de l'Espai Europeu d'Educació Superior", 'Especialitat Diplomatura', 'Especialitat Llicenciatura (només de Ciències de la Salut)'],
+  "Curs d'anivellació de ATS a DUI": ['Diplomatura'],
+  'Estudis de Doctorat': ['Doctorat', 'Cursos de Doctorat'],
+};
 const APARTATS_DEMO = {
-  acad: { 'Titulació universitària': ['Diplomatura', 'Grau', 'Llicenciatura', 'Màster oficial', 'Postgrau', 'Doctorat'], 'Formació professional': ['Cicle formatiu de grau mitjà', 'Cicle formatiu de grau superior'], 'Especialitat sanitària': ['Infermeria especialista (EIR)', 'Metge especialista (MIR)', 'Altres especialitats'] },
+  acad: { 'Formació reglada': ['Títol acadèmic oficial', 'Homologació de títol oficial', "Curs d'anivellació de ATS a DUI", 'Estudis de Doctorat'] },
   exp: { 'Serveis prestats': ['Institució sanitària pública', 'Institució sanitària concertada', 'Sector privat', 'Estranger / UE'] },
   fc: { 'Formació continuada': ['Curs', 'Taller', 'Jornada', 'Congrés', 'Sessió clínica'], 'Formació certificats habilitants': ['Certificat ACTIC (Competències en tecnologies de la comunicació i la informació)', 'Altres certificats habilitants'], "Títols oficials d'idiomes": ['Català', 'Castellà', 'Anglès', 'Francès', 'Altres'] },
   doc: { 'Docència': ['Tutoria de pràctiques', 'Docent en activitat acreditada', 'Professor/a associat/da', 'Tutor/a de residents'] },
@@ -131,11 +137,12 @@ function dadesM(b) {
     hores: b.hores === '' || b.hores == null ? null : Number(b.hores), credits: b.credits === '' || b.credits == null ? null : Number(b.credits), modalitat: t(b.modalitat, 30), observacions: t(b.observacions, 1000),
     organisme: t(b.organisme, 100), acreditacio: t(b.acreditacio, 100), resolucio: t(b.resolucio, 60), aprofitament: t(b.aprofitament, 3),
     hores_pres: b.hores_pres === '' || b.hores_pres == null ? null : Number(b.hores_pres), tematica: t(b.tematica, 150),
-    rol: t(b.rol, 40), durada: b.durada === '' || b.durada == null ? null : Number(b.durada), durada_unitat: t(b.durada_unitat, 10) };
+    rol: t(b.rol, 40), durada: b.durada === '' || b.durada == null ? null : Number(b.durada), durada_unitat: t(b.durada_unitat, 10), nivell: b.apartat === 'acad' ? t(b.nivell, 120) : '' };
   if (d.apartat === 'fc' && d.tipus === 'Formació continuada') {
     const falta = [['modalitat', 'la modalitat'], ['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].filter(([k]) => !d[k]).map(([, x]) => x);
     if (falta.length) fail('Falta indicar ' + falta.join(', ') + '.');
   }
+  if (d.apartat === 'acad' && !(NIVELLS_DEMO[d.subtipus] || []).includes(d.nivell)) fail('Cal indicar el nivell del títol.');
   if (!d.nom) fail('El nom descriptiu és obligatori.');
   if (!d.entitat) fail("L'entitat és obligatòria.");
   if (!d.data_inici) fail("La data d'inici és obligatòria.");
@@ -240,7 +247,7 @@ async function rutes(db, u, p, url, b, method, desa) {
     const ms = p.match(/^\/api\/carrera\/sollicituds\/([\w-]+)\/(renuncia|resoldre)$/);
     if (ms) { const s = ms[2] === 'renuncia' ? CARRERA.renuncia(st, ms[1]) : CARRERA.simulaResolucio(st, ms[1]); desa(); return s; }
   }
-  if (p === '/api/cataleg') return { apartats: APARTATS_DEMO, estats: ESTATS_DEMO };
+  if (p === '/api/cataleg') return { apartats: APARTATS_DEMO, estats: ESTATS_DEMO, nivells: NIVELLS_DEMO };
   const mine = db.merits.filter(m => m.usuari === u.id);
   if (p === '/api/merits' && method === 'GET') {
     const ap = url.searchParams.get('apartat');

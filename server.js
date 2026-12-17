@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS historial (
   for (const [c, t] of [['clau_temp_hash', 'TEXT'], ['clau_temp_caduca', 'INTEGER']]) if (!cols.includes(c)) db.exec(`ALTER TABLE usuaris ADD COLUMN ${c} ${t}`); }
 // Migració: camps de formació continuada que llegeix la calculadora
 { const cols = db.prepare('PRAGMA table_info(merits)').all().map(c => c.name);
-  for (const [c, t] of [['organisme', 'TEXT'], ['acreditacio', 'TEXT'], ['resolucio', 'TEXT'], ['aprofitament', 'TEXT'], ['hores_pres', 'REAL'], ['tematica', 'TEXT'], ['rol', 'TEXT'], ['durada', 'REAL'], ['durada_unitat', 'TEXT']])
+  for (const [c, t] of [['organisme', 'TEXT'], ['acreditacio', 'TEXT'], ['resolucio', 'TEXT'], ['aprofitament', 'TEXT'], ['hores_pres', 'REAL'], ['tematica', 'TEXT'], ['rol', 'TEXT'], ['durada', 'REAL'], ['durada_unitat', 'TEXT'], ['nivell', 'TEXT']])
     if (!cols.includes(c)) db.exec(`ALTER TABLE merits ADD COLUMN ${c} ${t}`); }
 
 // Els codis dels mèrits comencen en un número de 7 xifres
@@ -113,10 +113,14 @@ if (!db.prepare("SELECT 1 FROM sqlite_sequence WHERE name='merits'").get()) {
 db.prepare('DELETE FROM sessions WHERE caduca < ?').run(Date.now());
 
 /* ---------------- Catàleg d'apartats ---------------- */
+const NIVELLS_ACAD = {
+  'Títol acadèmic oficial': ["Certificat d'escolaritat o equivalent", 'Educació primària o equivalent', 'E.S.O. o equivalent', 'Batxillerat o equivalent', 'Títol de Tècnic Especialista de Grau Mig o equivalent', 'Títol de Tècnic Especialista de Grau Superior o equivalent', 'Diplomatura', 'Primer cicle Llicenciatura o equivalent', 'Llicenciatura', 'Examen de grau de final de Llicenciatura (anterior a Bolonya)', "Grau de l'Espai Europeu d'Educació Superior", "Màster universitari de l'Espai Europeu d'Educació Superior", 'Especialitat Ciències de la salut'],
+  'Homologació de títol oficial': ['Educació primària o equivalent', 'E.S.O. o equivalent', 'Batxillerat o equivalent', 'Títol de Tècnic Especialista de Grau Mig o equivalent', 'Títol de Tècnic Especialista de Grau Superior o equivalent', 'Diplomatura', 'Primer cicle Llicenciatura o equivalent', 'Llicenciatura', 'Examen de grau de final de Llicenciatura (anterior a Bolonya)', "Grau de l'Espai Europeu d'Educació Superior", 'Especialitat Diplomatura', 'Especialitat Llicenciatura (només de Ciències de la Salut)'],
+  "Curs d'anivellació de ATS a DUI": ['Diplomatura'],
+  'Estudis de Doctorat': ['Doctorat', 'Cursos de Doctorat'],
+};
 const APARTATS = {
-  acad: { 'Titulació universitària': ['Diplomatura', 'Grau', 'Llicenciatura', 'Màster oficial', 'Postgrau', 'Doctorat'],
-          'Formació professional': ['Cicle formatiu de grau mitjà', 'Cicle formatiu de grau superior'],
-          'Especialitat sanitària': ['Infermeria especialista (EIR)', 'Metge especialista (MIR)', 'Altres especialitats'] },
+  acad: { 'Formació reglada': ['Títol acadèmic oficial', 'Homologació de títol oficial', "Curs d'anivellació de ATS a DUI", 'Estudis de Doctorat'] },
   exp:  { 'Serveis prestats': ['Institució sanitària pública', 'Institució sanitària concertada', 'Sector privat', 'Estranger / UE'] },
   fc:   { 'Formació continuada': ['Curs', 'Taller', 'Jornada', 'Congrés', 'Sessió clínica'],
           'Formació certificats habilitants': ['Certificat ACTIC (Competències en tecnologies de la comunicació i la informació)', 'Altres certificats habilitants'],
@@ -239,12 +243,13 @@ function dadesMerit(b, res) {
     modalitat: txt(b.modalitat, 30), observacions: txt(b.observacions, 1000),
     organisme: txt(b.organisme, 100), acreditacio: txt(b.acreditacio, 100), resolucio: txt(b.resolucio, 60), aprofitament: txt(b.aprofitament, 3),
     hores_pres: b.hores_pres === '' || b.hores_pres == null ? null : Number(b.hores_pres), tematica: txt(b.tematica, 150),
-    rol: txt(b.rol, 40), durada: b.durada === '' || b.durada == null ? null : Number(b.durada), durada_unitat: txt(b.durada_unitat, 10),
+    rol: txt(b.rol, 40), durada: b.durada === '' || b.durada == null ? null : Number(b.durada), durada_unitat: txt(b.durada_unitat, 10), nivell: apartat === 'acad' ? txt(b.nivell, 120) : '',
     estat_manual: ESTATS[b.estat_manual] ? b.estat_manual : '' };
   if (apartat === 'fc' && tipus === 'Formació continuada') {
     const falta = [['modalitat', 'la modalitat'], ['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].filter(([k]) => !d[k]).map(([, t]) => t);
     if (falta.length) return err(res, 400, 'Falta indicar ' + falta.join(', ') + '.'), null;
   }
+  if (apartat === 'acad' && !(NIVELLS_ACAD[subtipus] || []).includes(d.nivell)) return err(res, 400, 'Cal indicar el nivell del títol.'), null;
   if (!d.nom) return err(res, 400, 'El nom descriptiu és obligatori.'), null;
   if (!d.entitat) return err(res, 400, "L'entitat és obligatòria."), null;
   if (!d.data_inici || !dataOk(d.data_inici) || !dataOk(d.data_fi)) return err(res, 400, "La data d'inici és obligatòria."), null;
@@ -258,7 +263,7 @@ function calculaEstat(usuariId, d, docPresent, excloure = 0) {
   if (dup) return 'DUP';
   return docPresent ? 'PVA' : 'AII';
 }
-const llistaCamps = 'codi, apartat, tipus, subtipus, nom, entitat, data_inici, data_fi, hores, credits, modalitat, observacions, organisme, acreditacio, resolucio, aprofitament, hores_pres, tematica, rol, durada, durada_unitat, estat, cc, au, doc_nom, creat, modificat';
+const llistaCamps = 'codi, apartat, tipus, subtipus, nom, entitat, data_inici, data_fi, hores, credits, modalitat, observacions, organisme, acreditacio, resolucio, aprofitament, hores_pres, tematica, rol, durada, durada_unitat, nivell, estat, cc, au, doc_nom, creat, modificat';
 
 /* ---------------- Rutes API ---------------- */
 async function api(req, res, url) {
@@ -433,7 +438,7 @@ async function api(req, res, url) {
       }
     } catch (e) { if (e.status) return err(res, e.status, e.message); throw e; }
   }
-  if (p === '/api/cataleg' && m === 'GET') return send(res, 200, { apartats: APARTATS, estats: ESTATS });
+  if (p === '/api/cataleg' && m === 'GET') return send(res, 200, { apartats: APARTATS, estats: ESTATS, nivells: NIVELLS_ACAD });
 
   if (p === '/api/merits' && m === 'GET') {
     const ap = url.searchParams.get('apartat');
@@ -447,8 +452,8 @@ async function api(req, res, url) {
     const d = dadesMerit(b, res); if (!d) return;
     let doc; try { doc = desaDocument(b.document); } catch (e) { return err(res, 400, e.message); }
     const estat = d.estat_manual || calculaEstat(u.id, d, !!doc);
-    const r = db.prepare(`INSERT INTO merits(usuari_id, apartat, tipus, subtipus, nom, entitat, data_inici, data_fi, hores, credits, modalitat, observacions, estat, doc_nom, doc_fitxer, organisme, acreditacio, resolucio, aprofitament, hores_pres, tematica, rol, durada, durada_unitat)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(u.id, d.apartat, d.tipus, d.subtipus, d.nom, d.entitat, d.data_inici, d.data_fi || null, d.hores, d.credits, d.modalitat, d.observacions, estat, doc?.nom || null, doc?.fitxer || null, d.organisme, d.acreditacio, d.resolucio, d.aprofitament, d.hores_pres, d.tematica, d.rol, d.durada, d.durada_unitat);
+    const r = db.prepare(`INSERT INTO merits(usuari_id, apartat, tipus, subtipus, nom, entitat, data_inici, data_fi, hores, credits, modalitat, observacions, estat, doc_nom, doc_fitxer, organisme, acreditacio, resolucio, aprofitament, hores_pres, tematica, rol, durada, durada_unitat, nivell)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(u.id, d.apartat, d.tipus, d.subtipus, d.nom, d.entitat, d.data_inici, d.data_fi || null, d.hores, d.credits, d.modalitat, d.observacions, estat, doc?.nom || null, doc?.fitxer || null, d.organisme, d.acreditacio, d.resolucio, d.aprofitament, d.hores_pres, d.tematica, d.rol, d.durada, d.durada_unitat, d.nivell);
     const codi = Number(r.lastInsertRowid);
     db.prepare('INSERT INTO historial(merit_codi, text) VALUES (?,?)').run(codi, 'Alta de la dada per part del professional');
     db.prepare('INSERT INTO historial(merit_codi, text) VALUES (?,?)').run(codi, `Estat: ${estat} – ${ESTATS[estat]}${d.estat_manual ? ' (triat manualment per fer proves)' : ''}`);
@@ -476,8 +481,8 @@ async function api(req, res, url) {
       let doc; try { doc = desaDocument(b.document); } catch (e) { return err(res, 400, e.message); }
       if (doc && merit.doc_fitxer) fs.rmSync(path.join(UPLOADS, merit.doc_fitxer), { force: true });
       const estat = d.estat_manual || calculaEstat(u.id, d, !!(doc || merit.doc_fitxer), codi);
-      db.prepare(`UPDATE merits SET tipus=?, subtipus=?, nom=?, entitat=?, data_inici=?, data_fi=?, hores=?, credits=?, modalitat=?, observacions=?, estat=?, doc_nom=?, doc_fitxer=?, organisme=?, acreditacio=?, resolucio=?, aprofitament=?, hores_pres=?, tematica=?, rol=?, durada=?, durada_unitat=?, modificat=datetime('now') WHERE codi=?`)
-        .run(d.tipus, d.subtipus, d.nom, d.entitat, d.data_inici, d.data_fi || null, d.hores, d.credits, d.modalitat, d.observacions, estat, doc ? doc.nom : merit.doc_nom, doc ? doc.fitxer : merit.doc_fitxer, d.organisme, d.acreditacio, d.resolucio, d.aprofitament, d.hores_pres, d.tematica, d.rol, d.durada, d.durada_unitat, codi);
+      db.prepare(`UPDATE merits SET tipus=?, subtipus=?, nom=?, entitat=?, data_inici=?, data_fi=?, hores=?, credits=?, modalitat=?, observacions=?, estat=?, doc_nom=?, doc_fitxer=?, organisme=?, acreditacio=?, resolucio=?, aprofitament=?, hores_pres=?, tematica=?, rol=?, durada=?, durada_unitat=?, nivell=?, modificat=datetime('now') WHERE codi=?`)
+        .run(d.tipus, d.subtipus, d.nom, d.entitat, d.data_inici, d.data_fi || null, d.hores, d.credits, d.modalitat, d.observacions, estat, doc ? doc.nom : merit.doc_nom, doc ? doc.fitxer : merit.doc_fitxer, d.organisme, d.acreditacio, d.resolucio, d.aprofitament, d.hores_pres, d.tematica, d.rol, d.durada, d.durada_unitat, d.nivell, codi);
       db.prepare('INSERT INTO historial(merit_codi, text) VALUES (?,?)').run(codi, 'Modificació per part del professional' + (doc ? ' (nou document)' : ''));
       if (estat !== merit.estat) db.prepare('INSERT INTO historial(merit_codi, text) VALUES (?,?)').run(codi, `Estat: ${estat} – ${ESTATS[estat]}`);
       return send(res, 200, { codi, estat });
