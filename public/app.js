@@ -77,12 +77,31 @@ function pwField(name, label, opts = '') {
 /* =================== Capçalera =================== */
 let ME = null, CAT = null;
 /* Desplegable de la dreta per canviar d'aplicació (el mateix que hi ha a l'Inici) */
-const APPS = [['inici', 'home', 'Inici', '#/inici'], ['curriculum', 'edit', 'Gestió de currículum', '#/curriculum/fc'], ['carrera', 'award', 'Carrera professional', '#/carrera'], ['formacio', 'book', 'Formació', '#/formacio'],
-  ['conv', 'clip', 'Convocatòries de selecció', '#/conv'], ['borsa', 'briefcase', 'Selecció temporal', '#/borsa'], ['trasllat', 'map', 'Trasllat obert i permanent', '#/trasllat'], ['dades', 'user', 'Dades personals', '#/dades'], ['clau', 'check', 'Canvi de clau', '#/clau']];
+const APPS = [
+  ['curriculum', 'edit', 'Gestió de currículum', '#/curriculum/fc', 'Mèrits, formació i certificats'],
+  ['carrera', 'award', 'Carrera professional', '#/carrera', 'Expedient, sol·licituds i nivells'],
+  ['formacio', 'book', 'Formació', '#/formacio', 'Oferta de cursos interns'],
+  ['conv', 'clip', 'Convocatòries de selecció', '#/conv', 'Inscripcions a processos selectius'],
+  ['borsa', 'briefcase', 'Selecció temporal', '#/borsa', 'Borsa de treball'],
+  ['trasllat', 'map', 'Trasllat obert i permanent', '#/trasllat', 'Canvi de destí'],
+];
+const COMPTE = [['dades', 'user', 'Dades personals', '#/dades'], ['clau', 'check', 'Canvi de clau', '#/clau']];
 function appsMenu() {
-  const pg = (location.hash.split('/')[1] || 'inici'), act = APPS.find(a => a[0] === pg) || APPS[0];
-  return `<div class="dd apps"><button type="button" class="appbtn" onclick="this.parentNode.classList.toggle('open')" aria-label="Canviar d'aplicació">${ic(act[1])}<span>${act[2]}</span> ▾</button>
-    <div class="appm">${APPS.map(a => `<a href="${a[3]}" class="${a === act ? 'on' : ''}">${ic(a[1])}${a[2]}</a>`).join('')}</div></div>`;
+  const pg = location.hash.split('/')[1] || 'inici';
+  return `<div class="dd apps"><button type="button" class="appbtn" onclick="this.parentNode.classList.toggle('open')" aria-haspopup="true">
+      <span class="grid9">${'<i></i>'.repeat(9)}</span><span>Aplicacions</span><b class="car">▾</b></button>
+    <div class="appm"><div class="apph">Canvia d'aplicació</div>
+      <div class="appg">${APPS.map(a => `<a href="${a[3]}" class="${a[0] === pg ? 'on' : ''}"><span class="aic">${ic(a[1])}</span><span><b>${a[2]}</b><small>${a[0] === pg ? 'Ets aquí' : a[4]}</small></span></a>`).join('')}</div>
+      <div class="apph">El meu compte</div>
+      <div class="appc"><a href="#/inici" class="${pg === 'inici' ? 'on' : ''}">${ic('home')} Inici</a>${COMPTE.map(a => `<a href="${a[3]}" class="${a[0] === pg ? 'on' : ''}">${ic(a[1])} ${a[2]}</a>`).join('')}<a href="javascript:logout()" class="out">${ic('out')} Tancar la sessió</a></div>
+    </div></div>`;
+}
+/* Ruta clicable: Inici › aplicació › pàgina */
+function rutaHTML(crumb) {
+  const pg = location.hash.split('/')[1] || 'inici', app = APPS.find(a => a[0] === pg) || COMPTE.find(a => a[0] === pg);
+  const parts = String(crumb || '').split(' › ').map(t => t.trim()).filter(t => t && !['Inici', 'Professional', 'Candidats', 'Alumne', 'Què vols fer?'].includes(t) && (!app || t !== app[2]));
+  if (pg === 'inici') return `<span class="rt">${ic('home')} Inici</span>`;
+  return `<a href="#/inici" class="rt">${ic('home')} Inici</a>${app ? `<i>›</i><a href="${app[3]}">${app[2]}</a>` : ''}${parts.map(t => `<i>›</i><span>${esc(t)}</span>`).join('')}`;
 }
 function header(title, menu, crumb) {
   const logged = !!ME;
@@ -96,8 +115,7 @@ function header(title, menu, crumb) {
       <button title="Comunicar una incidència" onclick="incidencia()">${ic('mail')}</button>
       <button title="Tancar la sessió" onclick="logout()">${ic('out')}</button>` : ''}</div>
   </div>
-  <nav class="menu">${menu.map(menuItem).join('')}</nav>
-  <div class="userbar"><span class="crumb">${crumb || ''}</span>
+  <div class="userbar"><nav class="crumb" aria-label="Ruta">${logged ? rutaHTML(crumb) : ''}</nav>
     ${logged ? `${appsMenu()}<span class="who"><span class="av">${esc(ME.nom[0] + ME.cognom1[0])}</span>${esc((ME.cognom1 + ' ' + ME.cognom2).trim().toUpperCase() + ', ' + ME.nom.toUpperCase())}</span>`
              : `<span class="who" style="font-weight:500;color:var(--muted)">${ic('user', '').replace('<svg', '<svg width="16" height="16"')} Desconnectat: <a href="#/login">Iniciar sessió</a></span>`}
   </div>`;
@@ -113,6 +131,9 @@ document.addEventListener('click', e => { if (!e.target.closest('.dd')) document
 const mainMenu = active => [['Inici', '#/inici', active === 'inici'], ['Canvi de clau', '#/clau', active === 'clau'], ['Dades personals', '#/dades', active === 'dades']];
 async function logout() { await api('/api/logout', { method: 'POST' }).catch(() => {}); ME = null; location.hash = '#/login'; toast('Sessió tancada'); }
 function ajuda() {
+  const pg = location.hash.split('/')[1];
+  if (pg === 'conv') return ajudaConv();
+  if (pg === 'borsa') return ajudaBorsa();
   openModal(`<div class="mh"><h3>Ajuda</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div><div class="mb">
   <p><b>Com informar el currículum</b></p><ol style="padding-left:18px;margin:0 0 12px">
   <li>Entra a <b>Gestió de currículum</b> i tria la pestanya de l'apartat (formació continuada, docència…).</li>
