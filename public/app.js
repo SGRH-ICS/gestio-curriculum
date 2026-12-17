@@ -505,8 +505,7 @@ async function formMerit(codi) {
     <div class="grid2">
       <div class="field span2"><label class="l">Nom del títol <span class="req">*</span></label><input class="in" name="nom" maxlength="250" value="${esc(m.nom || '')}" placeholder="Ex.: Grau en Infermeria"></div>
       <div class="field span2"><label class="l">Centre o universitat que l'expedeix <span class="req">*</span></label><input class="in" name="entitat" maxlength="200" value="${esc(m.entitat || '')}" placeholder="Ex.: Universitat de Girona"></div>
-      <div class="field"><label class="l">Data d'inici dels estudis <span class="req">*</span></label><input class="in" type="date" name="data_inici" max="${avui}" value="${esc(m.data_inici || '')}"></div>
-      <div class="field"><label class="l">Data d'obtenció del títol</label><input class="in" type="date" name="data_fi" max="${avui}" value="${esc(m.data_fi || '')}"></div>
+      <div class="field"><label class="l">Data de finalització <span class="req">*</span></label><input class="in" type="date" name="data_fi" max="${avui}" value="${esc(m.data_fi || m.data_inici || '')}"></div>
       <div class="field"><label class="l">Crèdits</label><input class="in" type="number" name="credits" min="0" step="0.1" value="${esc(m.credits ?? '')}" placeholder="Ex.: 240"></div>
       <div class="field span2"><label class="l">Observacions</label><textarea class="in" name="observacions" rows="2" maxlength="1000">${esc(m.observacions || '')}</textarea></div>
     </div>
@@ -553,12 +552,16 @@ async function formMerit(codi) {
   <div class="mf"><button class="btn" onclick="closeModal()">Cancel·lar</button><button class="btn orange" id="desa">${ic('check')} Desar</button></div>`);
   const f = $('#fm'), sub = f.subtipus;
   const NIV = (CAT && CAT.nivells) || {};
+  const GRUPS_NIV = [['Estudis bàsics i secundaris', 'book', /escolaritat|primària|E\.S\.O|Batxillerat/], ['Formació professional', 'briefcase', /Tècnic Especialista/],
+    ['Estudis universitaris', 'award', /^(Diplomatura|Primer cicle|Llicenciatura|Examen de grau|Grau de|Màster)/], ['Especialitats', 'plus', /^Especialitat/], ['Doctorat', 'edit', /Doctorat/]];
   const pintaNiv = () => {
     const sv = f.querySelector('[name=subtipus]:checked')?.value, el = $('#aniv');
     f.querySelectorAll('.asub').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
     if (!sv) { el.innerHTML = '<p class="hint" style="margin:10px 0 0">Tria un subtipus per veure els nivells.</p>'; return; }
     const l = NIV[sv] || [], val = l.length === 1 ? l[0] : m.nivell;
-    el.innerHTML = `<div class="al" style="margin:16px 0 8px">Nivell <span class="req">*</span></div><div class="anivs">${l.map(x => `<label class="apill"><input type="radio" name="nivell" value="${esc(x)}" ${x === val ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>`;
+    const grups = GRUPS_NIV.map(([g, icn, re]) => [g, icn, l.filter(x => re.test(x))]).filter(x => x[2].length);
+    const opt = x => `<label class="apill"><input type="radio" name="nivell" value="${esc(x)}" ${x === val ? 'checked' : ''}><span class="ard"></span><span class="atxt">${esc(x)}</span></label>`;
+    el.innerHTML = `<div class="al" style="margin:14px 0 10px">Nivell <span class="req">*</span></div><div class="anivs ${grups.length === 1 ? 'one' : ''}">${grups.map(([g, icn, xs]) => `<div class="agrp"><div class="agh">${ic(icn)} ${g}</div>${xs.map(opt).join('')}</div>`).join('')}</div>`;
     el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
   };
   if (acadForm) { f.querySelectorAll('[name=subtipus]').forEach(r => r.onchange = () => { m.nivell = ''; pintaNiv(); f.querySelector('#asubs').classList.remove('inerr'); }); pintaNiv(); }
@@ -609,7 +612,8 @@ async function formMerit(codi) {
     if (acadForm) { if (!d.subtipus) falta.push(['subtipus', 'el subtipus']); else if (!d.nivell) falta.push(['nivell', 'el nivell']); }
     if (!d.nom.trim()) falta.push(['nom', fcForm && esCurs() ? "el nom de l'activitat" : acadForm ? 'el nom del títol' : 'el nom']);
     if (!d.entitat?.trim()) falta.push(['entitat', "l'entitat"]);
-    if (!d.data_inici) falta.push(['data_inici', fcForm ? 'la data (De)' : "la data d'inici"]);
+    if (acadForm) { d.data_inici = d.data_fi || ''; if (!d.data_fi) falta.push(['data_fi', 'la data de finalització']); }
+    else if (!d.data_inici) falta.push(['data_inici', fcForm ? 'la data (De)' : "la data d'inici"]);
     if (falta.length) return avisa('Falta omplir: ' + falta.map(x => x[1]).join(', ') + '.', falta.map(x => x[0]));
     if (d.data_fi && d.data_fi < d.data_inici) return avisa("La data final no pot ser anterior a la d'inici.", ['data_fi']);
     if (fitxer) d.document = { nom: fitxer.name, dades: await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => ko(new Error("No s'ha pogut llegir el document.")); r.readAsDataURL(fitxer); }) };

@@ -249,6 +249,7 @@ function dadesMerit(b, res) {
     const falta = [['modalitat', 'la modalitat'], ['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].filter(([k]) => !d[k]).map(([, t]) => t);
     if (falta.length) return err(res, 400, 'Falta indicar ' + falta.join(', ') + '.'), null;
   }
+  if (apartat === 'acad' && !d.data_inici) d.data_inici = d.data_fi;
   if (apartat === 'acad' && !(NIVELLS_ACAD[subtipus] || []).includes(d.nivell)) return err(res, 400, 'Cal indicar el nivell del títol.'), null;
   if (!d.nom) return err(res, 400, 'El nom descriptiu és obligatori.'), null;
   if (!d.entitat) return err(res, 400, "L'entitat és obligatòria."), null;

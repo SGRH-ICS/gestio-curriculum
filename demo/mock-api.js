@@ -142,6 +142,7 @@ function dadesM(b) {
     const falta = [['modalitat', 'la modalitat'], ['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].filter(([k]) => !d[k]).map(([, x]) => x);
     if (falta.length) fail('Falta indicar ' + falta.join(', ') + '.');
   }
+  if (d.apartat === 'acad' && !d.data_inici) d.data_inici = d.data_fi || '';
   if (d.apartat === 'acad' && !(NIVELLS_DEMO[d.subtipus] || []).includes(d.nivell)) fail('Cal indicar el nivell del títol.');
   if (!d.nom) fail('El nom descriptiu és obligatori.');
   if (!d.entitat) fail("L'entitat és obligatòria.");
