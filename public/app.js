@@ -78,7 +78,7 @@ function pwField(name, label, opts = '') {
 let ME = null, CAT = null;
 /* Desplegable de la dreta per canviar d'aplicació (el mateix que hi ha a l'Inici) */
 const APPS = [['inici', 'home', 'Inici', '#/inici'], ['curriculum', 'edit', 'Gestió de currículum', '#/curriculum/fc'], ['carrera', 'award', 'Carrera professional', '#/carrera'], ['formacio', 'book', 'Formació', '#/formacio'],
-  ['conv', 'clip', 'Convocatòries de selecció', '#/conv'], ['borsa', 'briefcase', 'Selecció temporal', '#/borsa'], ['dades', 'user', 'Dades personals', '#/dades'], ['clau', 'check', 'Canvi de clau', '#/clau']];
+  ['conv', 'clip', 'Convocatòries de selecció', '#/conv'], ['borsa', 'briefcase', 'Selecció temporal', '#/borsa'], ['trasllat', 'map', 'Trasllat obert i permanent', '#/trasllat'], ['dades', 'user', 'Dades personals', '#/dades'], ['clau', 'check', 'Canvi de clau', '#/clau']];
 function appsMenu() {
   const pg = (location.hash.split('/')[1] || 'inici'), act = APPS.find(a => a[0] === pg) || APPS[0];
   return `<div class="dd apps"><button type="button" class="appbtn" onclick="this.parentNode.classList.toggle('open')" aria-label="Canviar d'aplicació">${ic(act[1])}<span>${act[2]}</span> ▾</button>
@@ -266,7 +266,7 @@ function vInici() {
   $('#app').innerHTML = `
   <h1 class="page-title">Hola, ${esc(ME.nom)}</h1><p class="page-sub">Què vols fer avui?</p>
   <div class="menus">
-    ${card('briefcase', 'Selecció i provisió', [`<a href="#/conv">Convocatòries de selecció <span>→</span></a>`, `<a href="#/borsa">Selecció temporal – Borsa de treball <span>→</span></a>`, dis('Trasllat obert i permanent')])}
+    ${card('briefcase', 'Selecció i provisió', [`<a href="#/conv">Convocatòries de selecció <span>→</span></a>`, `<a href="#/borsa">Selecció temporal – Borsa de treball <span>→</span></a>`, `<a href="#/trasllat">Trasllat obert i permanent <span>→</span></a>`])}
     ${card('clip', "Gestió de l'acompliment", [dis("Qüestionaris d'avaluació")])}
     ${card('award', 'Desenvolupament', [`<a href="#/carrera">Carrera professional <span>→</span></a>`, `<a href="#/formacio">Formació – Oferta d'activitats formatives <span>→</span></a>`])}
     ${card('edit', 'Gestió curricular', [`<a href="#/curriculum/fc">Gestió de currículum <span>→</span></a>`])}
@@ -1347,6 +1347,131 @@ async function anulaAct(id) {
   try { FD = await api('/api/formacio', { method: 'POST', body: { accio: 'anula', dades: { id } } }); toast('Inscripció anul·lada'); fInscripcions(); } catch (er) { toast(er.message); }
 }
 
+/* =================== Trasllat obert i permanent =================== */
+const TSUBS = {
+  inscripcio: ['Fer inscripció', 'Inscripcions', 'plus', 'Demana el trasllat a altres centres de la teva categoria'],
+  modifica: ['Modificar inscripció', 'Inscripcions', 'edit', 'Canvia els destins, la jornada o el torn'],
+  renuncia: ['Renunciar inscripció', 'Inscripcions', 'xcircle', 'Retira la teva sol·licitud de trasllat'],
+  inscripcions: ['Les meves inscripcions', 'Consultes', 'list', 'Destins sol·licitats i estat de cada inscripció'],
+  renuncies: ['Les meves renúncies', 'Consultes', 'archive', 'Historial de renúncies fetes'],
+};
+let TD = null, TD_JUST = null;
+const trasMenu = () => [['Inici', '#/trasllat', !location.hash.split('/')[2]],
+  ['Què vols fer?', null, !!location.hash.split('/')[2], [
+    { t: 'Inscripcions', sub: Object.entries(TSUBS).filter(([, v]) => v[1] === 'Inscripcions').map(([k, v]) => ({ t: v[0], h: '#/trasllat/' + k })) },
+    { t: 'Consultes', sub: Object.entries(TSUBS).filter(([, v]) => v[1] === 'Consultes').map(([k, v]) => ({ t: v[0], h: '#/trasllat/' + k })) }]]];
+const tActives = () => TD.inscripcions.filter(i => i.estat === 'Activa');
+
+async function vTrasllat(sub) {
+  if (!TSUBS[sub]) sub = '';
+  header('Trasllat obert i permanent', trasMenu(), sub ? `Què vols fer? › ${TSUBS[sub][1]} › ${TSUBS[sub][0]}` : 'Què vols fer?');
+  TD = await api('/api/trasllat');
+  if (!sub) {
+    const act = tActives(), nd = act.reduce((s, i) => s + i.destins.length, 0), r0 = TD.resolucions[0];
+    const comptes = { inscripcions: act.length, renuncies: TD.inscripcions.length - act.length };
+    const tiles = g => Object.entries(TSUBS).filter(([, v]) => v[1] === g).map(([k, v]) => `<a class="qtile" href="#/trasllat/${k}">
+      <span class="qic">${ic(v[2])}</span><span class="qtx"><b>${v[0]}</b><small>${v[3]}</small></span>${comptes[k] ? `<span class="qbadge">${comptes[k]}</span>` : ''}<span class="qarr">›</span></a>`).join('');
+    $('#app').innerHTML = `<div class="qvf">
+      <div class="qhero"><div><p class="qkick">Mobilitat del personal fix</p><h1>Què vols fer?</h1>
+        <p>El trasllat obert i permanent et permet demanar canvi de destí en qualsevol moment. Les sol·licituds es resolen cada trimestre.</p></div>
+        <div class="qstats"><div><b>${act.length}</b><span>inscripcions actives</span></div><div><b>${nd}</b><span>destins sol·licitats</span></div><div><b>${diesFins(r0.tall)}</b><span>dies per al proper tall</span></div></div></div>
+      <div class="qvf2"><section class="qpanel ins"><h2>${ic('clip')} Inscripcions</h2>${tiles('Inscripcions')}</section>
+        <section class="qpanel con"><h2>${ic('search')} Consultes</h2>${tiles('Consultes')}</section></div>
+      <div class="qsec"><h2>Properes resolucions</h2></div>
+      <div class="tres">${TD.resolucions.map((r, k) => `<article class="tcard ${k ? '' : 'next'}"><span class="tq">${r.trimestre}</span>
+        <div class="tdate"><b>${fmtD(r.tall).slice(0, 5)}</b><span>${r.tall.slice(0, 4)}</span></div>
+        <p>Data de tall per a les inscripcions</p><small>${ic('clock')} Publicació prevista: ${fmtD(r.publicacio)}</small>${k ? '' : `<span class="tnext">Propera · queden ${diesFins(r.tall)} dies</span>`}</article>`).join('')}</div>
+      <div class="note" style="margin-top:18px">${ic('info')}<div>Podeu utilitzar la barra del menú o fer clic sobre alguna de les opcions mostrades en aquesta pàgina inicial. Les inscripcions fetes fins a la data de tall entren a la resolució d'aquell trimestre. Centres d'exemple: aquest prototip no té cap validesa.</div></div></div>`;
+    return;
+  }
+  $('#app').innerHTML = `<h1 class="page-title">${TSUBS[sub][0]}</h1><div id="tbody"></div>
+    <p style="margin-top:22px"><a class="btn" href="#/trasllat">← Què vols fer?</a></p>`;
+  ({ inscripcio: tInscripcio, modifica: tModifica, renuncia: tRenuncia, inscripcions: tInscripcions, renuncies: tRenuncies })[sub]($('#tbody'));
+  if (TD_JUST && sub === 'inscripcions') { const n = TD_JUST; TD_JUST = null; setTimeout(() => toast(`Inscripció ${n} registrada`)); }
+}
+
+/* Editor de destins per ordre de preferència */
+function destinsEditor(el, inicial) {
+  let l = inicial && inicial.length ? inicial.map(x => ({ ...x })) : [{ gerencia: '', centre: '' }];
+  const pinta = () => {
+    el.innerHTML = `<ol class="dlist">${l.map((x, i) => `<li><span class="dnum">${i + 1}</span>
+      <select class="in" data-i="${i}" data-k="gerencia"><option value="">Gerència territorial…</option>${TRAS.GERENCIES.map(g => `<option ${g === x.gerencia ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
+      <select class="in" data-i="${i}" data-k="centre" ${x.gerencia ? '' : 'disabled'}><option value="">Qualsevol centre de la gerència</option>${(TRAS.CENTRES[x.gerencia] || []).map(c => `<option ${c === x.centre ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <span class="dbtns"><button type="button" class="ibtn" data-up="${i}" title="Pujar" ${i ? '' : 'disabled'}>▲</button><button type="button" class="ibtn" data-down="${i}" title="Baixar" ${i < l.length - 1 ? '' : 'disabled'}>▼</button><button type="button" class="ibtn" data-del="${i}" title="Treure" ${l.length > 1 ? '' : 'disabled'}>${ic('x')}</button></span></li>`).join('')}</ol>
+      ${l.length < TRAS.MAX_DESTINS ? `<button type="button" class="btn sm" id="dadd">${ic('plus')} Afegir un altre destí</button>` : `<p class="hint">Has arribat al màxim de ${TRAS.MAX_DESTINS} destins.</p>`}`;
+    el.querySelectorAll('select').forEach(s => s.onchange = () => { const x = l[s.dataset.i]; x[s.dataset.k] = s.value; if (s.dataset.k === 'gerencia') x.centre = ''; pinta(); });
+    el.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; [l[i - 1], l[i]] = [l[i], l[i - 1]]; pinta(); });
+    el.querySelectorAll('[data-down]').forEach(b => b.onclick = () => { const i = +b.dataset.down; [l[i + 1], l[i]] = [l[i], l[i + 1]]; pinta(); });
+    el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { l.splice(+b.dataset.del, 1); pinta(); });
+    const add = el.querySelector('#dadd'); if (add) add.onclick = () => { l.push({ gerencia: '', centre: '' }); pinta(); };
+  };
+  pinta();
+  return () => l.filter(x => x.gerencia);
+}
+const prefCamps = (i = {}) => `<div class="grid2">
+  <div class="field"><label class="l">Jornada <span class="req">*</span></label><select class="in" name="jornada"><option value="">Selecciona…</option>${TRAS.JORNADES.map(o => `<option ${o === i.jornada ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+  <div class="field"><label class="l">Torn preferent <span class="req">*</span></label><select class="in" name="torn"><option value="">Selecciona…</option>${TRAS.TORNS.map(o => `<option ${o === i.torn ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+  <div class="field span2"><label class="l">Observacions</label><textarea class="in" name="observacions" rows="2" maxlength="500">${esc(i.observacions || '')}</textarea></div></div>`;
+
+function tInscripcio(el) {
+  el.innerHTML = `<form id="tf" class="tform" novalidate>
+    <section><h3><span>1</span> La teva plaça</h3><div class="grid2"><div class="field"><label class="l">Categoria de la plaça en propietat <span class="req">*</span></label>
+      <select class="in" name="categoria"><option value="">Selecciona…</option>${TRAS.CATEGORIES.map(c => `<option>${esc(c)}</option>`).join('')}</select></div></div>
+      <label class="chkline"><input type="checkbox" name="propietat"> Declaro que ocupo una plaça en propietat d'aquesta categoria.</label></section>
+    <section><h3><span>2</span> Destins per ordre de preferència <small>(fins a ${TRAS.MAX_DESTINS})</small></h3><div id="tdest"></div></section>
+    <section><h3><span>3</span> Preferències</h3>${prefCamps()}</section>
+    <div class="actions"><button class="btn orange">${ic('check')} Registrar la inscripció</button></div></form>`;
+  const f = $('#tf'), destins = destinsEditor($('#tdest'));
+  f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('button.orange'), async () => {
+    try { TD = await api('/api/trasllat', { method: 'POST', body: { accio: 'inscriu', dades: { ...formData(f), propietat: f.propietat.checked, destins: destins() } } }); TD_JUST = TD.resultat; location.hash = '#/trasllat/inscripcions'; }
+    catch (er) { showErr(f, er.message); toast(er.message); } }); };
+}
+function tSelect(l) { return `<div class="field"><label class="l">Inscripció <span class="req">*</span></label><select class="in" name="num">${l.map(i => `<option value="${i.num}">${i.num} · ${esc(i.categoria)}</option>`).join('')}</select></div>`; }
+const tSense = t => `<div class="empty"><p>${t}</p><a class="btn orange" href="#/trasllat/inscripcio">${ic('plus')} Fer inscripció</a></div>`;
+function tModifica(el, num) {
+  const act = tActives(); if (!act.length) return el.innerHTML = tSense('No tens cap inscripció activa per modificar.');
+  num = num || location.hash.split('/')[3] || act[0].num;
+  el.innerHTML = `<form id="tf" class="tform" novalidate><section><div class="grid2">${tSelect(act)}</div></section>
+    <section><h3><span>1</span> Destins per ordre de preferència <small>(fins a ${TRAS.MAX_DESTINS})</small></h3><div id="tdest"></div></section>
+    <section><h3><span>2</span> Preferències</h3><div id="tpref"></div></section>
+    <div class="actions"><button class="btn orange">${ic('check')} Desar els canvis</button></div></form>`;
+  const f = $('#tf'); let destins;
+  const carrega = () => { const i = act.find(x => x.num === f.num.value); destins = destinsEditor($('#tdest'), i.destins); $('#tpref').innerHTML = prefCamps(i); };
+  f.num.value = act.some(i => i.num === num) ? num : act[0].num; f.num.onchange = carrega; carrega();
+  f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('button.orange'), async () => {
+    try { TD = await api('/api/trasllat', { method: 'POST', body: { accio: 'modifica', dades: { ...formData(f), destins: destins() } } }); f.querySelector('.alert')?.remove(); toast('Inscripció modificada'); }
+    catch (er) { showErr(f, er.message); toast(er.message); } }); };
+}
+function tRenuncia(el) {
+  const act = tActives(); if (!act.length) return el.innerHTML = tSense('No tens cap inscripció activa.');
+  el.innerHTML = `<form id="tr" style="max-width:640px" novalidate>${tSelect(act)}
+    <div class="field"><label class="l">Motiu <span class="req">*</span></label><select class="in" name="motiu"><option value="">Selecciona…</option>${TRAS.MOTIUS.map(m => `<option>${esc(m)}</option>`).join('')}</select></div>
+    <div class="field"><label class="l">Observacions</label><textarea class="in" name="obs_renuncia" rows="2" maxlength="500"></textarea></div>
+    <div class="note warn" style="margin:10px 0">${ic('info')}<div>Si renuncies, la inscripció no entrarà a cap resolució. Si més endavant vols tornar a demanar el trasllat, hauràs de fer una inscripció nova.</div></div>
+    <label class="chkline"><input type="checkbox" name="confirma"> Confirmo que vull renunciar a aquesta inscripció.</label>
+    <div class="actions"><button class="btn" style="color:var(--bad)">${ic('x')} Renunciar</button></div></form>`;
+  const f = $('#tr'); const n = location.hash.split('/')[3]; if (n && act.some(i => i.num === n)) f.num.value = n;
+  f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('.actions .btn'), async () => {
+    try { TD = await api('/api/trasllat', { method: 'POST', body: { accio: 'renuncia', dades: { ...formData(f), confirma: f.confirma.checked } } }); toast('Renúncia registrada'); location.hash = '#/trasllat/renuncies'; }
+    catch (er) { showErr(f, er.message); } }); };
+}
+function tInscripcions(el) {
+  const l = [...TD.inscripcions].reverse();
+  if (!l.length) return el.innerHTML = tSense('Encara no tens cap inscripció de trasllat.');
+  el.innerHTML = `<div class="tlist">${l.map(i => `<article class="tins ${i.estat === 'Activa' ? '' : 'off'}">
+    <div class="ttop"><div><span class="ccodi">${i.num}</span><h3>${esc(i.categoria)}</h3></div><span class="pill ${i.estat === 'Activa' ? 'e-C' : 'e-AII'}"><i></i>${i.estat}</span></div>
+    <div class="tcols"><div><h4>Destins sol·licitats</h4><ol class="tdests">${i.destins.map(d => `<li><b>${esc(d.gerencia)}</b><span>${esc(d.centre || 'Qualsevol centre')}</span></li>`).join('')}</ol></div>
+      <div><h4>Preferències</h4><dl class="kv"><dt>Jornada</dt><dd>${esc(i.jornada)}</dd><dt>Torn</dt><dd>${esc(i.torn)}</dd><dt>Data d'alta</dt><dd>${fmtD(i.data)}</dd>${i.modificada ? `<dt>Modificada</dt><dd>${fmtD(i.modificada)}</dd>` : ''}${i.renuncia ? `<dt>Renúncia</dt><dd>${fmtD(i.renuncia.data)} · ${esc(i.renuncia.motiu)}</dd>` : ''}</dl></div></div>
+    ${i.estat === 'Activa' ? `<div class="tacts"><span class="hint">${ic('clock')} Entra a la resolució del ${TD.resolucions[0].trimestre} (tall ${fmtD(TD.resolucions[0].tall)})</span><span><a class="btn sm" href="#/trasllat/modifica/${i.num}">${ic('edit')} Modificar</a> <a class="btn sm" style="color:var(--bad)" href="#/trasllat/renuncia/${i.num}">Renunciar</a></span></div>` : ''}
+  </article>`).join('')}</div>`;
+}
+function tRenuncies(el) {
+  const l = TD.inscripcions.filter(i => i.estat === 'Renunciada').reverse();
+  el.innerHTML = l.length ? `<div class="tablewrap"><table><thead><tr><th>Núm. inscripció</th><th>Categoria</th><th>Data renúncia</th><th>Motiu</th></tr></thead><tbody>
+    ${l.map(i => `<tr><td><b>${i.num}</b></td><td class="nomc">${esc(i.categoria)}</td><td>${fmtD(i.renuncia.data)}</td><td>${esc(i.renuncia.motiu)}${i.renuncia.observacions ? `<br><small class="hint">${esc(i.renuncia.observacions)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+    : `<div class="empty"><p>No has renunciat a cap inscripció.</p></div>`;
+}
+
 async function route() {
   closeModal();
   document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open'));
@@ -1356,7 +1481,7 @@ async function route() {
   if (publiques[page]) { if (ME && page === 'login') return location.hash = '#/inici'; return publiques[page](); }
   if (!ME) return location.hash = '#/login';
   try {
-    await ({ inici: vInici, clau: vClau, dades: vDades, curriculum: () => vCurriculum(arg), carrera: () => vCarrera(arg), borsa: () => vBorsa(arg, h.split('/')[3]), conv: () => vConv(arg), formacio: () => vFormacio(arg) }[page] || vInici)();
+    await ({ inici: vInici, clau: vClau, dades: vDades, curriculum: () => vCurriculum(arg), carrera: () => vCarrera(arg), borsa: () => vBorsa(arg, h.split('/')[3]), conv: () => vConv(arg), formacio: () => vFormacio(arg), trasllat: () => vTrasllat(arg) }[page] || vInici)();
   } catch (er) { toast(er.message); }
   window.scrollTo(0, 0);
 }

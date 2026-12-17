@@ -16,6 +16,7 @@ html = html.replace('<script src="/carrera-core.js"></script>', '<script>\n' + (
 html = html.replace('<script src="/borsa-core.js"></script>', '<script>\n' + (root/'public/borsa-core.js').read_text() + '\n</script>')
 html = html.replace('<script src="/conv-core.js"></script>', '<script>\n' + (root/'public/conv-core.js').read_text() + '\n</script>')
 html = html.replace('<script src="/form-core.js"></script>', '<script>\n' + (root/'public/form-core.js').read_text() + '\n</script>')
+html = html.replace('<script src="/tras-core.js"></script>', '<script>\n' + (root/'public/tras-core.js').read_text() + '\n</script>')
 html = html.replace('<script src="/cv-pdf.js"></script>', '<script>\n' + (root/'public/cv-pdf.js').read_text() + '\n</script>')
 html = html.replace('<script src="/app.js"></script>', '<script>\n' + app + '\n</script>')
 html = html.replace('Prototip no oficial · no està vinculat a cap institució.', 'Versió de demostració · <span id="bdmode"></span><span id="bdesb"> · <a href="javascript:if(confirm(\'Esborrar totes les dades de la demostració?\')){localStorage.removeItem(DEMO_KEY);location.hash=\'#/login\';location.reload()}" style="color:#fff">Esborrar dades</a></span>')

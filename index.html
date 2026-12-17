@@ -541,6 +541,39 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
 }
 .fmes{grid-column:1/-1;text-align:center;margin-top:6px}
 
+/* Trasllat obert i permanent */
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tcard{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 8px 22px -18px rgba(15,40,70,.4)}
+.tcard.next{border-color:#9cc9e2;background:#f4f9fc}
+.tq{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.tdate{display:flex;align-items:baseline;gap:8px;margin:8px 0 2px}.tdate b{font-size:32px;color:#0e5a85;line-height:1}.tdate span{font-weight:700;color:#64748b}
+.tcard p{margin:4px 0 8px;font-weight:600;color:#334155;font-size:14px}
+.tcard small{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12.5px}.tcard small svg{width:14px;height:14px}
+.tnext{position:absolute;top:14px;right:14px;background:#0e5a85;color:#fff;font-size:11.5px;font-weight:700;border-radius:99px;padding:3px 10px}
+.tform{max-width:860px;display:flex;flex-direction:column;gap:16px}
+.tform section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.tform h3{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:16px;color:#1e293b}
+.tform h3>span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#0e5a85;color:#fff;font-size:13px}
+.tform h3 small{font-weight:500;color:var(--muted)}
+.dlist{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:8px}
+.dlist li{display:grid;grid-template-columns:30px 1fr 1fr auto;gap:8px;align-items:center;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:8px}
+.dnum{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#fff1df;color:#e07b00;font-weight:800}
+.dbtns{display:flex;gap:2px}.dbtns .ibtn{font-size:11px}.dbtns .ibtn:disabled{opacity:.3}
+.tlist{display:flex;flex-direction:column;gap:14px}
+.tins{background:#fff;border:1px solid var(--line);border-left:5px solid #16a34a;border-radius:16px;padding:18px 20px;box-shadow:0 8px 22px -18px rgba(15,40,70,.4)}
+.tins.off{border-left-color:#cbd5e1;opacity:.8}
+.ttop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.ttop h3{margin:4px 0 0;font-size:18px;color:#1e293b}
+.tcols{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;margin-top:14px}
+.tcols h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.tdests{margin:0;padding-left:22px}.tdests li{margin:5px 0}.tdests b{display:block;color:#1e293b}.tdests span{font-size:13px;color:var(--muted)}
+.tacts{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.tacts .hint{display:flex;align-items:center;gap:5px}.tacts svg{width:14px;height:14px}
+@media (max-width:640px){
+  .tres,.tcols{grid-template-columns:1fr}
+  .dlist li{grid-template-columns:30px 1fr auto}.dlist li select[data-k="centre"]{grid-column:2/4}
+  .tform section{padding:14px}
+}
+
 </style>
 </head>
 <body>
@@ -1048,6 +1081,104 @@ details.tree.sub>summary{font-weight:500;color:var(--text)}
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
+<script>
+/* Lògica compartida de Trasllat obert i permanent.
+   La fa servir el servidor (require) i la versió de demostració (inclosa a la pàgina).
+   Centres i categories d'exemple: és un prototip no oficial. */
+(function (root) {
+  'use strict';
+
+  const CATEGORIES = ['Infermer/a', "Tècnic/a en cures auxiliars d'infermeria", 'Metge/essa de família', 'Pediatre/a', 'Fisioterapeuta', 'Tècnic/a superior en imatge per al diagnòstic',
+    'Tècnic/a superior de laboratori', 'Auxiliar administratiu/iva', 'Administratiu/iva', 'Zelador/a'];
+  const CENTRES = {
+    'Alt Pirineu-Aran': ['SAP Alt Pirineu (exemple)'],
+    'Barcelona': ['Hospital de Barcelona (exemple)', 'SAP Barcelona Nord (exemple)', 'SAP Barcelona Sud (exemple)'],
+    'Catalunya Central': ['SAP Bages (exemple)', 'SAP Osona (exemple)'],
+    'Girona': ['Hospital de Girona (exemple)', 'SAP Girona Nord (exemple)', 'SAP Girona Sud (exemple)'],
+    'Lleida': ['Hospital de Lleida (exemple)', 'SAP Lleida (exemple)'],
+    'Metropolitana Nord': ['Hospital Metropolità Nord (exemple)', 'SAP Vallès (exemple)', 'SAP Maresme (exemple)'],
+    'Metropolitana Sud': ['Hospital Metropolità Sud (exemple)', 'SAP Baix Llobregat (exemple)'],
+    'Penedès': ['SAP Penedès (exemple)'],
+    'Tarragona': ['Hospital de Tarragona (exemple)', 'SAP Tarragona (exemple)'],
+    "Terres de l'Ebre": ["Hospital de Terres de l'Ebre (exemple)", "SAP Terres de l'Ebre (exemple)"],
+  };
+  const GERENCIES = Object.keys(CENTRES);
+  const JORNADES = ['Completa', 'Parcial', 'Indiferent'];
+  const TORNS = ['Matí', 'Tarda', 'Nit', 'Rotatori', 'Indiferent'];
+  const MOTIUS = ['Ja no m\'interessa el trasllat', 'He obtingut un altre destí', 'Motius personals o familiars', 'Altres'];
+  const MAX_DESTINS = 5;
+
+  const iso = d => d.toISOString().slice(0, 10);
+  /* Les inscripcions es resolen per trimestres: la data de tall és l'últim dia de cada trimestre. */
+  function resolucions(avui, n = 3) {
+    avui = avui || iso(new Date());
+    const out = []; let y = Number(avui.slice(0, 4)), q = Math.floor((Number(avui.slice(5, 7)) - 1) / 3);
+    while (out.length < n) {
+      const tall = iso(new Date(Date.UTC(y, q * 3 + 3, 0)));
+      if (tall >= avui) out.push({ tall, trimestre: `${['1r', '2n', '3r', '4t'][q]} trimestre ${y}`,
+        publicacio: iso(new Date(Date.UTC(y, q * 3 + 4, 15))) });
+      q++; if (q > 3) { q = 0; y++; }
+    }
+    return out;
+  }
+
+  function seed() { return { inscripcions: [], seq: 0 }; }
+
+  const err = m => { const e = new Error(m); e.status = 400; return e; };
+  const txt = (v, n = 200) => String(v ?? '').trim().slice(0, n);
+
+  function destins(l) {
+    const d = (Array.isArray(l) ? l : []).map(x => ({ gerencia: txt(x && x.gerencia, 60), centre: txt(x && x.centre, 80) })).filter(x => x.gerencia);
+    if (!d.length) throw err('Tria com a mínim un destí.');
+    if (d.length > MAX_DESTINS) throw err(`Pots triar com a màxim ${MAX_DESTINS} destins.`);
+    for (const x of d) {
+      if (!CENTRES[x.gerencia]) throw err('Gerència territorial no vàlida.');
+      if (x.centre && !CENTRES[x.gerencia].includes(x.centre)) throw err('El centre no pertany a la gerència triada.');
+    }
+    const k = d.map(x => x.gerencia + '|' + x.centre);
+    if (new Set(k).size !== k.length) throw err('Has repetit el mateix destí.');
+    return d;
+  }
+
+  function aplica(st, accio, d, avui) {
+    avui = avui || iso(new Date()); d = d || {};
+    const troba = num => { const i = st.inscripcions.find(x => x.num === num); if (!i) throw err('Inscripció no trobada.'); if (i.estat === 'Renunciada') throw err('Aquesta inscripció ja està renunciada.'); return i; };
+    const prefs = () => {
+      if (!JORNADES.includes(d.jornada)) throw err('Tria la jornada.');
+      if (!TORNS.includes(d.torn)) throw err('Tria el torn preferent.');
+      return { jornada: d.jornada, torn: d.torn, destins: destins(d.destins), observacions: txt(d.observacions, 500) };
+    };
+    if (accio === 'inscriu') {
+      if (!CATEGORIES.includes(d.categoria)) throw err('Tria la categoria de la teva plaça.');
+      if (st.inscripcions.some(i => i.categoria === d.categoria && i.estat === 'Activa')) throw err('Ja tens una inscripció activa per a aquesta categoria. Pots modificar-la.');
+      if (!d.propietat) throw err('Has de declarar que ocupes una plaça en propietat de la categoria.');
+      const p = prefs();
+      st.seq++;
+      const num = `TOP-${avui.slice(0, 4)}-${String(st.seq).padStart(5, '0')}`;
+      st.inscripcions.push({ num, categoria: d.categoria, ...p, data: avui, estat: 'Activa', historial: [{ data: avui, text: 'Alta de la inscripció' }] });
+      return num;
+    }
+    if (accio === 'modifica') {
+      const i = troba(d.num); Object.assign(i, prefs(), { modificada: avui });
+      i.historial.push({ data: avui, text: 'Modificació de destins o preferències' });
+      return i.num;
+    }
+    if (accio === 'renuncia') {
+      const i = troba(d.num);
+      if (!MOTIUS.includes(d.motiu)) throw err('Tria el motiu de la renúncia.');
+      if (!d.confirma) throw err('Has de confirmar que vols renunciar.');
+      i.estat = 'Renunciada'; i.renuncia = { data: avui, motiu: d.motiu, observacions: txt(d.obs_renuncia, 500) };
+      i.historial.push({ data: avui, text: 'Renúncia: ' + d.motiu });
+      return i.num;
+    }
+    throw err('Acció no vàlida.');
+  }
+
+  const api = { CATEGORIES, CENTRES, GERENCIES, JORNADES, TORNS, MOTIUS, MAX_DESTINS, resolucions, seed, aplica };
+  if (typeof module === 'object' && module.exports) module.exports = api; else root.TRAS = api;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
   <script>
 /* ===== Currículum complet en PDF =====
    Genera el PDF directament al navegador, sense llibreries externes.
@@ -1300,13 +1431,13 @@ async function sbApi(path, opts) {
 async function sbCarrega() {
   const r = await rpc('rrhh_llegeix', { p_token: sbToken() }), d = r.dades || {};
   return { usuaris: [{ ...r.perfil, id: 1, dni: r.dni }], merits: (d.merits || []).map(m => ({ ...m, usuari: 1 })), seq: d.seq || 6500000, sessio: r.dni,
-    carrera: d.carrera ? { 1: d.carrera } : {}, borsa: d.borsa ? { 1: d.borsa } : {}, conv: d.conv ? { 1: d.conv } : {}, formacio: d.formacio ? { 1: d.formacio } : {} };
+    carrera: d.carrera ? { 1: d.carrera } : {}, borsa: d.borsa ? { 1: d.borsa } : {}, conv: d.conv ? { 1: d.conv } : {}, formacio: d.formacio ? { 1: d.formacio } : {}, trasllat: d.trasllat ? { 1: d.trasllat } : {} };
 }
 async function sbDesa(db) {
   const tok = sbToken();
   for (const m of db.merits) if (m.doc_dades) { await rpc('rrhh_doc_desa', { p_token: tok, p_codi: m.codi, p_nom: m.doc_nom, p_dades: m.doc_dades }); m.doc_dades = null; }
   const { id, dni, ...perfil } = db.usuaris[0];
-  await rpc('rrhh_desa', { p_token: tok, p_perfil: perfil, p_dades: { merits: db.merits.map(({ usuari, doc_dades, ...m }) => m), seq: db.seq, carrera: db.carrera[1] || null, borsa: db.borsa[1] || null, conv: db.conv[1] || null, formacio: db.formacio[1] || null } });
+  await rpc('rrhh_desa', { p_token: tok, p_perfil: perfil, p_dades: { merits: db.merits.map(({ usuari, doc_dades, ...m }) => m), seq: db.seq, carrera: db.carrera[1] || null, borsa: db.borsa[1] || null, conv: db.conv[1] || null, formacio: db.formacio[1] || null, trasllat: db.trasllat[1] || null } });
 }
 
 function demoDB() { return store.get() || { usuaris: [], merits: [], seq: 6500000, sessio: null }; }
@@ -1428,6 +1559,13 @@ async function api(path, opts = {}) {
 async function rutes(db, u, p, url, b, method, desa) {
   if (p === '/api/jo' && method === 'GET') return perfilDemo(u);
   if (p === '/api/jo' && method === 'PUT') { Object.assign(u, dadesU(b)); desa(); return perfilDemo(u); }
+  if (p === '/api/trasllat') {
+    db.trasllat = db.trasllat || {};
+    const st = db.trasllat[u.id] || TRAS.seed();
+    if (method === 'GET') return { ...st, resolucions: TRAS.resolucions() };
+    const resultat = TRAS.aplica(st, b.accio, b.dades); db.trasllat[u.id] = st; desa();
+    return { ...st, resolucions: TRAS.resolucions(), resultat };
+  }
   if (p === '/api/formacio') {
     db.formacio = db.formacio || {};
     const st = db.formacio[u.id] || FORMA.seed();
@@ -1534,7 +1672,7 @@ function pwField(name, label, opts = '') {
 let ME = null, CAT = null;
 /* Desplegable de la dreta per canviar d'aplicació (el mateix que hi ha a l'Inici) */
 const APPS = [['inici', 'home', 'Inici', '#/inici'], ['curriculum', 'edit', 'Gestió de currículum', '#/curriculum/fc'], ['carrera', 'award', 'Carrera professional', '#/carrera'], ['formacio', 'book', 'Formació', '#/formacio'],
-  ['conv', 'clip', 'Convocatòries de selecció', '#/conv'], ['borsa', 'briefcase', 'Selecció temporal', '#/borsa'], ['dades', 'user', 'Dades personals', '#/dades'], ['clau', 'check', 'Canvi de clau', '#/clau']];
+  ['conv', 'clip', 'Convocatòries de selecció', '#/conv'], ['borsa', 'briefcase', 'Selecció temporal', '#/borsa'], ['trasllat', 'map', 'Trasllat obert i permanent', '#/trasllat'], ['dades', 'user', 'Dades personals', '#/dades'], ['clau', 'check', 'Canvi de clau', '#/clau']];
 function appsMenu() {
   const pg = (location.hash.split('/')[1] || 'inici'), act = APPS.find(a => a[0] === pg) || APPS[0];
   return `<div class="dd apps"><button type="button" class="appbtn" onclick="this.parentNode.classList.toggle('open')" aria-label="Canviar d'aplicació">${ic(act[1])}<span>${act[2]}</span> ▾</button>
@@ -1722,7 +1860,7 @@ function vInici() {
   $('#app').innerHTML = `
   <h1 class="page-title">Hola, ${esc(ME.nom)}</h1><p class="page-sub">Què vols fer avui?</p>
   <div class="menus">
-    ${card('briefcase', 'Selecció i provisió', [`<a href="#/conv">Convocatòries de selecció <span>→</span></a>`, `<a href="#/borsa">Selecció temporal – Borsa de treball <span>→</span></a>`, dis('Trasllat obert i permanent')])}
+    ${card('briefcase', 'Selecció i provisió', [`<a href="#/conv">Convocatòries de selecció <span>→</span></a>`, `<a href="#/borsa">Selecció temporal – Borsa de treball <span>→</span></a>`, `<a href="#/trasllat">Trasllat obert i permanent <span>→</span></a>`])}
     ${card('clip', "Gestió de l'acompliment", [dis("Qüestionaris d'avaluació")])}
     ${card('award', 'Desenvolupament', [`<a href="#/carrera">Carrera professional <span>→</span></a>`, `<a href="#/formacio">Formació – Oferta d'activitats formatives <span>→</span></a>`])}
     ${card('edit', 'Gestió curricular', [`<a href="#/curriculum/fc">Gestió de currículum <span>→</span></a>`])}
@@ -2803,6 +2941,131 @@ async function anulaAct(id) {
   try { FD = await api('/api/formacio', { method: 'POST', body: { accio: 'anula', dades: { id } } }); toast('Inscripció anul·lada'); fInscripcions(); } catch (er) { toast(er.message); }
 }
 
+/* =================== Trasllat obert i permanent =================== */
+const TSUBS = {
+  inscripcio: ['Fer inscripció', 'Inscripcions', 'plus', 'Demana el trasllat a altres centres de la teva categoria'],
+  modifica: ['Modificar inscripció', 'Inscripcions', 'edit', 'Canvia els destins, la jornada o el torn'],
+  renuncia: ['Renunciar inscripció', 'Inscripcions', 'xcircle', 'Retira la teva sol·licitud de trasllat'],
+  inscripcions: ['Les meves inscripcions', 'Consultes', 'list', 'Destins sol·licitats i estat de cada inscripció'],
+  renuncies: ['Les meves renúncies', 'Consultes', 'archive', 'Historial de renúncies fetes'],
+};
+let TD = null, TD_JUST = null;
+const trasMenu = () => [['Inici', '#/trasllat', !location.hash.split('/')[2]],
+  ['Què vols fer?', null, !!location.hash.split('/')[2], [
+    { t: 'Inscripcions', sub: Object.entries(TSUBS).filter(([, v]) => v[1] === 'Inscripcions').map(([k, v]) => ({ t: v[0], h: '#/trasllat/' + k })) },
+    { t: 'Consultes', sub: Object.entries(TSUBS).filter(([, v]) => v[1] === 'Consultes').map(([k, v]) => ({ t: v[0], h: '#/trasllat/' + k })) }]]];
+const tActives = () => TD.inscripcions.filter(i => i.estat === 'Activa');
+
+async function vTrasllat(sub) {
+  if (!TSUBS[sub]) sub = '';
+  header('Trasllat obert i permanent', trasMenu(), sub ? `Què vols fer? › ${TSUBS[sub][1]} › ${TSUBS[sub][0]}` : 'Què vols fer?');
+  TD = await api('/api/trasllat');
+  if (!sub) {
+    const act = tActives(), nd = act.reduce((s, i) => s + i.destins.length, 0), r0 = TD.resolucions[0];
+    const comptes = { inscripcions: act.length, renuncies: TD.inscripcions.length - act.length };
+    const tiles = g => Object.entries(TSUBS).filter(([, v]) => v[1] === g).map(([k, v]) => `<a class="qtile" href="#/trasllat/${k}">
+      <span class="qic">${ic(v[2])}</span><span class="qtx"><b>${v[0]}</b><small>${v[3]}</small></span>${comptes[k] ? `<span class="qbadge">${comptes[k]}</span>` : ''}<span class="qarr">›</span></a>`).join('');
+    $('#app').innerHTML = `<div class="qvf">
+      <div class="qhero"><div><p class="qkick">Mobilitat del personal fix</p><h1>Què vols fer?</h1>
+        <p>El trasllat obert i permanent et permet demanar canvi de destí en qualsevol moment. Les sol·licituds es resolen cada trimestre.</p></div>
+        <div class="qstats"><div><b>${act.length}</b><span>inscripcions actives</span></div><div><b>${nd}</b><span>destins sol·licitats</span></div><div><b>${diesFins(r0.tall)}</b><span>dies per al proper tall</span></div></div></div>
+      <div class="qvf2"><section class="qpanel ins"><h2>${ic('clip')} Inscripcions</h2>${tiles('Inscripcions')}</section>
+        <section class="qpanel con"><h2>${ic('search')} Consultes</h2>${tiles('Consultes')}</section></div>
+      <div class="qsec"><h2>Properes resolucions</h2></div>
+      <div class="tres">${TD.resolucions.map((r, k) => `<article class="tcard ${k ? '' : 'next'}"><span class="tq">${r.trimestre}</span>
+        <div class="tdate"><b>${fmtD(r.tall).slice(0, 5)}</b><span>${r.tall.slice(0, 4)}</span></div>
+        <p>Data de tall per a les inscripcions</p><small>${ic('clock')} Publicació prevista: ${fmtD(r.publicacio)}</small>${k ? '' : `<span class="tnext">Propera · queden ${diesFins(r.tall)} dies</span>`}</article>`).join('')}</div>
+      <div class="note" style="margin-top:18px">${ic('info')}<div>Podeu utilitzar la barra del menú o fer clic sobre alguna de les opcions mostrades en aquesta pàgina inicial. Les inscripcions fetes fins a la data de tall entren a la resolució d'aquell trimestre. Centres d'exemple: aquest prototip no té cap validesa.</div></div></div>`;
+    return;
+  }
+  $('#app').innerHTML = `<h1 class="page-title">${TSUBS[sub][0]}</h1><div id="tbody"></div>
+    <p style="margin-top:22px"><a class="btn" href="#/trasllat">← Què vols fer?</a></p>`;
+  ({ inscripcio: tInscripcio, modifica: tModifica, renuncia: tRenuncia, inscripcions: tInscripcions, renuncies: tRenuncies })[sub]($('#tbody'));
+  if (TD_JUST && sub === 'inscripcions') { const n = TD_JUST; TD_JUST = null; setTimeout(() => toast(`Inscripció ${n} registrada`)); }
+}
+
+/* Editor de destins per ordre de preferència */
+function destinsEditor(el, inicial) {
+  let l = inicial && inicial.length ? inicial.map(x => ({ ...x })) : [{ gerencia: '', centre: '' }];
+  const pinta = () => {
+    el.innerHTML = `<ol class="dlist">${l.map((x, i) => `<li><span class="dnum">${i + 1}</span>
+      <select class="in" data-i="${i}" data-k="gerencia"><option value="">Gerència territorial…</option>${TRAS.GERENCIES.map(g => `<option ${g === x.gerencia ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
+      <select class="in" data-i="${i}" data-k="centre" ${x.gerencia ? '' : 'disabled'}><option value="">Qualsevol centre de la gerència</option>${(TRAS.CENTRES[x.gerencia] || []).map(c => `<option ${c === x.centre ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <span class="dbtns"><button type="button" class="ibtn" data-up="${i}" title="Pujar" ${i ? '' : 'disabled'}>▲</button><button type="button" class="ibtn" data-down="${i}" title="Baixar" ${i < l.length - 1 ? '' : 'disabled'}>▼</button><button type="button" class="ibtn" data-del="${i}" title="Treure" ${l.length > 1 ? '' : 'disabled'}>${ic('x')}</button></span></li>`).join('')}</ol>
+      ${l.length < TRAS.MAX_DESTINS ? `<button type="button" class="btn sm" id="dadd">${ic('plus')} Afegir un altre destí</button>` : `<p class="hint">Has arribat al màxim de ${TRAS.MAX_DESTINS} destins.</p>`}`;
+    el.querySelectorAll('select').forEach(s => s.onchange = () => { const x = l[s.dataset.i]; x[s.dataset.k] = s.value; if (s.dataset.k === 'gerencia') x.centre = ''; pinta(); });
+    el.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; [l[i - 1], l[i]] = [l[i], l[i - 1]]; pinta(); });
+    el.querySelectorAll('[data-down]').forEach(b => b.onclick = () => { const i = +b.dataset.down; [l[i + 1], l[i]] = [l[i], l[i + 1]]; pinta(); });
+    el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { l.splice(+b.dataset.del, 1); pinta(); });
+    const add = el.querySelector('#dadd'); if (add) add.onclick = () => { l.push({ gerencia: '', centre: '' }); pinta(); };
+  };
+  pinta();
+  return () => l.filter(x => x.gerencia);
+}
+const prefCamps = (i = {}) => `<div class="grid2">
+  <div class="field"><label class="l">Jornada <span class="req">*</span></label><select class="in" name="jornada"><option value="">Selecciona…</option>${TRAS.JORNADES.map(o => `<option ${o === i.jornada ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+  <div class="field"><label class="l">Torn preferent <span class="req">*</span></label><select class="in" name="torn"><option value="">Selecciona…</option>${TRAS.TORNS.map(o => `<option ${o === i.torn ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
+  <div class="field span2"><label class="l">Observacions</label><textarea class="in" name="observacions" rows="2" maxlength="500">${esc(i.observacions || '')}</textarea></div></div>`;
+
+function tInscripcio(el) {
+  el.innerHTML = `<form id="tf" class="tform" novalidate>
+    <section><h3><span>1</span> La teva plaça</h3><div class="grid2"><div class="field"><label class="l">Categoria de la plaça en propietat <span class="req">*</span></label>
+      <select class="in" name="categoria"><option value="">Selecciona…</option>${TRAS.CATEGORIES.map(c => `<option>${esc(c)}</option>`).join('')}</select></div></div>
+      <label class="chkline"><input type="checkbox" name="propietat"> Declaro que ocupo una plaça en propietat d'aquesta categoria.</label></section>
+    <section><h3><span>2</span> Destins per ordre de preferència <small>(fins a ${TRAS.MAX_DESTINS})</small></h3><div id="tdest"></div></section>
+    <section><h3><span>3</span> Preferències</h3>${prefCamps()}</section>
+    <div class="actions"><button class="btn orange">${ic('check')} Registrar la inscripció</button></div></form>`;
+  const f = $('#tf'), destins = destinsEditor($('#tdest'));
+  f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('button.orange'), async () => {
+    try { TD = await api('/api/trasllat', { method: 'POST', body: { accio: 'inscriu', dades: { ...formData(f), propietat: f.propietat.checked, destins: destins() } } }); TD_JUST = TD.resultat; location.hash = '#/trasllat/inscripcions'; }
+    catch (er) { showErr(f, er.message); toast(er.message); } }); };
+}
+function tSelect(l) { return `<div class="field"><label class="l">Inscripció <span class="req">*</span></label><select class="in" name="num">${l.map(i => `<option value="${i.num}">${i.num} · ${esc(i.categoria)}</option>`).join('')}</select></div>`; }
+const tSense = t => `<div class="empty"><p>${t}</p><a class="btn orange" href="#/trasllat/inscripcio">${ic('plus')} Fer inscripció</a></div>`;
+function tModifica(el, num) {
+  const act = tActives(); if (!act.length) return el.innerHTML = tSense('No tens cap inscripció activa per modificar.');
+  num = num || location.hash.split('/')[3] || act[0].num;
+  el.innerHTML = `<form id="tf" class="tform" novalidate><section><div class="grid2">${tSelect(act)}</div></section>
+    <section><h3><span>1</span> Destins per ordre de preferència <small>(fins a ${TRAS.MAX_DESTINS})</small></h3><div id="tdest"></div></section>
+    <section><h3><span>2</span> Preferències</h3><div id="tpref"></div></section>
+    <div class="actions"><button class="btn orange">${ic('check')} Desar els canvis</button></div></form>`;
+  const f = $('#tf'); let destins;
+  const carrega = () => { const i = act.find(x => x.num === f.num.value); destins = destinsEditor($('#tdest'), i.destins); $('#tpref').innerHTML = prefCamps(i); };
+  f.num.value = act.some(i => i.num === num) ? num : act[0].num; f.num.onchange = carrega; carrega();
+  f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('button.orange'), async () => {
+    try { TD = await api('/api/trasllat', { method: 'POST', body: { accio: 'modifica', dades: { ...formData(f), destins: destins() } } }); f.querySelector('.alert')?.remove(); toast('Inscripció modificada'); }
+    catch (er) { showErr(f, er.message); toast(er.message); } }); };
+}
+function tRenuncia(el) {
+  const act = tActives(); if (!act.length) return el.innerHTML = tSense('No tens cap inscripció activa.');
+  el.innerHTML = `<form id="tr" style="max-width:640px" novalidate>${tSelect(act)}
+    <div class="field"><label class="l">Motiu <span class="req">*</span></label><select class="in" name="motiu"><option value="">Selecciona…</option>${TRAS.MOTIUS.map(m => `<option>${esc(m)}</option>`).join('')}</select></div>
+    <div class="field"><label class="l">Observacions</label><textarea class="in" name="obs_renuncia" rows="2" maxlength="500"></textarea></div>
+    <div class="note warn" style="margin:10px 0">${ic('info')}<div>Si renuncies, la inscripció no entrarà a cap resolució. Si més endavant vols tornar a demanar el trasllat, hauràs de fer una inscripció nova.</div></div>
+    <label class="chkline"><input type="checkbox" name="confirma"> Confirmo que vull renunciar a aquesta inscripció.</label>
+    <div class="actions"><button class="btn" style="color:var(--bad)">${ic('x')} Renunciar</button></div></form>`;
+  const f = $('#tr'); const n = location.hash.split('/')[3]; if (n && act.some(i => i.num === n)) f.num.value = n;
+  f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('.actions .btn'), async () => {
+    try { TD = await api('/api/trasllat', { method: 'POST', body: { accio: 'renuncia', dades: { ...formData(f), confirma: f.confirma.checked } } }); toast('Renúncia registrada'); location.hash = '#/trasllat/renuncies'; }
+    catch (er) { showErr(f, er.message); } }); };
+}
+function tInscripcions(el) {
+  const l = [...TD.inscripcions].reverse();
+  if (!l.length) return el.innerHTML = tSense('Encara no tens cap inscripció de trasllat.');
+  el.innerHTML = `<div class="tlist">${l.map(i => `<article class="tins ${i.estat === 'Activa' ? '' : 'off'}">
+    <div class="ttop"><div><span class="ccodi">${i.num}</span><h3>${esc(i.categoria)}</h3></div><span class="pill ${i.estat === 'Activa' ? 'e-C' : 'e-AII'}"><i></i>${i.estat}</span></div>
+    <div class="tcols"><div><h4>Destins sol·licitats</h4><ol class="tdests">${i.destins.map(d => `<li><b>${esc(d.gerencia)}</b><span>${esc(d.centre || 'Qualsevol centre')}</span></li>`).join('')}</ol></div>
+      <div><h4>Preferències</h4><dl class="kv"><dt>Jornada</dt><dd>${esc(i.jornada)}</dd><dt>Torn</dt><dd>${esc(i.torn)}</dd><dt>Data d'alta</dt><dd>${fmtD(i.data)}</dd>${i.modificada ? `<dt>Modificada</dt><dd>${fmtD(i.modificada)}</dd>` : ''}${i.renuncia ? `<dt>Renúncia</dt><dd>${fmtD(i.renuncia.data)} · ${esc(i.renuncia.motiu)}</dd>` : ''}</dl></div></div>
+    ${i.estat === 'Activa' ? `<div class="tacts"><span class="hint">${ic('clock')} Entra a la resolució del ${TD.resolucions[0].trimestre} (tall ${fmtD(TD.resolucions[0].tall)})</span><span><a class="btn sm" href="#/trasllat/modifica/${i.num}">${ic('edit')} Modificar</a> <a class="btn sm" style="color:var(--bad)" href="#/trasllat/renuncia/${i.num}">Renunciar</a></span></div>` : ''}
+  </article>`).join('')}</div>`;
+}
+function tRenuncies(el) {
+  const l = TD.inscripcions.filter(i => i.estat === 'Renunciada').reverse();
+  el.innerHTML = l.length ? `<div class="tablewrap"><table><thead><tr><th>Núm. inscripció</th><th>Categoria</th><th>Data renúncia</th><th>Motiu</th></tr></thead><tbody>
+    ${l.map(i => `<tr><td><b>${i.num}</b></td><td class="nomc">${esc(i.categoria)}</td><td>${fmtD(i.renuncia.data)}</td><td>${esc(i.renuncia.motiu)}${i.renuncia.observacions ? `<br><small class="hint">${esc(i.renuncia.observacions)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+    : `<div class="empty"><p>No has renunciat a cap inscripció.</p></div>`;
+}
+
 async function route() {
   closeModal();
   document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open'));
@@ -2812,7 +3075,7 @@ async function route() {
   if (publiques[page]) { if (ME && page === 'login') return location.hash = '#/inici'; return publiques[page](); }
   if (!ME) return location.hash = '#/login';
   try {
-    await ({ inici: vInici, clau: vClau, dades: vDades, curriculum: () => vCurriculum(arg), carrera: () => vCarrera(arg), borsa: () => vBorsa(arg, h.split('/')[3]), conv: () => vConv(arg), formacio: () => vFormacio(arg) }[page] || vInici)();
+    await ({ inici: vInici, clau: vClau, dades: vDades, curriculum: () => vCurriculum(arg), carrera: () => vCarrera(arg), borsa: () => vBorsa(arg, h.split('/')[3]), conv: () => vConv(arg), formacio: () => vFormacio(arg), trasllat: () => vTrasllat(arg) }[page] || vInici)();
   } catch (er) { toast(er.message); }
   window.scrollTo(0, 0);
 }

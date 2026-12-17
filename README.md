@@ -128,3 +128,11 @@ i categoria professional), resultats en targetes (places lliures, crèdits, term
 inscripció amb vistiplau del comandament. A «Les meves inscripcions» es poden anul·lar fins al dia
 abans de l'inici. Les activitats són inventades (`public/form-core.js`) i les dates es calculen a
 partir d'avui.
+
+## Trasllat obert i permanent
+
+Inici › *Selecció i provisió* › **Trasllat obert i permanent**: pantalla «Què vols fer?» amb
+Inscripcions (fer, modificar i renunciar) i Consultes (inscripcions i renúncies), i les properes
+dates de tall trimestrals. La inscripció demana la categoria de la plaça en propietat, fins a 5
+destins per ordre de preferència (gerència i, opcionalment, centre), jornada i torn. Centres
+d'exemple a `public/tras-core.js`.
