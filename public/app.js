@@ -89,7 +89,7 @@ const COMPTE = [['dades', 'user', 'Dades personals', '#/dades'], ['clau', 'check
 function appsMenu() {
   const pg = location.hash.split('/')[1] || 'inici';
   return `<div class="dd apps"><button type="button" class="appbtn" onclick="this.parentNode.classList.toggle('open')" aria-haspopup="true">
-      <span class="grid9">${'<i></i>'.repeat(9)}</span><span>Aplicacions</span><b class="car">▾</b></button>
+      <svg class="gicon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2.2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="3.75" fill="var(--orange)"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2" fill="currentColor"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2" fill="currentColor"/></svg><span>Aplicacions</span><b class="car">▾</b></button>
     <div class="appm"><div class="apph">Canvia d'aplicació</div>
       <div class="appg">${APPS.map(a => `<a href="${a[3]}" class="${a[0] === pg ? 'on' : ''}"><span class="aic">${ic(a[1])}</span><span><b>${a[2]}</b><small>${a[0] === pg ? 'Ets aquí' : a[4]}</small></span></a>`).join('')}</div>
       <div class="apph">El meu compte</div>

@@ -677,3 +677,5 @@ html{background:#f3f6fa}
   .apps .appg{grid-template-columns:1fr}
   .apps .appm .appc a.out{margin-left:0}
 }
+.apps .appbtn .gicon{width:18px;height:18px;transition:transform .2s}
+.apps .appbtn:hover .gicon,.apps.open .appbtn .gicon{transform:rotate(90deg)}
