@@ -149,7 +149,8 @@
   const sp = x => x.split(' '), TOTES = sp('AP AFEDAP AIS FORCEM NOSAN UNIV MATEIX EUR SNS CCFC');
   const COMBO = {
     curs: { ICS: TOTES, ADMP: TOTES, UNI: sp('AP AIS MATEIX EUR NOSAN SNS CCFC'), ALT: sp('AP AFEDAP FORCEM NOSAN UNIV SNS CCFC'), ESS: sp('AP AFEDAP FORCEM NOSAN UNIV SNS CCFC'), ESC: sp('AP AFEDAP FORCEM NOSAN UNIV SNS CCFC'), SIND: sp('AP AFEDAP AIS FORCEM NOSAN UNIV SNS CCFC'), COL: sp('AP AFEDAP AIS FORCEM NOSAN UNIV SNS CCFC'), LOC: sp('AP AIS MATEIX EUR NOSAN UNIV SNS CCFC'), CDO: sp('AP MATEIX EUR NOSAN UNIV SNS CCFC'), AGPUB: sp('AP AFEDAP MATEIX EUR FORCEM NOSAN UNIV SNS CCFC'), AGPRIV: sp('AP AFEDAP FORCEM NOSAN UNIV SNS CCFC') },
-    jornada: {}, sessio: { ICS: sp('CCFC SNS'), INST: sp('CCFC SNS'), ESS: sp('CCFC SNS') } };
+    jornada: {}, sessio: { ICS: sp('CCFC SNS'), INST: sp('CCFC SNS'), ESS: sp('CCFC SNS') },
+    post: { UNI: sp('AP MATEIX NOSAN CCFC SNS'), FUNDU: sp('AP MATEIX NOSAN CCFC SNS UNIV'), ADMP: sp('UNIV AP SNS CCFC NOSAN MATEIX'), AGPUB: sp('UNIV AP SNS CCFC NOSAN MATEIX'), AGPRIV: sp('UNIV AP SNS CCFC NOSAN'), ALT: sp('UNIV AP SNS CCFC NOSAN'), ESC: sp('UNIV AP SNS CCFC NOSAN FORCEM AFEDAP') } };
   for (const o of sp('ICS UNI ADMP LOC AGPUB AGPRIV ALT CDO COL ESS ESC SIND')) COMBO.jornada[o] = sp('CCFC SNS');
   const MODS = { curs: ['pres', 'video', 'semi', 'online'], jornada: ['pres', 'video'], sessio: ['pres', 'video'] };
   const NOM_T = { curs: 'curs o taller', jornada: 'jornada', sessio: 'sessió clínica' };
@@ -177,8 +178,21 @@
   /* Valora un mèrit: { cr, ok, motiu, calc, trans }. */
   function valora(m, cat) {
     const no = motiu => ({ cr: 0, ok: false, motiu, calc: 'No suma', trans: false });
-    if (m.apartat !== 'fc' || m.tipus !== 'Formació continuada') return no('No és formació continuada: no compta per a aquest apartat.');
+    const master = m.apartat === 'fc' && /^Mestratges i postgraus/.test(m.tipus || '');
+    if (m.apartat !== 'fc' || (m.tipus !== 'Formació continuada' && !master)) return no('No és formació continuada: no compta per a aquest apartat.');
     if (m.estat !== 'C') return no({ AII: 'Estat AII: la documentació és incompleta o incorrecta.', DUP: 'Estat DUP: és un duplicat.', 'PVA/PCL': 'Estat PVA/PCL: encara no està validat ni classificat. Quan passi a C, comptarà.', PVA: 'Estat PVA: encara no està validat. Quan passi a C, comptarà.', PCL: 'Estat PCL: encara no està classificat. Quan passi a C, comptarà.' }[m.estat] || `Estat ${m.estat}: només compta el que està validat (C).`);
+    if (master) { // Postgraus i mestratges de títols propis: 0,08 cr/h, màxim 4 (postgrau) o 6 (mestratge)
+      const h = Number(m.hores) || 0, mest = /mestratge|master/.test(nrm(m.subtipus)), cap = mest ? 6 : 4, trans = transversal(m.tematica, cat), org = orgDe(m.organisme), acr = acrDe(m.acreditacio);
+      if (m.rol && !/alumn|assist|discent|participant/.test(nrm(m.rol))) return no(`Paper «${m.rol}»: no compta com a formació rebuda.`);
+      if (org === 'DEPT') return no('No es valoren les activitats organitzades per serveis o departaments de centres sanitaris.');
+      if (!org) return no(`Organisme «${m.organisme || '—'}»: no és valorable.`);
+      if (!acr) return no(`Acreditació «${m.acreditacio || '—'}»: no és valorable.`);
+      if (!(COMBO.post[org] || []).includes(acr)) return no(`La combinació organisme «${m.organisme}» + acreditació «${m.acreditacio}» no és valorable per a ${mest ? 'un mestratge' : 'un postgrau'}.`);
+      if ((acr === 'CCFC' || acr === 'SNS') && !String(m.resolucio || '').trim()) return no("És una activitat acreditada i no consta el número de resolució de l'acreditació.");
+      if (h <= 0) return no('No consta la durada en hores.');
+      const brut = h * .08, cr = Math.min(brut, cap);
+      return { cr: r2(cr), ok: true, motiu: '', calc: `${fh(h)} h × 0,08${brut > cap ? ` = ${fh(brut)} → màxim ${cap} (${mest ? 'mestratge' : 'postgrau'})` : ''} · ${trans ? 'transversal' : 'específica'}`, trans };
+    }
     if (m.rol && !/alumn|assist|discent|participant/.test(nrm(m.rol))) return no(`Paper «${m.rol}»: no compta com a formació rebuda.`);
     const tipus = tipusDe(m.subtipus || m.nom), mod = modDe(m.modalitat), org = orgDe(m.organisme), acr = acrDe(m.acreditacio), h = Number(m.hores) || 0;
     if (tipus === 'congres') return no('No es valora l\'assistència a congressos.');

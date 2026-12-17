@@ -1418,7 +1418,8 @@ html{background:#f3f6fa}
   const sp = x => x.split(' '), TOTES = sp('AP AFEDAP AIS FORCEM NOSAN UNIV MATEIX EUR SNS CCFC');
   const COMBO = {
     curs: { ICS: TOTES, ADMP: TOTES, UNI: sp('AP AIS MATEIX EUR NOSAN SNS CCFC'), ALT: sp('AP AFEDAP FORCEM NOSAN UNIV SNS CCFC'), ESS: sp('AP AFEDAP FORCEM NOSAN UNIV SNS CCFC'), ESC: sp('AP AFEDAP FORCEM NOSAN UNIV SNS CCFC'), SIND: sp('AP AFEDAP AIS FORCEM NOSAN UNIV SNS CCFC'), COL: sp('AP AFEDAP AIS FORCEM NOSAN UNIV SNS CCFC'), LOC: sp('AP AIS MATEIX EUR NOSAN UNIV SNS CCFC'), CDO: sp('AP MATEIX EUR NOSAN UNIV SNS CCFC'), AGPUB: sp('AP AFEDAP MATEIX EUR FORCEM NOSAN UNIV SNS CCFC'), AGPRIV: sp('AP AFEDAP FORCEM NOSAN UNIV SNS CCFC') },
-    jornada: {}, sessio: { ICS: sp('CCFC SNS'), INST: sp('CCFC SNS'), ESS: sp('CCFC SNS') } };
+    jornada: {}, sessio: { ICS: sp('CCFC SNS'), INST: sp('CCFC SNS'), ESS: sp('CCFC SNS') },
+    post: { UNI: sp('AP MATEIX NOSAN CCFC SNS'), FUNDU: sp('AP MATEIX NOSAN CCFC SNS UNIV'), ADMP: sp('UNIV AP SNS CCFC NOSAN MATEIX'), AGPUB: sp('UNIV AP SNS CCFC NOSAN MATEIX'), AGPRIV: sp('UNIV AP SNS CCFC NOSAN'), ALT: sp('UNIV AP SNS CCFC NOSAN'), ESC: sp('UNIV AP SNS CCFC NOSAN FORCEM AFEDAP') } };
   for (const o of sp('ICS UNI ADMP LOC AGPUB AGPRIV ALT CDO COL ESS ESC SIND')) COMBO.jornada[o] = sp('CCFC SNS');
   const MODS = { curs: ['pres', 'video', 'semi', 'online'], jornada: ['pres', 'video'], sessio: ['pres', 'video'] };
   const NOM_T = { curs: 'curs o taller', jornada: 'jornada', sessio: 'sessió clínica' };
@@ -1446,8 +1447,21 @@ html{background:#f3f6fa}
   /* Valora un mèrit: { cr, ok, motiu, calc, trans }. */
   function valora(m, cat) {
     const no = motiu => ({ cr: 0, ok: false, motiu, calc: 'No suma', trans: false });
-    if (m.apartat !== 'fc' || m.tipus !== 'Formació continuada') return no('No és formació continuada: no compta per a aquest apartat.');
+    const master = m.apartat === 'fc' && /^Mestratges i postgraus/.test(m.tipus || '');
+    if (m.apartat !== 'fc' || (m.tipus !== 'Formació continuada' && !master)) return no('No és formació continuada: no compta per a aquest apartat.');
     if (m.estat !== 'C') return no({ AII: 'Estat AII: la documentació és incompleta o incorrecta.', DUP: 'Estat DUP: és un duplicat.', 'PVA/PCL': 'Estat PVA/PCL: encara no està validat ni classificat. Quan passi a C, comptarà.', PVA: 'Estat PVA: encara no està validat. Quan passi a C, comptarà.', PCL: 'Estat PCL: encara no està classificat. Quan passi a C, comptarà.' }[m.estat] || `Estat ${m.estat}: només compta el que està validat (C).`);
+    if (master) { // Postgraus i mestratges de títols propis: 0,08 cr/h, màxim 4 (postgrau) o 6 (mestratge)
+      const h = Number(m.hores) || 0, mest = /mestratge|master/.test(nrm(m.subtipus)), cap = mest ? 6 : 4, trans = transversal(m.tematica, cat), org = orgDe(m.organisme), acr = acrDe(m.acreditacio);
+      if (m.rol && !/alumn|assist|discent|participant/.test(nrm(m.rol))) return no(`Paper «${m.rol}»: no compta com a formació rebuda.`);
+      if (org === 'DEPT') return no('No es valoren les activitats organitzades per serveis o departaments de centres sanitaris.');
+      if (!org) return no(`Organisme «${m.organisme || '—'}»: no és valorable.`);
+      if (!acr) return no(`Acreditació «${m.acreditacio || '—'}»: no és valorable.`);
+      if (!(COMBO.post[org] || []).includes(acr)) return no(`La combinació organisme «${m.organisme}» + acreditació «${m.acreditacio}» no és valorable per a ${mest ? 'un mestratge' : 'un postgrau'}.`);
+      if ((acr === 'CCFC' || acr === 'SNS') && !String(m.resolucio || '').trim()) return no("És una activitat acreditada i no consta el número de resolució de l'acreditació.");
+      if (h <= 0) return no('No consta la durada en hores.');
+      const brut = h * .08, cr = Math.min(brut, cap);
+      return { cr: r2(cr), ok: true, motiu: '', calc: `${fh(h)} h × 0,08${brut > cap ? ` = ${fh(brut)} → màxim ${cap} (${mest ? 'mestratge' : 'postgrau'})` : ''} · ${trans ? 'transversal' : 'específica'}`, trans };
+    }
     if (m.rol && !/alumn|assist|discent|participant/.test(nrm(m.rol))) return no(`Paper «${m.rol}»: no compta com a formació rebuda.`);
     const tipus = tipusDe(m.subtipus || m.nom), mod = modDe(m.modalitat), org = orgDe(m.organisme), acr = acrDe(m.acreditacio), h = Number(m.hores) || 0;
     if (tipus === 'congres') return no('No es valora l\'assistència a congressos.');
@@ -2107,13 +2121,21 @@ html{background:#f3f6fa}
         continue;
       }
       // Formació continuada: cursos, idiomes i certificats habilitants per separat
-      const cursos = l.filter(m => m.tipus === 'Formació continuada'), idiomes = l.filter(m => m.tipus === "Títols oficials d'idiomes"), certs = l.filter(m => m.tipus !== 'Formació continuada' && m.tipus !== "Títols oficials d'idiomes");
+      const cursos = l.filter(m => m.tipus === 'Formació continuada'), idiomes = l.filter(m => m.tipus === "Títols oficials d'idiomes"), MESTR = 'Mestratges i postgraus de títols propis', masters = l.filter(m => m.tipus === MESTR),
+        certs = l.filter(m => m.tipus !== 'Formació continuada' && m.tipus !== "Títols oficials d'idiomes" && m.tipus !== MESTR);
       d.apartat('Formació continuada');
       if (!cursos.length) d.text('Sense dades.');
       for (const m of cursos) d.fitxa([...base(m), ["Tipus d'activitat", m.subtipus], ["Nom de l'activitat", m.nom], ['Entitat organitzadora', m.entitat], ['Rol del subjecte', m.rol || 'Alumne o assistent'],
         ['Modalitat', MOD[m.modalitat] || m.modalitat], ["Tipus d'organisme", m.organisme], ['Activitat acreditada', m.acreditacio], ['Núm. resolució', m.resolucio], ['Temàtica', m.tematica],
         ['Data de finalització', dmy(m.data_fi || m.data_inici)], ["Nombre d'hores", num(m.hores)], ['Hores presencials', num(m.hores_pres)],
         ['Nombre de crèdits', num(m.credits)], ["Certificat d'aprofitament", m.aprofitament], ['Observacions', m.observacions]]);
+      // Mestratges i postgraus: apartat propi dins de formació continuada (la calculadora els llegeix per aquest títol)
+      if (masters.length) {
+        d.apartat(MESTR);
+        for (const m of masters) d.fitxa([...base(m), ['Nivell', m.subtipus], ["Nom de l'activitat", m.nom], ['Entitat organitzadora', m.entitat], ['Rol del subjecte', m.rol || 'Alumne o assistent'],
+          ['Modalitat', MOD[m.modalitat] || m.modalitat], ["Tipus d'organisme", m.organisme], ['Activitat acreditada', m.acreditacio], ['Núm. resolució', m.resolucio],
+          ['Temàtica', m.tematica], ['Data de finalització', dmy(m.data_fi || m.data_inici)], ["Nombre d'hores", num(m.hores)], ['Nombre de crèdits', num(m.credits)], ['Observacions', m.observacions]]);
+      }
       if (idiomes.length) {
         d.apartat("Títols oficials d'idiomes");
         for (const m of idiomes) d.fitxa([...base(m), ['Idioma', m.subtipus], ['Títol', m.nom], ['Entitat organitzadora', m.entitat], ["Data d'obtenció", dmy(m.data_fi || m.data_inici)], ['Observacions', m.observacions]]);
@@ -2848,7 +2870,7 @@ const FC_TIPUS = {
   "Carnet professional (personal d'ofici)": { ic: 'briefcase', d: "Electricista, calefactor, llauner, gas, manipulador d'aliments", sub: 'Carnet' },
   "Títols oficials d'idiomes": { ic: 'mail', d: 'Català, espanyol, anglès, francès, alemany', sub: 'Idioma', niv: NIV_IDIOMA },
   "Formació per a l'obtenció d'un títol oficial d'idiomes": { ic: 'edit', d: "Cursos per preparar un títol d'idiomes", mod: 1, niv: NIV_IDIOMA },
-  'Mestratges i postgraus de títols propis': { ic: 'award', d: 'Postgrau o mestratge propi d\'una universitat', mod: 1, sub: 'Nivell' },
+  'Mestratges i postgraus de títols propis': { ic: 'award', d: 'Postgrau o mestratge propi d\'una universitat', mod: 1, sub: 'Nivell', curs: 1 },
 };
 // Subtipus de formació continuada que no es valoren a carrera professional
 const FC_NOVAL = /Congrés|Conferència|Estada|Seminari|Xerrada/;
@@ -3095,9 +3117,9 @@ async function formMerit(codi) {
     if (!fcForm) return;
     const v = (n, on) => f.querySelectorAll(`[data-fc="${n}"]`).forEach(el => el.style.display = on ? '' : 'none');
     const t = f.tipus.value, x = FC_TIPUS[t] || {}, mod = f.querySelector('[name=modalitat]:checked')?.value || '', acr = f.querySelector('[name=acreditacio]:checked')?.value || '';
-    ['tematica', 'aprofitament'].forEach(n => v(n, esCurs()));
+    v('tematica', esCurs() || /Mestratges/.test(t)); v('aprofitament', esCurs());
     v('durada', esCurs() || !!x.mod); v('credits', esCurs() || /Mestratges/.test(t));
-    v('resolucio', esCurs() && /Consell Català|Sistema nacional|CCFCPS|SNS/i.test(acr));
+    v('resolucio', (esCurs() || /Mestratges/.test(t)) && /Consell Català|Sistema nacional|CCFCPS|SNS/i.test(acr));
     v('hores_pres', esCurs() && /semi/i.test(mod));
     f.querySelector('.lnom').textContent = esCurs() ? "Nom de l'activitat" : f.tipus.value.startsWith('Títols') ? 'Nom del títol' : 'Nom descriptiu';
     f.querySelector('.ldata').textContent = esCurs() || x.mod ? "Data d'impartició" : "Data d'obtenció";
@@ -3154,7 +3176,7 @@ async function formMerit(codi) {
       if (X.niv && !d.nivell) falta.push(['nivell', 'el nivell']);
       if (X.mod && !d.modalitat) falta.push(['modalitat', 'la modalitat']);
     }
-    if (esCurs()) [['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].forEach(([k, t]) => !d[k] && falta.push([k, t]));
+    if (esCurs() || X.curs) [['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].forEach(([k, t]) => !d[k] && falta.push([k, t]));
     if (acadForm) { if (!d.subtipus) falta.push(['subtipus', 'el subtipus']); else if (!d.nivell) falta.push(['nivell', 'el nivell']); }
     if (!d.nom.trim()) falta.push(['nom', fcForm && esCurs() ? "el nom de l'activitat" : acadForm ? 'el nom del títol' : 'el nom']);
     if (!d.entitat?.trim()) falta.push(['entitat', "l'entitat"]);

@@ -409,7 +409,7 @@ const FC_TIPUS = {
   "Carnet professional (personal d'ofici)": { ic: 'briefcase', d: "Electricista, calefactor, llauner, gas, manipulador d'aliments", sub: 'Carnet' },
   "Títols oficials d'idiomes": { ic: 'mail', d: 'Català, espanyol, anglès, francès, alemany', sub: 'Idioma', niv: NIV_IDIOMA },
   "Formació per a l'obtenció d'un títol oficial d'idiomes": { ic: 'edit', d: "Cursos per preparar un títol d'idiomes", mod: 1, niv: NIV_IDIOMA },
-  'Mestratges i postgraus de títols propis': { ic: 'award', d: 'Postgrau o mestratge propi d\'una universitat', mod: 1, sub: 'Nivell' },
+  'Mestratges i postgraus de títols propis': { ic: 'award', d: 'Postgrau o mestratge propi d\'una universitat', mod: 1, sub: 'Nivell', curs: 1 },
 };
 // Subtipus de formació continuada que no es valoren a carrera professional
 const FC_NOVAL = /Congrés|Conferència|Estada|Seminari|Xerrada/;
@@ -656,9 +656,9 @@ async function formMerit(codi) {
     if (!fcForm) return;
     const v = (n, on) => f.querySelectorAll(`[data-fc="${n}"]`).forEach(el => el.style.display = on ? '' : 'none');
     const t = f.tipus.value, x = FC_TIPUS[t] || {}, mod = f.querySelector('[name=modalitat]:checked')?.value || '', acr = f.querySelector('[name=acreditacio]:checked')?.value || '';
-    ['tematica', 'aprofitament'].forEach(n => v(n, esCurs()));
+    v('tematica', esCurs() || /Mestratges/.test(t)); v('aprofitament', esCurs());
     v('durada', esCurs() || !!x.mod); v('credits', esCurs() || /Mestratges/.test(t));
-    v('resolucio', esCurs() && /Consell Català|Sistema nacional|CCFCPS|SNS/i.test(acr));
+    v('resolucio', (esCurs() || /Mestratges/.test(t)) && /Consell Català|Sistema nacional|CCFCPS|SNS/i.test(acr));
     v('hores_pres', esCurs() && /semi/i.test(mod));
     f.querySelector('.lnom').textContent = esCurs() ? "Nom de l'activitat" : f.tipus.value.startsWith('Títols') ? 'Nom del títol' : 'Nom descriptiu';
     f.querySelector('.ldata').textContent = esCurs() || x.mod ? "Data d'impartició" : "Data d'obtenció";
@@ -715,7 +715,7 @@ async function formMerit(codi) {
       if (X.niv && !d.nivell) falta.push(['nivell', 'el nivell']);
       if (X.mod && !d.modalitat) falta.push(['modalitat', 'la modalitat']);
     }
-    if (esCurs()) [['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].forEach(([k, t]) => !d[k] && falta.push([k, t]));
+    if (esCurs() || X.curs) [['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].forEach(([k, t]) => !d[k] && falta.push([k, t]));
     if (acadForm) { if (!d.subtipus) falta.push(['subtipus', 'el subtipus']); else if (!d.nivell) falta.push(['nivell', 'el nivell']); }
     if (!d.nom.trim()) falta.push(['nom', fcForm && esCurs() ? "el nom de l'activitat" : acadForm ? 'el nom del títol' : 'el nom']);
     if (!d.entitat?.trim()) falta.push(['entitat', "l'entitat"]);

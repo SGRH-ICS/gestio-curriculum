@@ -101,13 +101,21 @@
         continue;
       }
       // Formació continuada: cursos, idiomes i certificats habilitants per separat
-      const cursos = l.filter(m => m.tipus === 'Formació continuada'), idiomes = l.filter(m => m.tipus === "Títols oficials d'idiomes"), certs = l.filter(m => m.tipus !== 'Formació continuada' && m.tipus !== "Títols oficials d'idiomes");
+      const cursos = l.filter(m => m.tipus === 'Formació continuada'), idiomes = l.filter(m => m.tipus === "Títols oficials d'idiomes"), MESTR = 'Mestratges i postgraus de títols propis', masters = l.filter(m => m.tipus === MESTR),
+        certs = l.filter(m => m.tipus !== 'Formació continuada' && m.tipus !== "Títols oficials d'idiomes" && m.tipus !== MESTR);
       d.apartat('Formació continuada');
       if (!cursos.length) d.text('Sense dades.');
       for (const m of cursos) d.fitxa([...base(m), ["Tipus d'activitat", m.subtipus], ["Nom de l'activitat", m.nom], ['Entitat organitzadora', m.entitat], ['Rol del subjecte', m.rol || 'Alumne o assistent'],
         ['Modalitat', MOD[m.modalitat] || m.modalitat], ["Tipus d'organisme", m.organisme], ['Activitat acreditada', m.acreditacio], ['Núm. resolució', m.resolucio], ['Temàtica', m.tematica],
         ['Data de finalització', dmy(m.data_fi || m.data_inici)], ["Nombre d'hores", num(m.hores)], ['Hores presencials', num(m.hores_pres)],
         ['Nombre de crèdits', num(m.credits)], ["Certificat d'aprofitament", m.aprofitament], ['Observacions', m.observacions]]);
+      // Mestratges i postgraus: apartat propi dins de formació continuada (la calculadora els llegeix per aquest títol)
+      if (masters.length) {
+        d.apartat(MESTR);
+        for (const m of masters) d.fitxa([...base(m), ['Nivell', m.subtipus], ["Nom de l'activitat", m.nom], ['Entitat organitzadora', m.entitat], ['Rol del subjecte', m.rol || 'Alumne o assistent'],
+          ['Modalitat', MOD[m.modalitat] || m.modalitat], ["Tipus d'organisme", m.organisme], ['Activitat acreditada', m.acreditacio], ['Núm. resolució', m.resolucio],
+          ['Temàtica', m.tematica], ['Data de finalització', dmy(m.data_fi || m.data_inici)], ["Nombre d'hores", num(m.hores)], ['Nombre de crèdits', num(m.credits)], ['Observacions', m.observacions]]);
+      }
       if (idiomes.length) {
         d.apartat("Títols oficials d'idiomes");
         for (const m of idiomes) d.fitxa([...base(m), ['Idioma', m.subtipus], ['Títol', m.nom], ['Entitat organitzadora', m.entitat], ["Data d'obtenció", dmy(m.data_fi || m.data_inici)], ['Observacions', m.observacions]]);
