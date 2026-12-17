@@ -1084,8 +1084,8 @@ html{background:#f3f6fa}
   /* credits: crèdits de formació continuada valorats (si no s'indiquen, no es comprova el mínim). */
   function resultatNivell(state, n, credits) {
     const niv = NIVELLS.find(x => x.n === n), sp = serveisPrestats(state.vinculacions);
-    if (!/fix/i.test(state.actual.vinculacio)) return { estat: 'Exclòs', motiu: "No reuneix els requisits de participació: cal nomenament d'estatutari fix." };
-    if (sp.anysDecimals < niv.anys) return { estat: 'Denegat', motiu: `No arriba als ${niv.anys} anys de serveis prestats que demana el nivell ${n} (en té ${sp.anys}).` };
+    /* Exclòs: només si no arriba als anys de serveis del nivell. Denegat: només per crèdits. Ho pot demanar qualsevol professional. */
+    if (sp.anysDecimals < niv.anys) return { estat: 'Exclòs', motiu: `No arriba als ${niv.anys} anys de serveis prestats que demana el nivell ${n} (en té ${sp.anys}).` };
     if (credits != null && credits < 7) return { estat: 'Denegat', motiu: `No arriba al mínim de 7 crèdits de formació continuada (en té ${String(Math.round(credits * 100) / 100).replace('.', ',')}).` };
     return { estat: 'Atorgat', motiu: '' };
   }
@@ -1098,10 +1098,10 @@ html{background:#f3f6fa}
     'Facultatius': ['Metge/essa', 'Farmacèutic/a', 'Psicòleg/òloga clínic/a'],
   };
   const NIVELLS = [
-    { n: 1, anys: 5, text: "Nomenament d'estatutari fix i 5 anys, o més, de serveis prestats amb vinculació de propietat o temporal." },
-    { n: 2, anys: 11, text: "Nomenament d'estatutari fix i 11 anys, o més, de serveis prestats amb vinculació de propietat o temporal." },
-    { n: 3, anys: 18, text: "Nomenament d'estatutari fix i 18 anys, o més, de serveis prestats amb vinculació de propietat o temporal." },
-    { n: 4, anys: 25, text: "Nomenament d'estatutari fix i 25 anys, o més, de serveis prestats amb vinculació de propietat o temporal." },
+    { n: 1, anys: 5, text: "5 anys, o més, de serveis prestats amb vinculació de propietat o temporal." },
+    { n: 2, anys: 11, text: "11 anys, o més, de serveis prestats amb vinculació de propietat o temporal." },
+    { n: 3, anys: 18, text: "18 anys, o més, de serveis prestats amb vinculació de propietat o temporal." },
+    { n: 4, anys: 25, text: "25 anys, o més, de serveis prestats amb vinculació de propietat o temporal." },
   ];
   const ESTATS_SOL = { REG: 'Pendent de resolució', PROV: 'Resolució provisional', RES: 'Resolució definitiva', REN: 'Renunciada' };
 
@@ -1158,9 +1158,7 @@ html{background:#f3f6fa}
 
   function compleix(state, n) {
     const niv = NIVELLS.find(x => x.n === n), sp = serveisPrestats(state.vinculacions);
-    const fix = /fix/i.test(state.actual.vinculacio);
     const motius = [];
-    if (!fix) motius.push("cal nomenament d'estatutari fix");
     if (sp.anysDecimals < niv.anys) motius.push(`cal ${niv.anys} anys de serveis (en tens ${sp.anys})`);
     return { ok: !motius.length, motius };
   }
