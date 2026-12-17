@@ -399,6 +399,25 @@ const CAMPS = { entitat: ['Entitat / centre', 'text', true], data_inici: ["Data 
   resolucio: ['Núm. resolució acreditació', 'text'], aprofitament: ["Certificat d'aprofitament", 'select', false, ['Sí', 'No']],
   hores_pres: ['Hores presencials (semipresencial)', 'number'], tematica: ['Temàtica', 'text'] };
 const ROLS = ['Alumne o assistent', 'Docent', 'Ponent', 'Organitzador/a', 'Tutor/a'];
+/* Tipologia de formació continuada (com al sistema original, però amb targetes i botons) */
+const NIV_IDIOMA = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const MODS_FC = [['Presencial', '0,08 cr/h'], ['Semi-presencial', 'part i part'], ['On-line', "0,06 cr/h amb aprofitament"], ['On-line semi-presencial', 'part i part'], ['Distància', "0,06 cr/h amb aprofitament"]];
+const FC_TIPUS = {
+  'Formació continuada': { ic: 'book', d: 'Cursos, tallers, jornades, sessions clíniques…', top: 1, sub: 'Subtipus', mod: 1, curs: 1 },
+  'Formació certificats habilitants': { ic: 'idcard', d: 'ACTIC, habilitacions, prevenció de riscos, radiodiagnòstic…', sub: 'Subtipus', llarg: 1 },
+  'Diploma de Sanitat': { ic: 'award', d: 'Diploma de Sanitat', mod: 1 },
+  "Carnet professional (personal d'ofici)": { ic: 'briefcase', d: "Electricista, calefactor, llauner, gas, manipulador d'aliments", sub: 'Carnet' },
+  "Títols oficials d'idiomes": { ic: 'mail', d: 'Català, espanyol, anglès, francès, alemany', sub: 'Idioma', niv: NIV_IDIOMA },
+  "Formació per a l'obtenció d'un títol oficial d'idiomes": { ic: 'edit', d: "Cursos per preparar un títol d'idiomes", mod: 1, niv: NIV_IDIOMA },
+  'Mestratges i postgraus de títols propis': { ic: 'award', d: 'Postgrau o mestratge propi d\'una universitat', mod: 1, sub: 'Nivell' },
+};
+// Subtipus de formació continuada que no es valoren a carrera professional
+const FC_NOVAL = /Congrés|Conferència|Estada|Seminari|Xerrada/;
+const FC_ACRED = /Sessió clínica|Jornada/;
+const ORGANISMES = ['Administració Local', 'Administració pública estatal o autonòmica', 'Agències i/o fundacions privades', "Agències i/o fundacions públiques (incloses les fundacions participades per l'ICS)", 'Altres entitats', 'Centres docents oficials',
+  'Col·legis i associacions professionals', 'Serveis i/o departaments de centres sanitaris', 'Entitats del sector sanitari', 'Escoles de negocis', "Gerència ICS/Direcció IES (i equivalents de l'Estat Espanyol i la UE)", 'Organitzacions sindicals / Organitzacions empresarials', 'Universitats i escoles universitàries'];
+const ACREDITACIONS = ['Administració pública estatal o autonòmica', "Autoritzada o declarada d'interès sanitari", 'Entitats europees o internacionals', 'Finançada per AFEDAP (FFC/AFCAP)', 'Finançat amb altres fons públics (FORCEM, FSE,....)',
+  'Òrgans acreditadors de formació continuada no sanitària', 'Òrgans acreditadors del Consell Català de Formació de les Professions Sanitàries', 'Òrgans acreditadors del Sistema nacional de Salud', 'Universitat i escoles universitàries', 'El mateix organisme', 'No acreditada, avalada ni finançada'];
 const TEMATIQUES = [
   ['Assistencial', ['Atenció al pacient crític i urgències', 'Suport vital i reanimació cardiopulmonar', "Cures d'infermeria", 'Farmacologia i ús del medicament', 'Seguretat del pacient', 'Control de la infecció', 'Salut mental', 'Pediatria', 'Geriatria i atenció a la cronicitat', 'Atenció primària i comunitària', 'Diagnòstic per la imatge', 'Laboratori clínic', 'Rehabilitació', 'Altres temes assistencials']],
   ['No assistencial', ['Dret', 'Gestió i administració', "Sistemes d'informació i tecnologies de la informació", 'Ofimàtica', 'Idiomes', 'Prevenció de riscos laborals', 'Qualitat', 'Comunicació', 'Habilitats personals i lideratge', 'Igualtat', 'Docència i recerca', 'Protecció de dades i normativa', 'Altres temes no assistencials']],
@@ -547,12 +566,10 @@ async function formMerit(codi) {
     <div class="astep"><span class="an">3</span><div><h4>Document acreditatiu</h4><p>Adjunta el títol o el resguard de pagament de les taxes.</p></div></div>` : '';
   const cos = acadForm ? cosAcad : fcForm ? `
     <h4 class="fsec">Tipologia de l'element</h4>
-    ${fila("Tipus d'element", `<select class="in" name="tipus">${Object.keys(tipusCat).map(t => `<option ${t === m.tipus ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`, 1)}
-    ${fila('Subtipus', '<select class="in" name="subtipus"></select>', 1)}
-    ${fila('Modalitat', sel('modalitat', CAMPS.modalitat[3], m.modalitat === 'En línia' ? 'On-line' : m.modalitat), 1, ' data-fc="modalitat"')}
-    ${fila('Paper subjecte', sel('rol', ROLS, m.rol || 'Alumne o assistent', false), 1, ' data-fc="rol"')}
-    ${fila('Tipus organisme', sel('organisme', CAMPS.organisme[3], m.organisme), 1, ' data-fc="organisme"')}
-    ${fila('Activitat acreditada, avalada i/o finançada per', sel('acreditacio', CAMPS.acreditacio[3], m.acreditacio), 1, ' data-fc="acreditacio"')}
+    <div class="al fcl">Tipus d'element <span class="req">*</span></div>
+    <div class="fctip" data-k="tipus">${Object.keys(tipusCat).sort((a, b) => (FC_TIPUS[b]?.top || 0) - (FC_TIPUS[a]?.top || 0)).map(t => { const x = FC_TIPUS[t] || { ic: 'book', d: '' };
+      return `<label class="asub fct"><input type="radio" name="tipus" value="${esc(t)}" ${t === m.tipus ? 'checked' : ''}><span class="aic">${ic(x.ic)}</span><span class="atx"><b>${esc(t)}</b><small>${esc(x.d)}</small></span>${x.top ? '<span class="fctop">Més habitual</span>' : ''}<span class="ack">${ic('check')}</span></label>`; }).join('')}</div>
+    <div id="fcdet" class="fcdet"></div>
     ${fila("Núm. resolució d'acreditació", `<input class="in" name="resolucio" maxlength="60" value="${esc(m.resolucio || '')}" placeholder="Ex.: 09/012345-MD/2024">`, 0, ' data-fc="resolucio"')}
     <div data-fc="tematica"><h4 class="fsec">Classificació temàtica</h4>${fila('Temàtica', temSel, 1)}</div>
     <h4 class="fsec">Dades</h4>
@@ -600,20 +617,56 @@ async function formMerit(codi) {
     el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
   };
   if (acadForm) { f.querySelectorAll('[name=subtipus]').forEach(r => r.onchange = () => { m.nivell = ''; pintaNiv(); f.querySelector('#asubs').classList.remove('inerr'); }); pintaNiv(); }
-  const omple = () => { if (acadForm) return; sub.innerHTML = tipusCat[f.tipus.value].map(x => `<option ${x === m.subtipus ? 'selected' : ''}>${esc(x)}</option>`).join(''); };
+  // Formació continuada: botons per a cada camp, segons el tipus d'element triat
+  const radios = (k, opts, val, cls = 'fcch', tag = () => '') => { const l = val && !opts.some(o => (Array.isArray(o) ? o[0] : o) === val) ? [...opts, val] : opts;
+    return `<div class="${cls}" data-k="${k}">${l.map(o => { const [v, h] = Array.isArray(o) ? o : [o, '']; return cls === 'fcch'
+      ? `<label class="fcc"><input type="radio" name="${k}" value="${esc(v)}" ${v === val ? 'checked' : ''}><span>${esc(v)}${h ? `<small>${esc(h)}</small>` : ''}${tag(v)}</span></label>`
+      : `<label class="apill"><input type="radio" name="${k}" value="${esc(v)}" ${v === val ? 'checked' : ''}><span class="ard"></span><span class="atxt">${esc(v)}</span></label>`; }).join('')}</div>`; };
+  const bloc = (t, html, req = 1, x = '') => `<div class="fcb"${x}><div class="al fcl">${t}${req ? ' <span class="req">*</span>' : ''}</div>${html}</div>`;
+  const llegeix = () => { if (!fcForm) return; ['subtipus', 'modalitat', 'rol', 'organisme', 'acreditacio', 'nivell'].forEach(k => { const el = f.querySelector(`[name="${k}"]:checked`); if (el) m[k] = el.value; }); };
+  const pintaDet = () => {
+    const t = f.tipus.value, x = FC_TIPUS[t] || {}, subs = tipusCat[t] || [], el = $('#fcdet');
+    f.querySelectorAll('.fct').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+    if (!t) { el.innerHTML = '<p class="hint">Tria el tipus d\'element per continuar.</p>'; return; }
+    const tagFC = v => t !== 'Formació continuada' ? '' : FC_NOVAL.test(v) ? '<em class="fcno">No puntua a carrera</em>' : FC_ACRED.test(v) ? '<em class="fcac">Només acreditada</em>' : '';
+    el.innerHTML = (x.sub ? bloc(x.sub, radios('subtipus', subs, subs.includes(m.subtipus) ? m.subtipus : subs.length === 1 ? subs[0] : '', x.llarg ? 'fcls' : 'fcch', tagFC))
+        : `<input type="hidden" name="subtipus" value="${esc(subs[0] || t)}">`)
+      + (x.niv ? bloc('Nivell', radios('nivell', x.niv, m.nivell)) : '')
+      + (x.mod ? bloc('Modalitat', radios('modalitat', t === 'Formació continuada' ? MODS_FC : MODS_FC.map(o => o[0]), m.modalitat === 'En línia' ? 'On-line' : m.modalitat)) : '')
+      + (x.curs ? bloc('Paper subjecte', radios('rol', ROLS, m.rol || 'Alumne o assistent'))
+        + bloc('Tipus organisme', radios('organisme', ORGANISMES, m.organisme, 'fcls'))
+        + bloc('Activitat acreditada, avalada i/o finançada per', radios('acreditacio', ACREDITACIONS, m.acreditacio, 'fcls'))
+        + '<div class="fcval" id="fcval"></div>' : '');
+    el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+  };
+  // Previsió: si el validen (C), quants crèdits comptaria per a carrera professional
+  const previsio = () => {
+    const el = $('#fcval'); if (!el) return; llegeix();
+    const d = formData(f), h = d.durada === '' ? 0 : d.durada_unitat === 'Minuts' ? d.durada / 60 : Number(d.durada);
+    if (!d.subtipus || !d.modalitat || !d.organisme || !d.acreditacio) { el.className = 'fcval'; el.innerHTML = `${ic('info')}<span>Quan ho hagis triat tot, aquí veuràs si comptarà per a carrera professional.</span>`; return; }
+    const r = CARRERA.valora({ ...d, apartat: 'fc', estat: 'C', hores: h, aprofitament: f.aprofitament.checked ? 'Sí' : 'No' }, (CP && CP.info && CP.info.categoria) || '');
+    el.className = 'fcval ' + (r.ok ? 'ok' : 'ko');
+    el.innerHTML = r.ok ? `${ic('check')}<span><b>Comptarà per a carrera:</b> ${String(r.cr.toFixed(2)).replace('.', ',')} crèdits${r.trans ? ' (temàtica transversal)' : ''} quan estigui validat (C). <small>${esc(r.calc)}</small></span>`
+      : `${ic('x')}<span><b>No puntuarà per a carrera.</b> ${esc(r.motiu)}</span>`;
+  };
+  const omple = () => { if (acadForm) return; if (fcForm) { llegeix(); return pintaDet(); } sub.innerHTML = tipusCat[f.tipus.value].map(x => `<option ${x === m.subtipus ? 'selected' : ''}>${esc(x)}</option>`).join(''); };
   // Camps propis dels cursos de formació continuada (no dels idiomes ni dels certificats)
   const esCurs = () => fcForm && f.tipus.value === 'Formació continuada';
   const visFC = () => {
     if (!fcForm) return;
     const v = (n, on) => f.querySelectorAll(`[data-fc="${n}"]`).forEach(el => el.style.display = on ? '' : 'none');
-    ['modalitat', 'rol', 'organisme', 'acreditacio', 'tematica', 'durada', 'credits', 'aprofitament'].forEach(n => v(n, esCurs()));
-    v('resolucio', esCurs() && /CCFCPS|SNS/.test(f.acreditacio.value));
-    v('hores_pres', esCurs() && f.modalitat.value === 'Semipresencial');
+    const t = f.tipus.value, x = FC_TIPUS[t] || {}, mod = f.querySelector('[name=modalitat]:checked')?.value || '', acr = f.querySelector('[name=acreditacio]:checked')?.value || '';
+    ['tematica', 'aprofitament'].forEach(n => v(n, esCurs()));
+    v('durada', esCurs() || !!x.mod); v('credits', esCurs() || /Mestratges/.test(t));
+    v('resolucio', esCurs() && /Consell Català|Sistema nacional|CCFCPS|SNS/i.test(acr));
+    v('hores_pres', esCurs() && /semi/i.test(mod));
     f.querySelector('.lnom').textContent = esCurs() ? "Nom de l'activitat" : f.tipus.value.startsWith('Títols') ? 'Nom del títol' : 'Nom descriptiu';
-    f.querySelector('.ldata').textContent = esCurs() ? "Data d'impartició" : "Data d'obtenció";
+    f.querySelector('.ldata').textContent = esCurs() || x.mod ? "Data d'impartició" : "Data d'obtenció";
+    previsio();
   };
-  if (!acadForm) f.tipus.onchange = () => { omple(); visFC(); }; omple(); visFC();
-  if (fcForm) { f.acreditacio.onchange = visFC; f.modalitat.onchange = visFC; }
+  if (fcForm) { f.addEventListener('change', e => { if (e.target.name === 'tipus') omple(); visFC(); }); f.addEventListener('input', previsio); }
+  else if (!acadForm) f.tipus.onchange = () => { omple(); visFC(); };
+  omple(); visFC();
   let fitxer = null, treuDoc = false; const drop = $('#drop'), inp = $('#file');
   const pintaDoc = () => {
     const nom = fitxer ? fitxer.name : !treuDoc && m.doc_nom;
@@ -638,7 +691,7 @@ async function formMerit(codi) {
   const avisa = (msg, camps = []) => {
     f.querySelectorAll('.inerr').forEach(el => el.classList.remove('inerr'));
     showErr(f, msg); toast(msg);
-    const els = camps.map(c => c === 'subtipus' && acadForm ? f.querySelector('#asubs') : c === 'nivell' ? f.querySelector('.anivs') : f.querySelector(`[name="${c}"]`)).filter(Boolean);
+    const els = camps.map(c => c === 'subtipus' && acadForm ? f.querySelector('#asubs') : c === 'nivell' && acadForm ? f.querySelector('.anivs') : f.querySelector(`[data-k="${c}"]`) || f.querySelector(`[name="${c}"]`)).filter(Boolean);
     els.forEach(el => el.classList.add('inerr'));
     if (els[0]) { els[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); els[0].focus({ preventScroll: true }); }
   };
@@ -649,10 +702,20 @@ async function formMerit(codi) {
     if (fcForm) {
       d.aprofitament = f.aprofitament.checked ? 'Sí' : 'No';
       d.hores = d.durada === '' ? '' : d.durada_unitat === 'Minuts' ? Math.round(d.durada / 60 * 100) / 100 : d.durada;
-      if (!esCurs()) ['durada_unitat', 'modalitat', 'rol', 'organisme', 'acreditacio', 'resolucio', 'tematica', 'durada', 'hores_pres', 'credits', 'aprofitament'].forEach(k => d[k] = '');
+      // Buida els camps que no corresponen al tipus triat
+      const ocult = n => [...f.querySelectorAll(`[data-fc="${n}"]`)].every(el => el.style.display === 'none');
+      ['modalitat', 'rol', 'organisme', 'acreditacio', 'nivell'].forEach(k => { if (!f.querySelector(`[name="${k}"]`)) d[k] = ''; });
+      ['resolucio', 'tematica', 'durada', 'hores_pres', 'credits', 'aprofitament'].forEach(k => { if (ocult(k)) d[k] = ''; });
+      if (ocult('durada')) d.durada_unitat = d.hores = '';
     }
-    const falta = [];
-    if (esCurs()) [['modalitat', 'la modalitat'], ['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].forEach(([k, t]) => !d[k] && falta.push([k, t]));
+    const falta = [], X = FC_TIPUS[d.tipus] || {};
+    if (fcForm) {
+      if (!d.tipus) falta.push(['tipus', "el tipus d'element"]);
+      if (X.sub && !d.subtipus) falta.push(['subtipus', X.sub === 'Subtipus' ? 'el subtipus' : X.sub === 'Idioma' ? "l'idioma" : X.sub === 'Carnet' ? 'el carnet' : 'el nivell']);
+      if (X.niv && !d.nivell) falta.push(['nivell', 'el nivell']);
+      if (X.mod && !d.modalitat) falta.push(['modalitat', 'la modalitat']);
+    }
+    if (esCurs()) [['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].forEach(([k, t]) => !d[k] && falta.push([k, t]));
     if (acadForm) { if (!d.subtipus) falta.push(['subtipus', 'el subtipus']); else if (!d.nivell) falta.push(['nivell', 'el nivell']); }
     if (!d.nom.trim()) falta.push(['nom', fcForm && esCurs() ? "el nom de l'activitat" : acadForm ? 'el nom del títol' : 'el nom']);
     if (!d.entitat?.trim()) falta.push(['entitat', "l'entitat"]);

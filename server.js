@@ -122,9 +122,13 @@ const NIVELLS_ACAD = {
 const APARTATS = {
   acad: { 'Formació reglada': ['Títol acadèmic oficial', 'Homologació de títol oficial', "Curs d'anivellació de ATS a DUI", 'Estudis de Doctorat'] },
   exp:  { 'Serveis prestats': ['Institució sanitària pública', 'Institució sanitària concertada', 'Sector privat', 'Estranger / UE'] },
-  fc:   { 'Formació continuada': ['Curs', 'Taller', 'Jornada', 'Congrés', 'Sessió clínica'],
-          'Formació certificats habilitants': ['Certificat ACTIC (Competències en tecnologies de la comunicació i la informació)', 'Altres certificats habilitants'],
-          "Títols oficials d'idiomes": ['Català', 'Castellà', 'Anglès', 'Francès', 'Altres'] },
+  fc:   { 'Formació continuada': ['Curs', 'Taller', 'Sessió clínica', 'Congrés/Meeting', 'Conferència', 'Estada formativa / formació Inter centres', 'Jornada', 'Seminari', 'Xerrada/Col·loqui/Taula rodona'],
+          'Formació certificats habilitants': ["Prova ACOE / ECOE (prova d'avaluació de competències objectiva i estructurada)", 'Certificat ACTIC (Competències en tecnologies de la comunicació i la informació)', 'Habilitació com a Logopeda del SNS', 'Habilitació com a metge de família del SNS (RD853/1993 i altra normativa aplicable)', "Diploma de Metge d'Empresa", "Diploma d'assistència obstètrica (Matrona), segons decret de 18/01/1957, modificat pel RD 2287/1980", 'Capacitació en Medicina del Treball per a ATS/DUI', "Diploma d'ATS d'empresa", 'Formació de tècnic de prevenció de nivell bàsic (RD 39/1997)', 'Formació de tècnic de prevenció de nivell intermedi (RD 39/1997)', 'Formació de tècnic de prevenció de nivell superior (RD 39/1997)', 'Especialitats de prevenció de riscos laborals (RD 39/1997)', "Director/supervisor d'instal·lacions de Radiodiagnòstic", "Operador d'instal·lacions de Radiodiagnòstic", "Supervisor d'instal·lacions Radiactives", "Operador d'instal·lacions Radiactives", 'C.A.P. (Certificat Aptitud Pedagògica)', 'Altres habilitacions i certificats de professionalitat'],
+          'Diploma de Sanitat': ['Diploma de Sanitat'],
+          "Carnet professional (personal d'ofici)": ["Carnet d'electricista", 'Carnet de calefactor', 'Carnet de llauner', 'Carnet de gas', "Carnet de manipulador d'aliments"],
+          "Títols oficials d'idiomes": ['Català', 'Espanyol', 'Anglès', 'Francès', 'Alemany'],
+          "Formació per a l'obtenció d'un títol oficial d'idiomes": ["Formació per a l'obtenció d'un títol oficial d'idiomes"],
+          'Mestratges i postgraus de títols propis': ['Postgrau', 'Mestratge'] },
   doc:  { 'Docència': ['Tutoria de pràctiques', 'Docent en activitat acreditada', 'Professor/a associat/da', 'Tutor/a de residents'] },
   rec:  { 'Recerca': ['Article en revista', 'Comunicació oral', 'Pòster', 'Projecte de recerca', 'Tesi doctoral', 'Capítol de llibre'] },
   alt:  { 'Altres coneixements': ['Informàtica', 'Idiomes (no oficial)', 'Gestió', 'Altres'] },
@@ -243,7 +247,7 @@ function dadesMerit(b, res) {
     modalitat: txt(b.modalitat, 30), observacions: txt(b.observacions, 1000),
     organisme: txt(b.organisme, 100), acreditacio: txt(b.acreditacio, 100), resolucio: txt(b.resolucio, 60), aprofitament: txt(b.aprofitament, 3),
     hores_pres: b.hores_pres === '' || b.hores_pres == null ? null : Number(b.hores_pres), tematica: txt(b.tematica, 150),
-    rol: txt(b.rol, 40), durada: b.durada === '' || b.durada == null ? null : Number(b.durada), durada_unitat: txt(b.durada_unitat, 10), nivell: apartat === 'acad' ? txt(b.nivell, 120) : '',
+    rol: txt(b.rol, 40), durada: b.durada === '' || b.durada == null ? null : Number(b.durada), durada_unitat: txt(b.durada_unitat, 10), nivell: apartat === 'acad' || apartat === 'fc' ? txt(b.nivell, 120) : '',
     estat_manual: ESTATS[b.estat_manual] ? b.estat_manual : '' };
   if (apartat === 'fc' && tipus === 'Formació continuada') {
     const falta = [['modalitat', 'la modalitat'], ['rol', 'el paper del subjecte'], ['organisme', "el tipus d'organisme"], ['acreditacio', "qui acredita l'activitat"], ['tematica', 'la temàtica']].filter(([k]) => !d[k]).map(([, t]) => t);

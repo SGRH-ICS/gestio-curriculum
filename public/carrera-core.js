@@ -156,7 +156,9 @@
   const tipusDe = t => { t = nrm(t); return /sessi/.test(t) ? 'sessio' : /jornad/.test(t) ? 'jornada' : /curs|taller/.test(t) ? 'curs' : /congr/.test(t) ? 'congres' : ''; };
   const modDe = t => { t = nrm(t); return /semi/.test(t) ? 'semi' : /video/.test(t) ? 'video' : /on-?line|distanc|virtual/.test(t) ? 'online' : /presencial/.test(t) ? 'pres' : ''; };
   function orgDe(t) { t = nrm(t);
-    if (/fundaci.*conveni.*universitat/.test(t)) return 'FUNDU'; if (/\bics\b|institut catala de la salut/.test(t)) return 'ICS'; if (/universitat|universidad/.test(t)) return 'UNI';
+    if (/serveis.*departament|departaments? de centres sanitaris/.test(t)) return 'DEPT';
+    if (/fundaci.*conveni.*universitat/.test(t)) return 'FUNDU'; if (/^(agenci|fundaci)/.test(t)) return /privad/.test(t) ? 'AGPRIV' : 'AGPUB';
+    if (/\bics\b|institut catala de la salut/.test(t)) return 'ICS'; if (/universitat|universidad/.test(t)) return 'UNI';
     if (/local/.test(t)) return 'LOC'; if (/(agenci|fundaci).*privad/.test(t)) return 'AGPRIV'; if (/(agenci|fundaci)/.test(t)) return 'AGPUB'; if (/centres? docents?/.test(t)) return 'CDO';
     if (/colegi|col legi|collegi/.test(t)) return 'COL'; if (/sindica/.test(t)) return 'SIND'; if (/escol.*negoci/.test(t)) return 'ESC'; if (/sector sanitari/.test(t)) return 'ESS';
     if (/instituci.*sanitari/.test(t)) return 'INST'; if (/administraci/.test(t)) return 'ADMP'; if (/altres/.test(t)) return 'ALT'; return ''; }
@@ -181,6 +183,7 @@
     const tipus = tipusDe(m.subtipus || m.nom), mod = modDe(m.modalitat), org = orgDe(m.organisme), acr = acrDe(m.acreditacio), h = Number(m.hores) || 0;
     if (tipus === 'congres') return no('No es valora l\'assistència a congressos.');
     if (!tipus) return no(`Tipus «${m.subtipus}»: no es valora.`);
+    if (org === 'DEPT') return no('No es valoren les activitats organitzades per serveis o departaments de centres sanitaris.');
     if (!org) return no(`Organisme «${m.organisme || '—'}»: no és valorable.`);
     if (!acr) return no(`Acreditació «${m.acreditacio || '—'}»: no és valorable.`);
     if ((tipus === 'jornada' || tipus === 'sessio') && acr !== 'CCFC' && acr !== 'SNS') return no(`Les ${tipus === 'jornada' ? 'jornades' : 'sessions clíniques'} només es valoren si estan acreditades pel CCFCPS o el SNS.`);
