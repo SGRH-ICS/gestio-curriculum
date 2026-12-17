@@ -73,13 +73,13 @@ async function sbApi(path, opts) {
 async function sbCarrega() {
   const r = await rpc('rrhh_llegeix', { p_token: sbToken() }), d = r.dades || {};
   return { usuaris: [{ ...r.perfil, id: 1, dni: r.dni }], merits: (d.merits || []).map(m => ({ ...m, usuari: 1 })), seq: d.seq || 6500000, sessio: r.dni,
-    carrera: d.carrera ? { 1: d.carrera } : {}, borsa: d.borsa ? { 1: d.borsa } : {}, conv: d.conv ? { 1: d.conv } : {}, formacio: d.formacio ? { 1: d.formacio } : {}, trasllat: d.trasllat ? { 1: d.trasllat } : {} };
+    carrera: d.carrera ? { 1: d.carrera } : {}, borsa: d.borsa ? { 1: d.borsa } : {}, conv: d.conv ? { 1: d.conv } : {}, formacio: d.formacio ? { 1: d.formacio } : {}, trasllat: d.trasllat ? { 1: d.trasllat } : {}, cites: d.cites ? { 1: d.cites } : {} };
 }
 async function sbDesa(db) {
   const tok = sbToken();
   for (const m of db.merits) if (m.doc_dades) { await rpc('rrhh_doc_desa', { p_token: tok, p_codi: m.codi, p_nom: m.doc_nom, p_dades: m.doc_dades }); m.doc_dades = null; }
   const { id, dni, ...perfil } = db.usuaris[0];
-  await rpc('rrhh_desa', { p_token: tok, p_perfil: perfil, p_dades: { merits: db.merits.map(({ usuari, doc_dades, ...m }) => m), seq: db.seq, carrera: db.carrera[1] || null, borsa: db.borsa[1] || null, conv: db.conv[1] || null, formacio: db.formacio[1] || null, trasllat: db.trasllat[1] || null } });
+  await rpc('rrhh_desa', { p_token: tok, p_perfil: perfil, p_dades: { merits: db.merits.map(({ usuari, doc_dades, ...m }) => m), seq: db.seq, carrera: db.carrera[1] || null, borsa: db.borsa[1] || null, conv: db.conv[1] || null, formacio: db.formacio[1] || null, trasllat: db.trasllat[1] || null, cites: (db.cites || {})[1] || null } });
 }
 
 function demoDB() { return store.get() || { usuaris: [], merits: [], seq: 6500000, sessio: null }; }
@@ -215,6 +215,13 @@ async function api(path, opts = {}) {
 async function rutes(db, u, p, url, b, method, desa) {
   if (p === '/api/jo' && method === 'GET') return perfilDemo(u);
   if (p === '/api/jo' && method === 'PUT') { Object.assign(u, dadesU(b)); desa(); return perfilDemo(u); }
+  if (p === '/api/cites') {
+    db.cites = db.cites || {};
+    const st = db.cites[u.id] || CITA.seed();
+    if (method === 'GET') return st;
+    const resultat = CITA.aplica(st, b.accio, b.dades, db.merits.filter(m => m.usuari === u.id).map(m => m.codi)); db.cites[u.id] = st; desa();
+    return { ...st, resultat };
+  }
   if (p === '/api/trasllat') {
     db.trasllat = db.trasllat || {};
     const st = db.trasllat[u.id] || TRAS.seed();

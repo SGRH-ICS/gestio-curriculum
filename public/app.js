@@ -1201,8 +1201,8 @@ function cpNivells(app, titol) {
 
 /* =================== Selecció temporal (borsa de treball) =================== */
 let BS = null, BT = { tab: 'sollicitud', sub: 'gerencia' }, BSEL = new Set();
-const BTABS = { personals: 'Dades personals', sollicitud: 'Dades sol·licitud', preferencies: 'Les meves preferències', consultes: 'Consultes' };
-const BSUBS = { sollicitud: { gerencia: 'Gerència territorial', categoria: 'Categoria', estat: 'Activar/Desactivar sol·licitud' }, preferencies: { centres: 'Centre de treball', disponibilitat: 'Disponibilitat' } };
+const BTABS = { personals: 'Dades personals', sollicitud: 'Dades sol·licitud', preferencies: 'Les meves preferències', consultes: 'Consultes', cita: 'Cita prèvia' };
+const BSUBS = { sollicitud: { gerencia: 'Gerència territorial', categoria: 'Categoria', estat: 'Activar/Desactivar sol·licitud' }, preferencies: { centres: 'Centre de treball', disponibilitat: 'Disponibilitat' }, cita: { meves: 'Les meves cites', nova: 'Demanar cita' } };
 const borsaMenu = () => [['Inici', '#/inici'], ['Candidats', '', true, [{ t: 'La meva sol·licitud', h: '#/borsa/sollicitud' }]],
   ['Ajuda', '', false, [{ t: "Ajuda d'aquesta pantalla", h: 'javascript:ajudaBorsa()' }, { t: 'Requisits de les categories', h: 'javascript:requisitsCat()' }]]];
 async function desaBorsa(seccio, dades, msg) {
@@ -1225,11 +1225,11 @@ async function vBorsa(tab, sub) {
   const subs = BSUBS[tab];
   $('#app').innerHTML = `${borsaGuia(mr.merits || [])}
   <div class="bgrow"><h2 class="bgest">${ic('edit')} Gestiona la teva sol·licitud</h2><span class="sp"></span><button class="btn sm ghost noprint" onclick="ajudaBorsa()">${ic('info')} Ajuda</button><button class="btn sm ghost noprint" onclick="imprimeixBorsa()">${ic('print')} Imprimir</button></div>
-  <div class="btabs">${Object.entries(BTABS).map(([k, v]) => `<a href="#/borsa/${k}" class="${k === tab ? 'on' : ''}">${ic({ personals: 'user', sollicitud: 'clip', preferencies: 'map', consultes: 'search' }[k])}<span>${v}</span></a>`).join('')}</div>
+  <div class="btabs">${Object.entries(BTABS).map(([k, v]) => `<a href="#/borsa/${k}" class="${k === tab ? 'on' : ''}">${ic({ personals: 'user', sollicitud: 'clip', preferencies: 'map', consultes: 'search', cita: 'clock' }[k])}<span>${v}</span></a>`).join('')}</div>
   ${subs ? `<nav class="tabs" style="margin-bottom:18px">${Object.entries(subs).map(([k, v]) => `<a href="#/borsa/${tab}/${k}" class="${k === sub ? 'on' : ''}">${v}${k === 'estat' ? `<span class="c" style="${BS.activa ? 'background:var(--ok);border-color:var(--ok);color:#fff' : ''}">${BS.activa ? 'Activa' : 'Inactiva'}</span>` : ''}</a>`).join('')}</nav>` : ''}
   <div id="bbody"></div>
 `;
-  const fn = { personals: bPersonals, gerencia: bGerencia, categoria: bCategoria, estat: bEstat, centres: bCentres, disponibilitat: bDisp, consultes: bConsultes }[subs ? sub : tab];
+  const fn = { personals: bPersonals, gerencia: bGerencia, categoria: bCategoria, estat: bEstat, centres: bCentres, disponibilitat: bDisp, consultes: bConsultes, meves: citaMeves, nova: citaNova }[subs ? sub : tab];
   await fn($('#bbody'));
 }
 
@@ -1495,7 +1495,8 @@ function ajudaBorsa() {
   const t = { personals: 'Revisa i completa el domicili i el telèfon de contacte, que són obligatoris. Prem «Desar» per guardar-ho.',
     sollicitud: "1) A «Gerència territorial» marca on vols treballar i prem «Seleccionar centre». 2) A «Categoria» afegeix les categories per a les quals t'inscrius. 3) A «Activar/Desactivar» registra i activa la sol·licitud. Mentre estigui desactivada no rebràs ofertes.",
     preferencies: "Opcional. Indica centres concrets i la teva disponibilitat (període, dies, torn i dedicació) per a nomenaments de fins a un mes. Els canvis de disponibilitat es desen sols.",
-    consultes: 'Consulta la teva puntuació per categoria (lupa) i la posició a la borsa per gerència, per ordre alfabètic (A-Z) o per puntuació (1-9).' }[BT.tab];
+    consultes: 'Consulta la teva puntuació per categoria (lupa) i la posició a la borsa per gerència, per ordre alfabètic (A-Z) o per puntuació (1-9).',
+    cita: "A «Demanar cita» tria el motiu (portar documents per validar, presentar documentació o fer una consulta), l'oficina, el dia i l'hora. A «Les meves cites» les pots afegir al calendari o anul·lar. Porta els documents originals." }[BT.tab];
   openModal(`<div class="mh"><h3>Ajuda · ${BTABS[BT.tab]}</h3><button class="ibtn" onclick="closeModal()">${ic('x')}</button></div><div class="mb"><p style="margin:0">${t}</p></div><div class="mf"><button class="btn primary" onclick="closeModal()">Entesos</button></div>`);
 }
 
@@ -1913,6 +1914,105 @@ function tRenuncies(el) {
   el.innerHTML = l.length ? `<div class="tablewrap"><table><thead><tr><th>Núm. inscripció</th><th>Categoria</th><th>Data renúncia</th><th>Motiu</th></tr></thead><tbody>
     ${l.map(i => `<tr><td><b>${i.num}</b></td><td class="nomc">${esc(i.categoria)}</td><td>${fmtD(i.renuncia.data)}</td><td>${esc(i.renuncia.motiu)}${i.renuncia.observacions ? `<br><small class="hint">${esc(i.renuncia.observacions)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>`
     : `<div class="empty"><p>No has renunciat a cap inscripció.</p></div>`;
+}
+
+/* =================== Cita prèvia amb recursos humans =================== */
+let CT = null, CTN = null, CT_PRE = ''; // estat del servidor · esborrany de la cita nova · motiu preseleccionat
+const PEND = /^(PVA\/PCL|PVA|PCL|AII)$/;
+const DIES_SET = ['diumenge', 'dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte'];
+const dataLlarga = d => { const x = new Date(d + 'T12:00:00'); return `${DIES_SET[x.getDay()]} ${x.getDate()} de ${MESOS[x.getMonth()]}`.replace(/ de ([aeiou])/, " d'$1"); };
+const ofiDe = id => CITA.OFICINES.find(o => o.id === id) || { nom: id, lloc: '' };
+
+async function citaMeves(el) {
+  CT = await api('/api/cites');
+  const avui = avuiISO(), totes = CT.cites.map(c => ({ ...c, est: CITA.estatDe(c, avui) }));
+  const prox = totes.filter(c => c.est === 'Confirmada').sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora)), resta = totes.filter(c => c.est !== 'Confirmada');
+  const mr = await api('/api/merits').catch(() => ({ merits: [] })), pend = mr.merits.filter(m => PEND.test(m.estat)); CT._merits = mr.merits;
+  el.innerHTML = `<div class="ctwrap">
+    <section class="cthero"><div class="cthic">${ic('clock')}</div><div><h3>Cita prèvia amb la unitat de selecció</h3>
+      <p>Demana hora per portar els documents dels mèrits pendents de validar (títol, experiència, formació), presentar un justificant o una al·legació, o fer una consulta sobre la borsa.</p></div>
+      <a class="btn orange" href="#/borsa/cita/nova">${ic('plus')} Demanar cita</a></section>
+    ${pend.length ? `<a class="ctpend" href="#/borsa/cita/nova" onclick="CT_PRE='validar'">${ic('upload')}<span><b>Tens ${pend.length} ${pend.length === 1 ? 'mèrit pendent' : 'mèrits pendents'} de validar</b><small>Demana cita per portar-ne els certificats originals</small></span><span class="qarr">›</span></a>` : ''}
+    <h3 class="cth3">Properes cites</h3>
+    ${prox.length ? `<div class="ctlist">${prox.map(c => targetaCita(c, true)).join('')}</div>` : `<div class="empty"><b>No tens cap cita pendent</b>Quan en demanis una, la veuràs aquí.<br><br><a class="btn orange" href="#/borsa/cita/nova">${ic('plus')} Demanar cita</a></div>`}
+    ${resta.length ? `<details class="cthist"><summary>Cites passades i anul·lades (${resta.length})</summary><div class="ctlist">${resta.map(c => targetaCita(c)).join('')}</div></details>` : ''}
+    <div class="note" style="margin-top:18px">${ic('info')}<div>Oficines i horaris d'exemple: aquest prototip no envia cap cita real. Pots tenir fins a ${CITA.MAX_ACTIVES} cites pendents alhora.</div></div></div>`;
+}
+function targetaCita(c, activa) {
+  const x = new Date(c.data + 'T12:00:00'), o = ofiDe(c.oficina), M = CITA.MOTIUS[c.motiu] || {}, dies = diesFins(c.data);
+  const ms = (CT._merits || []).length ? c.merits.map(k => CT._merits.find(m => m.codi === k)).filter(Boolean) : [];
+  return `<article class="ctc ${activa ? '' : 'old'}"><div class="ctd"><span>${MESOS[x.getMonth()].slice(0, 3)}</span><b>${x.getDate()}</b><small>${c.hora}</small></div>
+    <div class="ctb"><div class="ctt"><b>${esc(M.t || c.motiu)}</b><span class="lst ${c.est === 'Confirmada' ? 'ok' : c.est === 'Realitzada' ? 'info' : 'muted'}">${c.est}</span>${activa ? `<span class="ctq">${dies === 1 ? 'Demà' : `D'aquí a ${dies} dies`}</span>` : ''}</div>
+      <p>${ic(c.modalitat === 'Telefònica' ? 'phone' : 'map')} ${c.modalitat === 'Telefònica' ? `Et trucarem al ${esc(c.telefon)}` : `${esc(o.nom)} · ${esc(o.lloc)}`}</p>
+      <p class="ctm">${esc(c.ambit)} · ${dataLlarga(c.data)} a les ${c.hora} · <span class="codi">${c.id}</span></p>
+      ${c.merits.length ? `<details class="ctms"><summary>${c.merits.length} ${c.merits.length === 1 ? 'mèrit' : 'mèrits'} per validar</summary><ul>${(ms.length ? ms : c.merits.map(k => ({ codi: k, nom: '' }))).map(m => `<li><span class="codi">${m.codi}</span> ${esc(m.nom || '')}</li>`).join('')}</ul></details>` : ''}
+      ${c.observacions ? `<p class="ctobs">«${esc(c.observacions)}»</p>` : ''}
+      ${activa ? `<div class="ctacts"><button class="btn sm" onclick="citaICS('${c.id}')">${ic('dl')} Afegir al calendari</button><button class="btn sm" onclick="anulaCita('${c.id}')">${ic('x')} Anul·lar</button></div>` : ''}</div></article>`;
+}
+async function anulaCita(id) {
+  if (!await confirma({ t: 'Anul·lar la cita', m: `Vols anul·lar la cita ${id}? L'hora quedarà lliure per a una altra persona.`, ok: 'Anul·lar', perill: true })) return;
+  try { await api('/api/cites', { method: 'POST', body: { accio: 'anula', dades: { id } } }); toast('Cita anul·lada'); citaMeves($('#bbody')); } catch (er) { toast(er.message); }
+}
+function citaICS(id) {
+  const c = CT.cites.find(x => x.id === id), o = ofiDe(c.oficina), t = (c.data + 'T' + c.hora).replace(/[-:]/g, '') + '00', [h, m] = c.hora.split(':').map(Number);
+  const fi = c.data.replace(/-/g, '') + 'T' + String(h + Math.floor((m + 15) / 60)).padStart(2, '0') + String((m + 15) % 60).padStart(2, '0') + '00';
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Portal RRHH prototip//CA', 'BEGIN:VEVENT', `UID:${c.id}@portal-rrhh`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+    `DTSTART:${t}`, `DTEND:${fi}`, `SUMMARY:Cita RRHH: ${CITA.MOTIUS[c.motiu].t}`, `LOCATION:${c.modalitat === 'Telefònica' ? 'Telefònica' : o.nom + ' - ' + o.lloc}`,
+    `DESCRIPTION:Codi ${c.id}${c.merits.length ? '\\nMèrits: ' + c.merits.join(', ') + '\\nPorta els originals.' : ''}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = c.id + '.ics'; a.click(); toast('Cita descarregada per al calendari');
+}
+
+async function citaNova(el) {
+  const [mr, ct] = await Promise.all([api('/api/merits').catch(() => ({ merits: [] })), api('/api/cites')]), merits = mr.merits, pre = CT_PRE; CT = ct; CT_PRE = '';
+  CTN = { motiu: CITA.MOTIUS[pre] ? pre : '', ambit: '', merits: new Set(merits.filter(m => /PVA/.test(m.estat)).map(m => m.codi)), oficina: 'rrhh', modalitat: 'Presencial', telefon: ME.telefon || '', data: '', hora: '', observacions: '', tots: false };
+  const pinta = () => {
+    const N = CTN, ag = CITA.agenda(N.oficina, avuiISO(), CT.cites), pend = merits.filter(m => PEND.test(m.estat)), llista = N.tots ? merits : pend;
+    if (N.data && !ag.some(d => d.data === N.data && d.lliures.includes(N.hora))) N.hora = '';
+    const pas = (n, t, p, html, ok) => `<section class="ctp ${ok ? 'ok' : ''}"><div class="astep"><span class="an">${ok ? ic('check') : n}</span><div><h4>${t}</h4><p>${p}</p></div></div>${html}</section>`;
+    const pas2 = N.motiu === 'validar'
+      ? pas(2, 'Quins mèrits portaràs?', 'Marca els mèrits dels quals portaràs el certificat original. Hem marcat els pendents de validar.',
+        (merits.length ? `<div class="ctmt">${llista.length ? Object.entries(SECC).map(([ap, s]) => { const l = llista.filter(m => m.apartat === ap); return l.length ? `<div class="agrp"><div class="agh">${s.t}</div>${l.map(m => `<label class="ctmr"><input type="checkbox" data-codi="${m.codi}" ${N.merits.has(m.codi) ? 'checked' : ''}><span class="codi">${m.codi}</span><span class="ctmn">${esc(m.nom)}<small>${esc(m.subtipus || m.tipus)}</small></span>${estatPill(m.estat)}</label>`).join('')}</div>` : ''; }).join('') : '<p class="hint">No tens cap mèrit pendent de validar.</p>'}</div>
+          <label class="chkline" style="margin-top:8px"><input type="checkbox" id="cttots" ${N.tots ? 'checked' : ''}> Mostrar també els mèrits ja validats</label>`
+          : `<p class="hint">Encara no tens cap mèrit al currículum. <a href="#/curriculum/fc">Afegeix-los primer</a> i després demana cita.</p>`), N.merits.size > 0)
+      : pas(2, 'De què és la cita?', 'Tria el tema i, si vols, explica breument què vols presentar o consultar.',
+        `<div class="fcch" data-k="ambit">${CITA.AMBITS.map(a => `<label class="fcc"><input type="radio" name="ambit" value="${esc(a)}" ${a === N.ambit ? 'checked' : ''}><span>${esc(a)}</span></label>`).join('')}</div>
+         <textarea class="in" id="ctobs" rows="2" maxlength="500" placeholder="Ex.: Vull presentar una al·legació a la resolució provisional" style="margin-top:10px">${esc(N.observacions)}</textarea>`, !!N.ambit);
+    const mesos = []; ag.forEach(d => { const k = d.data.slice(0, 7); if (!mesos.includes(k)) mesos.push(k); });
+    const cal = mesos.map(k => { const [y, mo] = k.split('-').map(Number), primer = new Date(y, mo - 1, 1), off = (primer.getDay() + 6) % 7, nd = new Date(y, mo, 0).getDate();
+      const cel = []; for (let i = 0; i < off; i++) cel.push('<span></span>');
+      for (let d = 1; d <= nd; d++) { const iso = `${k}-${String(d).padStart(2, '0')}`, a = ag.find(x => x.data === iso);
+        cel.push(a && a.lliures.length ? `<button type="button" class="ctday ${iso === N.data ? 'on' : ''}" data-d="${iso}"><b>${d}</b><small>${a.lliures.length} h</small></button>` : `<span class="ctday off">${d}</span>`); }
+      return `<div class="ctcal"><h5>${MESOS[mo - 1]} ${y}</h5><div class="ctgrid">${['dl', 'dt', 'dc', 'dj', 'dv', 'ds', 'dg'].map(x => `<i>${x}</i>`).join('')}${cel.join('')}</div></div>`; }).join('');
+    const dia = ag.find(d => d.data === N.data), franja = (t, l) => l.length ? `<div class="cthf"><span>${t}</span><div class="fcch">${l.map(h => `<label class="fcc"><input type="radio" name="hora" value="${h}" ${h === N.hora ? 'checked' : ''}><span>${h}</span></label>`).join('')}</div></div>` : '';
+    el.innerHTML = `<div class="ctwrap"><p class="page-sub" style="margin-top:0">Quatre passos i ja la tens. Pots anul·lar-la quan vulguis des de «Les meves cites».</p>
+    <form id="ctf" novalidate>
+      ${pas(1, 'Per què vols la cita?', 'Tria el motiu.', `<div class="ctmot">${Object.entries(CITA.MOTIUS).map(([k, m]) => `<label class="asub ${k === N.motiu ? 'on' : ''}"><input type="radio" name="motiu" value="${k}" ${k === N.motiu ? 'checked' : ''}><span class="aic">${ic(m.ic)}</span><span class="atx"><b>${m.t}</b><small>${m.d}</small></span><span class="ack">${ic('check')}</span></label>`).join('')}</div>`, !!N.motiu)}
+      ${N.motiu ? pas2 : ''}
+      ${N.motiu ? pas(3, 'On i com?', 'Tria l\'oficina i si vols atenció presencial o per telèfon.', `<div class="ctof">${CITA.OFICINES.map(o => `<label class="asub ${o.id === N.oficina ? 'on' : ''}"><input type="radio" name="oficina" value="${o.id}" ${o.id === N.oficina ? 'checked' : ''}><span class="aic">${ic('map')}</span><span class="atx"><b>${o.nom}</b><small>${o.lloc}</small></span><span class="ack">${ic('check')}</span></label>`).join('')}</div>
+        <div class="fcch" style="margin-top:12px">${Object.entries(CITA.MODALITATS).map(([k, d]) => `<label class="fcc"><input type="radio" name="modalitat" value="${k}" ${k === N.modalitat ? 'checked' : ''}><span>${k}<small>${d}</small></span></label>`).join('')}</div>
+        ${N.modalitat === 'Telefònica' ? `<div class="field" style="max-width:260px;margin-top:10px"><label class="l">Telèfon de contacte <span class="req">*</span></label><input class="in" id="cttel" inputmode="tel" maxlength="12" value="${esc(N.telefon)}" placeholder="600000000"></div>` : ''}
+        ${N.motiu === 'validar' && N.modalitat === 'Telefònica' ? `<p class="hint">${ic('info')} Per validar documents cal portar els originals: et recomanem la cita presencial.</p>` : ''}`, true) : ''}
+      ${N.motiu ? pas(4, 'Dia i hora', 'Els dies en blanc tenen hores lliures. Tria un dia i després l\'hora.', `<div class="ctcals">${cal}</div>
+        ${dia ? `<div class="cthores"><b>${dataLlarga(dia.data)}</b>${franja('Matí', dia.lliures.filter(h => h < '14:00'))}${franja('Tarda', dia.lliures.filter(h => h >= '14:00'))}</div>` : ''}`, !!N.hora) : ''}
+      ${N.motiu ? `<div class="ctres">${N.hora ? `${ic('clock')}<span><b>${CITA.MOTIUS[N.motiu].t}</b> · ${dataLlarga(N.data)} a les ${N.hora} · ${N.modalitat === 'Telefònica' ? 'per telèfon' : esc(ofiDe(N.oficina).nom)}</span>` : `${ic('info')}<span>Tria el dia i l'hora per confirmar la cita.</span>`}
+        <button type="button" class="btn orange" id="ctok" ${N.hora ? '' : 'disabled'}>${ic('check')} Confirmar la cita</button></div>` : ''}
+    </form></div>`;
+    const f = $('#ctf');
+    f.onchange = e => { const t = e.target;
+      if (t.name === 'motiu') N.motiu = t.value; else if (t.name === 'ambit') N.ambit = t.value; else if (t.name === 'oficina') { N.oficina = t.value; N.hora = ''; }
+      else if (t.name === 'modalitat') N.modalitat = t.value; else if (t.name === 'hora') N.hora = t.value; else if (t.id === 'cttots') N.tots = t.checked;
+      else if (t.dataset.codi) { t.checked ? N.merits.add(+t.dataset.codi) : N.merits.delete(+t.dataset.codi); }
+      if (t.id !== 'ctobs' && t.id !== 'cttel') { const y = scrollY; pinta(); scrollTo(0, y); if (t.name === 'hora' || t.dataset.d) $('#ctok')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
+    f.oninput = e => { if (e.target.id === 'ctobs') N.observacions = e.target.value; if (e.target.id === 'cttel') N.telefon = e.target.value; };
+    f.querySelectorAll('.ctday[data-d]').forEach(b => b.onclick = () => { N.data = b.dataset.d; N.hora = ''; const y = scrollY; pinta(); scrollTo(0, y); $('.cthores')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+    const ok = $('#ctok'); if (ok) ok.onclick = () => busy(ok, async () => {
+      try {
+        const r = await api('/api/cites', { method: 'POST', body: { accio: 'demana', dades: { motiu: N.motiu, ambit: N.ambit, merits: [...N.merits], oficina: N.oficina, modalitat: N.modalitat, telefon: N.telefon, data: N.data, hora: N.hora, observacions: N.observacions } } });
+        toast(`Cita confirmada: ${dataLlarga(r.resultat.data)} a les ${r.resultat.hora}`); location.hash = '#/borsa/cita/meves';
+      } catch (er) { toast(er.message); }
+    });
+  };
+  pinta();
 }
 
 async function route() {
