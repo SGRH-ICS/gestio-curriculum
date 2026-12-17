@@ -125,7 +125,7 @@
       alliberat4: !!b.alliberat4, alliberatParcial: !!b.alliberatParcial,
       data: new Date().toISOString().slice(0, 19).replace('T', ' '), estat: 'REG', fases: [{ estat: 'REG', data: new Date().toISOString().slice(0, 10) }],
       serveis: { dies: sp.dies, anys: sp.anys, mesos: sp.mesos, diesResta: sp.diesResta },
-      merits: (merits || []).filter(m => m.estat !== 'DUP').map(m => ({ codi: m.codi, apartat: m.apartat, nom: m.nom, hores: m.hores, credits: m.credits, estat: m.estat })),
+      merits: foto(merits),
       info: { ...state.info },
     };
     state.sollicituds.unshift(s);
@@ -141,17 +141,83 @@
   }
   /* Només per al prototip: fa avançar la sol·licitud a la fase següent, com ho faria RRHH.
      Pendent → Resolució provisional (amb el resultat de cada nivell) → Resolució definitiva (els nivells passen a «Nivells resolts»). */
-  /* Punts d'un mèrit (simplificat per al prototip): crèdits, o hores ÷ 10. Només compten els que no estan en AII ni DUP. */
-  const compta = m => m.estat !== 'AII' && m.estat !== 'DUP';
-  const puntsMerit = m => compta(m) ? Math.round((Number(m.credits) || (Number(m.hores) || 0) / 10) * 100) / 100 : 0;
-  const puntsDe = ms => Math.round((ms || []).reduce((a, m) => a + puntsMerit(m), 0) * 100) / 100;
-  const foto = ms => (ms || []).filter(m => m.estat !== 'DUP').map(m => ({ codi: m.codi, apartat: m.apartat, nom: m.nom, hores: m.hores, credits: m.credits, estat: m.estat }));
+  /* ---- Valoració de la formació continuada: mateixos criteris que la calculadora de FC ----
+     Només compta el que està validat (C); 0,08 crèdits/h presencial o videoconferència, 0,06 online amb aprofitament;
+     combinacions organisme + acreditació vàlides; mínim d'hores; topalls: 10 de transversal i 20 en total (mínim exigit: 7). */
+  const FC_MIN = 7, FC_TCAP = 10, FC_MAX = 20;
+  const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`´·.]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const sp = x => x.split(' '), TOTES = sp('AP AFEDAP AIS FORCEM NOSAN UNIV MATEIX EUR SNS CCFC');
+  const COMBO = {
+    curs: { ICS: TOTES, ADMP: TOTES, UNI: sp('AP AIS MATEIX EUR NOSAN SNS CCFC'), ALT: sp('AP AFEDAP FORCEM NOSAN UNIV SNS CCFC'), ESS: sp('AP AFEDAP FORCEM NOSAN UNIV SNS CCFC'), ESC: sp('AP AFEDAP FORCEM NOSAN UNIV SNS CCFC'), SIND: sp('AP AFEDAP AIS FORCEM NOSAN UNIV SNS CCFC'), COL: sp('AP AFEDAP AIS FORCEM NOSAN UNIV SNS CCFC'), LOC: sp('AP AIS MATEIX EUR NOSAN UNIV SNS CCFC'), CDO: sp('AP MATEIX EUR NOSAN UNIV SNS CCFC'), AGPUB: sp('AP AFEDAP MATEIX EUR FORCEM NOSAN UNIV SNS CCFC'), AGPRIV: sp('AP AFEDAP FORCEM NOSAN UNIV SNS CCFC') },
+    jornada: {}, sessio: { ICS: sp('CCFC SNS'), INST: sp('CCFC SNS'), ESS: sp('CCFC SNS') } };
+  for (const o of sp('ICS UNI ADMP LOC AGPUB AGPRIV ALT CDO COL ESS ESC SIND')) COMBO.jornada[o] = sp('CCFC SNS');
+  const MODS = { curs: ['pres', 'video', 'semi', 'online'], jornada: ['pres', 'video'], sessio: ['pres', 'video'] };
+  const NOM_T = { curs: 'curs o taller', jornada: 'jornada', sessio: 'sessió clínica' };
+  const tipusDe = t => { t = nrm(t); return /sessi/.test(t) ? 'sessio' : /jornad/.test(t) ? 'jornada' : /curs|taller/.test(t) ? 'curs' : /congr/.test(t) ? 'congres' : ''; };
+  const modDe = t => { t = nrm(t); return /semi/.test(t) ? 'semi' : /video/.test(t) ? 'video' : /on-?line|distanc|virtual/.test(t) ? 'online' : /presencial/.test(t) ? 'pres' : ''; };
+  function orgDe(t) { t = nrm(t);
+    if (/fundaci.*conveni.*universitat/.test(t)) return 'FUNDU'; if (/\bics\b|institut catala de la salut/.test(t)) return 'ICS'; if (/universitat|universidad/.test(t)) return 'UNI';
+    if (/local/.test(t)) return 'LOC'; if (/(agenci|fundaci).*privad/.test(t)) return 'AGPRIV'; if (/(agenci|fundaci)/.test(t)) return 'AGPUB'; if (/centres? docents?/.test(t)) return 'CDO';
+    if (/colegi|col legi|collegi/.test(t)) return 'COL'; if (/sindica/.test(t)) return 'SIND'; if (/escol.*negoci/.test(t)) return 'ESC'; if (/sector sanitari/.test(t)) return 'ESS';
+    if (/instituci.*sanitari/.test(t)) return 'INST'; if (/administraci/.test(t)) return 'ADMP'; if (/altres/.test(t)) return 'ALT'; return ''; }
+  function acrDe(t) { t = nrm(t);
+    if (/mateix/.test(t)) return 'MATEIX'; if (/consell catala|ccfcps/.test(t)) return 'CCFC'; if (/sistema nacional|\bsns\b/.test(t)) return 'SNS'; if (/no sanitari/.test(t)) return 'NOSAN';
+    if (/afedap|afcap/.test(t)) return 'AFEDAP'; if (/forcem|fundae|\bfse\b/.test(t)) return 'FORCEM'; if (/europe|internacional/.test(t)) return 'EUR'; if (/interes sanitari|autoritzad/.test(t)) return 'AIS';
+    if (/universitat/.test(t)) return 'UNIV'; if (/administraci/.test(t)) return 'AP'; return ''; }
+  const TRANS = /sistemes d?informaci|tecnologies de la informaci|prevenci|risc|salut laboral|ofimat|idiom|angles|catala|normativ|organitzaci.*sistema|gesti|administraci|comunicaci|qualitat|desenvolupament|habilitats|millora personal|lideratge|igualtat|web 2|digital|emergenc|maltractament|salut ambiental|reanimaci|suport vital/;
+  const esAdmin = t => /administrati|administrativ|gestio|telefonist|secretari/.test(nrm(t));
+  const esSanit = t => /metge|facultatiu|infermer|diplomat|llevador|fisioterap|tecnic(a)? especialista|tecnic(a)? superior sanitari|auxiliar d?e? ?infermeria|tcai|tcae|farmac|odontol|psicol/.test(nrm(t));
+  function transversal(tema, cat) { const t = nrm(tema); if (!t || !TRANS.test(t)) return false;
+    if (esAdmin(cat) && !esSanit(cat) && /ofimat|normativ|comunicaci|metodologia i tecniques de qualitat|recursos humans|dret|suport administratiu|administraci|gesti/.test(t)) return false;
+    if (esSanit(cat) && /maltractament|salut ambiental|reanimaci|suport vital|control (de la |d)?infecci/.test(t)) return false;
+    return true; }
+  const r2 = n => Math.round(n * 100) / 100, fh = h => String(r2(h)).replace('.', ',');
+  /* Valora un mèrit: { cr, ok, motiu, calc, trans }. */
+  function valora(m, cat) {
+    const no = motiu => ({ cr: 0, ok: false, motiu, calc: 'No suma', trans: false });
+    if (m.apartat !== 'fc' || m.tipus !== 'Formació continuada') return no('No és formació continuada: no compta per a aquest apartat.');
+    if (m.estat !== 'C') return no({ AII: 'Estat AII: la documentació és incompleta o incorrecta.', DUP: 'Estat DUP: és un duplicat.', PVA: 'Estat PVA: encara no està validat. Quan passi a C, comptarà.', PCL: 'Estat PCL: encara no està classificat. Quan passi a C, comptarà.' }[m.estat] || `Estat ${m.estat}: només compta el que està validat (C).`);
+    if (m.rol && !/alumn|assist|discent|participant/.test(nrm(m.rol))) return no(`Paper «${m.rol}»: no compta com a formació rebuda.`);
+    const tipus = tipusDe(m.subtipus || m.nom), mod = modDe(m.modalitat), org = orgDe(m.organisme), acr = acrDe(m.acreditacio), h = Number(m.hores) || 0;
+    if (tipus === 'congres') return no('No es valora l\'assistència a congressos.');
+    if (!tipus) return no(`Tipus «${m.subtipus}»: no es valora.`);
+    if (!org) return no(`Organisme «${m.organisme || '—'}»: no és valorable.`);
+    if (!acr) return no(`Acreditació «${m.acreditacio || '—'}»: no és valorable.`);
+    if ((tipus === 'jornada' || tipus === 'sessio') && acr !== 'CCFC' && acr !== 'SNS') return no(`Les ${tipus === 'jornada' ? 'jornades' : 'sessions clíniques'} només es valoren si estan acreditades pel CCFCPS o el SNS.`);
+    if (!(COMBO[tipus][org] || []).includes(acr)) return no(`La combinació organisme «${m.organisme}» + acreditació «${m.acreditacio}» no és valorable per a ${NOM_T[tipus]}.`);
+    if ((acr === 'CCFC' || acr === 'SNS') && !String(m.resolucio || '').trim()) return no("És una activitat acreditada i no consta el número de resolució de l'acreditació.");
+    if (!mod) return no(`Modalitat «${m.modalitat || '—'}»: no és valorable.`);
+    if (!MODS[tipus].includes(mod)) return no(`Modalitat «${m.modalitat}» no valorable per a ${NOM_T[tipus]}.`);
+    const min = tipus === 'jornada' ? 4 : org === 'ICS' ? 1 : 4;
+    if (h <= 0) return no('No consta la durada en hores.');
+    if (h < min) return no(`Dura ${fh(h)} h i el mínim per a aquest organisme és ${min} h.`);
+    if (/\b(nivell|nivel)\s*(a|b|c|d|a1|a2|b1|b2|c1|c2)\b|preparaci.*(titol|examen|certificat)/.test(nrm(m.nom))) return no("Sembla un curs per obtenir un títol d'idiomes: no puntua (sí que puntua el títol).");
+    const aprof = /^s[ií]/i.test(String(m.aprofitament || '')); let cr, calc;
+    if (mod === 'online') { if (!aprof) return no('Online sense certificat d\'aprofitament.'); cr = h * .06; calc = `${fh(h)} h × 0,06 (online)`; }
+    else if (mod === 'semi') { const hp = Math.min(Number(m.hores_pres) || 0, h), hd = h - hp;
+      if (!aprof && hd > 0) { if (!hp) return no('Semipresencial sense certificat d\'aprofitament.'); cr = hp * .08; calc = `${fh(hp)} h × 0,08 (només la part presencial)`; }
+      else { cr = hp * .08 + hd * .06; calc = (hp ? `${fh(hp)} h × 0,08 + ` : '') + `${fh(hd)} h × 0,06`; } }
+    else { cr = h * .08; calc = `${fh(h)} h × 0,08 (${mod === 'video' ? 'videoconferència' : 'presencial'})`; }
+    const trans = transversal(m.tematica, cat);
+    return { cr: r2(cr), ok: true, motiu: '', calc: calc + (trans ? ' · transversal' : ' · específica'), trans };
+  }
+  /* Total amb topalls: transversal fins a 10, total fins a 20. */
+  function puntua(ms, cat) {
+    let esp = 0, tr = 0;
+    for (const m of ms || []) { const v = valora(m, cat); if (v.ok) v.trans ? tr += v.cr : esp += v.cr; }
+    const total = r2(Math.min(esp + Math.min(tr, FC_TCAP), FC_MAX));
+    return { total, esp: r2(esp), tr: r2(tr), minim: FC_MIN, arribaMinim: total >= FC_MIN };
+  }
+  const puntsMerit = (m, cat) => valora(m, cat).cr;
+  const puntsDe = (ms, cat) => puntua(ms, cat).total;
+  const foto = ms => (ms || []).filter(m => m.estat !== 'DUP').map(m => ({ codi: m.codi, apartat: m.apartat, tipus: m.tipus, subtipus: m.subtipus, nom: m.nom, hores: m.hores, credits: m.credits, estat: m.estat,
+    modalitat: m.modalitat, rol: m.rol, organisme: m.organisme, acreditacio: m.acreditacio, resolucio: m.resolucio, aprofitament: m.aprofitament, hores_pres: m.hores_pres, tematica: m.tematica }));
   /* Diferències entre els mèrits de la provisional i els actuals (al·legacions). */
-  function canvisMerits(abans, ara) {
+  function canvisMerits(abans, ara, cat) {
     ara = foto(ara);
-    const l = ara.map(m => { const a = abans.find(x => x.codi === m.codi); const dif = Math.round((puntsMerit(m) - (a ? puntsMerit(a) : 0)) * 100) / 100;
+    const l = ara.map(m => { const a = abans.find(x => x.codi === m.codi); const dif = Math.round((puntsMerit(m, cat) - (a ? puntsMerit(a, cat) : 0)) * 100) / 100;
       return (!a || a.estat !== m.estat || dif) ? { codi: m.codi, nom: m.nom, apartat: m.apartat, abans: a ? a.estat : null, ara: m.estat, punts: dif } : null; }).filter(Boolean);
-    for (const a of abans) if (!ara.some(m => m.codi === a.codi)) l.push({ codi: a.codi, nom: a.nom, apartat: a.apartat, abans: a.estat, ara: null, punts: -puntsMerit(a) });
+    for (const a of abans) if (!ara.some(m => m.codi === a.codi)) l.push({ codi: a.codi, nom: a.nom, apartat: a.apartat, abans: a.estat, ara: null, punts: -puntsMerit(a, cat) });
     return l;
   }
   /* merits: el currículum actual. A la provisional es valoren els mèrits tal com estan en aquell moment;
@@ -164,14 +230,14 @@
     if (s.estat === 'REG') {
       if (merits) s.merits = foto(merits);
       s.meritsProv = s.merits;
-      const punts = puntsDe(s.merits);
+      const punts = puntsDe(s.merits, s.categoria);
       s.provisional = s.nivells.map(n => ({ nivell: n, ...resultatNivell(state, n), puntuacio: punts }));
       s.estat = 'PROV'; s.dataProvisional = data; s.fases.push({ estat: 'PROV', data });
     } else if (s.estat === 'PROV') {
       const abans = s.meritsProv || s.merits;
       if (merits) s.merits = foto(merits);
-      const punts = puntsDe(s.merits), pAbans = puntsDe(abans);
-      s.alegacions = canvisMerits(abans, s.merits);
+      const punts = puntsDe(s.merits, s.categoria), pAbans = puntsDe(abans, s.categoria);
+      s.alegacions = canvisMerits(abans, s.merits, s.categoria);
       s.puntsProv = pAbans; s.puntsDef = punts;
       for (const r of s.provisional || []) state.nivells.unshift({ campanya: s.campanyaNom, sollicitud: s.id, grup: s.grup, nivell: r.nivell, estat: r.estat, motiu: r.motiu, data, homologacio: 'No', puntuacio: punts, puntuacioProv: r.puntuacio });
       s.estat = 'RES'; s.dataResolucio = data; s.fases.push({ estat: 'RES', data });
@@ -205,6 +271,6 @@
   const ultimNivell = state => state.nivells.filter(n => atorgat(n.estat)).sort((a, b) => b.nivell - a.nivell)[0] || null;
 
   const CAMPANYES = campanyes();
-  const api = { CAMPANYES, campanyes, calendari, RESULTATS, resultatNivell, actualitzaFases, atorgat, GRUPS, NIVELLS, ESTATS_SOL, seed, serveisPrestats, diesTram, compleix, novaSollicitud, renuncia, simulaResolucio, elimina, eliminaNivell, puntsDe, puntsMerit, canvisMerits, ultimNivell };
+  const api = { CAMPANYES, campanyes, calendari, RESULTATS, resultatNivell, actualitzaFases, atorgat, GRUPS, NIVELLS, ESTATS_SOL, seed, serveisPrestats, diesTram, compleix, novaSollicitud, renuncia, simulaResolucio, elimina, eliminaNivell, puntsDe, puntsMerit, canvisMerits, valora, puntua, ultimNivell };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CARRERA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

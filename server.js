@@ -423,14 +423,14 @@ async function api(req, res, url) {
     const fila = db.prepare('SELECT dades FROM carrera WHERE usuari_id=?').get(u.id);
     const state = fila ? JSON.parse(fila.dades) : CARRERA.seed(u);
     const desa = () => db.prepare('INSERT INTO carrera(usuari_id, dades) VALUES (?,?) ON CONFLICT(usuari_id) DO UPDATE SET dades=excluded.dades').run(u.id, JSON.stringify(state));
-    const meritsCV = () => db.prepare('SELECT codi, apartat, nom, hores, credits, estat FROM merits WHERE usuari_id=?').all(u.id);
+    const meritsCV = () => db.prepare('SELECT codi, apartat, tipus, subtipus, nom, hores, credits, estat, modalitat, rol, organisme, acreditacio, resolucio, aprofitament, hores_pres, tematica FROM merits WHERE usuari_id=?').all(u.id);
     if (CARRERA.actualitzaFases(state, null, meritsCV())) desa();
     if (!fila) desa();
     const resposta = () => ({ ...state, campanyes: CARRERA.campanyes(), grups: CARRERA.GRUPS, nivellsReq: CARRERA.NIVELLS });
     try {
       if (p === '/api/carrera' && m === 'GET') return send(res, 200, resposta());
       if (p === '/api/carrera/sollicituds' && m === 'POST') {
-        const merits = db.prepare('SELECT codi, apartat, nom, hores, credits, estat FROM merits WHERE usuari_id=?').all(u.id);
+        const merits = db.prepare('SELECT codi, apartat, tipus, subtipus, nom, hores, credits, estat, modalitat, rol, organisme, acreditacio, resolucio, aprofitament, hores_pres, tematica FROM merits WHERE usuari_id=?').all(u.id);
         const sol = CARRERA.novaSollicitud(state, await llegeixBody(req), u, merits);
         desa(); return send(res, 201, sol);
       }

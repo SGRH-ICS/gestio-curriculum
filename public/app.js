@@ -898,20 +898,21 @@ async function renunciar(id) {
 const f2 = n => (Number(n) || 0).toFixed(2);
 function blocMerits(s) {
   if (s.estat === 'PROV') {
-    const ms = s.meritsProv || s.merits || [], compten = ms.filter(m => CARRERA.puntsMerit(m) > 0).length, aii = ms.filter(m => m.estat === 'AII').length, zero = ms.length - compten - aii;
-    const parts = [`<b>${compten}</b> sumen punts`, aii && `<b>${aii}</b> no compten perquè estan en AII`, zero && `<b>${zero}</b> no tenen hores ni crèdits (títols, serveis prestats…)`].filter(Boolean);
+    const ms = s.meritsProv || s.merits || [], cat = s.categoria, P = CARRERA.puntua(ms, cat), vs = ms.map(m => ({ m, v: CARRERA.valora(m, cat) }));
+    const fc = vs.filter(x => x.m.apartat === 'fc' && x.m.tipus === 'Formació continuada'), ok = fc.filter(x => x.v.ok).length;
     return `<section class="alg"><div class="algh"><div><h3>${ic('clip')} Mèrits valorats a la provisional</h3>
-      <p>S'han vinculat els mèrits del teu currículum tal com estaven el ${fmtD(s.dataProvisional)}: ${parts.join(', ').replace(/, ([^,]*)$/, ' i $1')}.</p></div>
-      <div class="algp"><span>Puntuació provisional</span><b>${f2(CARRERA.puntsDe(ms))}</b></div></div>
-      ${ms.length ? `<details class="algd"><summary>Veure els ${ms.length} mèrits vinculats</summary><ul class="algl">${ms.map(m => `<li><span class="algn">${esc(m.nom || 'Mèrit ' + m.codi)}</span><span class="alge">${estatPill(m.estat)}</span><b>${CARRERA.puntsMerit(m) ? f2(CARRERA.puntsMerit(m)) : '<span class="hint">—</span>'}</b></li>`).join('')}</ul></details>` : ''}
+      <p>S'han vinculat els mèrits del teu currículum tal com estaven el ${fmtD(s.dataProvisional)}. De <b>${fc.length}</b> ${fc.length === 1 ? 'activitat' : 'activitats'} de formació continuada, <b>${ok}</b> ${ok === 1 ? 'puntua' : 'puntuen'}. Només compten les validades (estat C), amb els mateixos criteris que la calculadora de formació continuada.</p>
+      <div class="algk"><span>Específica <b>${f2(P.esp)}</b></span><span>Transversal <b>${f2(P.tr)}</b>${P.tr > 10 ? ' <small>(compten 10)</small>' : ''}</span><span class="${P.arribaMinim ? 'up' : 'down'}">${P.arribaMinim ? '✓ Arriba' : '✗ No arriba'} al mínim de ${P.minim}</span></div></div>
+      <div class="algp"><span>Crèdits FC provisional</span><b>${f2(P.total)}</b></div></div>
+      ${fc.length ? `<details class="algd"><summary>Veure el càlcul de cada activitat (${fc.length})</summary><ul class="algl">${fc.map(({ m, v }) => `<li><span class="algn">${esc(m.nom || 'Mèrit ' + m.codi)}<small class="${v.ok ? '' : 'down'}">${esc(v.ok ? v.calc : v.motiu)}</small></span><span class="alge">${estatPill(m.estat)}</span><b class="${v.ok ? 'up' : ''}">${v.ok ? f2(v.cr) : '<span class="hint">0.00</span>'}</b></li>`).join('')}</ul></details>` : ''}
       <div id="algviu"></div>
-      <div class="algtip">${ic('info')}<span><b>Al·legacions:</b> si corregeixes un mèrit al <a href="#/curriculum">currículum</a> (per exemple, hi afegeixes el document i passa d'AII a correcte) o n'hi afegeixes de nous, a la resolució definitiva es tornaran a valorar. Només deixen de sumar els mèrits en AII o DUP: passar d'un estat a un altre entre C, PVA i PCL no canvia la puntuació.</span></div></section>`;
+      <div class="algtip">${ic('info')}<span><b>Al·legacions:</b> si corregeixes una activitat al <a href="#/curriculum">currículum</a> (per exemple, passa a validada C o hi afegeixes les dades que falten) o n'hi afegeixes de noves, a la resolució definitiva es tornaran a valorar. Només puntuen les activitats en estat C.</span></div></section>`;
   }
   if (s.estat === 'RES' && s.puntsDef != null) {
     const dif = Math.round((s.puntsDef - s.puntsProv) * 100) / 100, al = s.alegacions || [];
     return `<section class="alg"><div class="algh"><div><h3>${ic('clip')} Al·legacions i puntuació definitiva</h3>
       <p>${al.length ? `Respecte a la provisional han canviat <b>${al.length}</b> ${al.length === 1 ? 'mèrit' : 'mèrits'}.` : 'No hi ha hagut canvis en els mèrits respecte a la provisional.'}</p></div>
-      <div class="algp"><span>Provisional → definitiva</span><b>${f2(s.puntsProv)} → ${f2(s.puntsDef)}</b>${dif ? `<em class="${dif > 0 ? 'up' : 'down'}">${dif > 0 ? '+' : ''}${f2(dif)} punts</em>` : ''}</div></div>
+      <div class="algp"><span>Crèdits FC: provisional → definitiva</span><b>${f2(s.puntsProv)} → ${f2(s.puntsDef)}</b>${dif ? `<em class="${dif > 0 ? 'up' : 'down'}">${dif > 0 ? '+' : ''}${f2(dif)} crèdits</em>` : ''}</div></div>
       ${al.length ? `<ul class="algl">${al.map(x => `<li><span class="algn">${esc(x.nom || 'Mèrit ' + x.codi)}</span>
         <span class="alge">${x.abans ? estatPill(x.abans) : '<span class="hint">nou</span>'} → ${x.ara ? estatPill(x.ara) : '<span class="hint">esborrat</span>'}</span>
         <b class="${x.punts > 0 ? 'up' : x.punts < 0 ? 'down' : ''}">${x.punts > 0 ? '+' : ''}${f2(x.punts)}</b></li>`).join('')}</ul>` : ''}</section>`;
@@ -923,10 +924,10 @@ function blocMerits(s) {
 async function alegacionsViu(s) {
   const el = $('#algviu'); if (!el) return;
   let ms; try { ms = (await api('/api/merits')).merits; } catch { return; }
-  const abans = s.meritsProv || s.merits || [], l = CARRERA.canvisMerits(abans, ms), p0 = CARRERA.puntsDe(abans), p1 = CARRERA.puntsDe(ms), dif = Math.round((p1 - p0) * 100) / 100;
+  const abans = s.meritsProv || s.merits || [], l = CARRERA.canvisMerits(abans, ms, s.categoria), p0 = CARRERA.puntsDe(abans, s.categoria), p1 = CARRERA.puntsDe(ms, s.categoria), dif = Math.round((p1 - p0) * 100) / 100;
   if (!$('#algviu')) return;
   el.innerHTML = l.length ? `<div class="algviu"><div class="algh"><div><h4>${ic('edit')} Al·legacions pendents</h4><p>Has modificat <b>${l.length}</b> ${l.length === 1 ? 'mèrit' : 'mèrits'} des de la provisional. Es tindran en compte a la resolució definitiva.</p></div>
-    <div class="algp"><span>Puntuació prevista</span><b>${f2(p0)} → ${f2(p1)}</b>${dif ? `<em class="${dif > 0 ? 'up' : 'down'}">${dif > 0 ? '+' : ''}${f2(dif)} punts</em>` : '<em>sense canvi de punts</em>'}</div></div>
+    <div class="algp"><span>Crèdits FC previstos</span><b>${f2(p0)} → ${f2(p1)}</b>${dif ? `<em class="${dif > 0 ? 'up' : 'down'}">${dif > 0 ? '+' : ''}${f2(dif)} crèdits</em>` : '<em>sense canvi de crèdits</em>'}</div></div>
     <ul class="algl">${l.map(x => `<li><span class="algn">${esc(x.nom || 'Mèrit ' + x.codi)}</span><span class="alge">${x.abans ? estatPill(x.abans) : '<span class="hint">nou</span>'} → ${x.ara ? estatPill(x.ara) : '<span class="hint">esborrat</span>'}</span><b class="${x.punts > 0 ? 'up' : x.punts < 0 ? 'down' : ''}">${x.punts > 0 ? '+' : ''}${f2(x.punts)}</b></li>`).join('')}</ul></div>` : '';
 }
 
