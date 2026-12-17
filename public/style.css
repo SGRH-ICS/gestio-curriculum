@@ -1036,3 +1036,9 @@ html{background:#f3f6fa}
 .stlab{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
 .starr{align-self:center;color:#94a3b8}.starr svg{width:18px;height:18px}
 @media(max-width:700px){.stres.dual{grid-template-columns:1fr}.stcols{grid-template-columns:1fr}.starr{transform:rotate(90deg);justify-self:center}}
+.kpres{display:flex;flex-wrap:wrap;gap:6px 12px;margin:6px 0 4px}
+.kpres>span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink)}
+.cpkpis .kpres>span{display:inline-flex;color:var(--ink);font-size:13px}
+.cpkpis .kpres .pill{display:inline-flex;font-size:12px}
+.cpkpis .kpres .e-C{color:var(--ok)}.cpkpis .kpres .e-AII{color:var(--bad)}.cpkpis .kpres .e-DUP{color:#5d6b7e}
+.cpkpis .kpres{display:flex;flex-wrap:wrap;gap:6px 14px}

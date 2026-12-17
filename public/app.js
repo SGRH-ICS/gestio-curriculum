@@ -713,6 +713,12 @@ function solStepper(s, compacte) {
   return `<ol class="sstep ${compacte ? 'mini' : ''} ${ren ? 'ren' : ''}">${passos.map(([t, d, x], i) => `<li class="${estatPas(i)}"><span class="sb">${estatPas(i) === 'done' ? ic('check') : i + 1}</span><div><b>${t}</b><time>${d}</time>${compacte ? '' : `<small>${x}</small>`}</div></li>`).join('')}</ol>
   ${ren ? `<p class="sren">${ic('x')} Hi vas renunciar el ${fmtD(String(s.dataRenuncia).slice(0, 10))}.</p>` : ''}`;
 }
+/* Resultat de cada nivell (provisional o definitiu) en format compacte. */
+function resumResultat(s) {
+  const l = s.estat === 'PROV' ? s.provisional : s.estat === 'RES' ? CP.nivells.filter(n => n.sollicitud === s.id) : null;
+  if (!l || !l.length) return '';
+  return `<span class="kpres">${[...l].sort((a, b) => a.nivell - b.nivell).map(r => `<span>Nivell ${r.nivell} ${resPill(r.estat)}</span>`).join('')}</span>`;
+}
 const solActual = () => CP.sollicituds.find(s => s.estat === 'REG' || s.estat === 'PROV') || [...CP.sollicituds].sort((a, b) => String(b.data).localeCompare(String(a.data)))[0];
 const sortir = () => `<div class="actions" style="justify-content:center"><a class="btn" href="#/carrera">← Sortir</a></div>`;
 
@@ -742,7 +748,7 @@ function cpInici(app) {
   <div class="cpkpis">
     <div class="kpmain"><span>Temps treballat (serveis prestats)</span><b>${sp.anys} anys i ${sp.mesos} mesos</b></div>
     <div><span>Últim nivell assolit</span><b>${ult ? 'Nivell ' + ult.nivell : '0'}</b></div>
-    <a class="kplink" href="#/carrera/estat"><span>Estat de la sol·licitud</span><b class="kpest">${ultSol ? CARRERA.ESTATS_SOL[ultSol.estat] : 'Sense sol·licitud'}</b>${ultSol ? `<small>${esc(ultSol.id)} · Veure el seguiment ›</small>` : ''}</a>
+    <a class="kplink" href="#/carrera/estat"><span>Estat de la sol·licitud</span><b class="kpest">${ultSol ? CARRERA.ESTATS_SOL[ultSol.estat] : 'Sense sol·licitud'}</b>${ultSol ? resumResultat(ultSol) : ''}${ultSol ? `<small>${esc(ultSol.id)} · Veure el seguiment ›</small>` : ''}</a>
   </div>
   ${ultSol ? `<a class="cpseg" href="#/carrera/estat"><div class="cpsh"><b>${ic('clock')} Seguiment de la sol·licitud ${esc(ultSol.id)}</b><span>Veure el detall ›</span></div>${solStepper(ultSol, true)}</a>` : ''}
   <div class="cpcards">
