@@ -898,10 +898,12 @@ async function renunciar(id) {
 const f2 = n => (Number(n) || 0).toFixed(2);
 function blocMerits(s) {
   if (s.estat === 'PROV') {
-    const ms = s.meritsProv || s.merits || [], compten = ms.filter(m => CARRERA.puntsMerit(m) > 0), noCompten = ms.length - compten.length;
+    const ms = s.meritsProv || s.merits || [], compten = ms.filter(m => CARRERA.puntsMerit(m) > 0).length, aii = ms.filter(m => m.estat === 'AII').length, zero = ms.length - compten - aii;
+    const parts = [`<b>${compten}</b> sumen punts`, aii && `<b>${aii}</b> no compten perquè estan en AII`, zero && `<b>${zero}</b> no tenen hores ni crèdits (títols, serveis prestats…)`].filter(Boolean);
     return `<section class="alg"><div class="algh"><div><h3>${ic('clip')} Mèrits valorats a la provisional</h3>
-      <p>S'han vinculat els mèrits del teu currículum tal com estaven el ${fmtD(s.dataProvisional)}: <b>${compten.length}</b> sumen punts${noCompten ? ` i <b>${noCompten}</b> no compten (estat AII)` : ''}.</p></div>
+      <p>S'han vinculat els mèrits del teu currículum tal com estaven el ${fmtD(s.dataProvisional)}: ${parts.join(', ').replace(/, ([^,]*)$/, ' i $1')}.</p></div>
       <div class="algp"><span>Puntuació provisional</span><b>${f2(CARRERA.puntsDe(ms))}</b></div></div>
+      ${ms.length ? `<details class="algd"><summary>Veure els ${ms.length} mèrits vinculats</summary><ul class="algl">${ms.map(m => `<li><span class="algn">${esc(m.nom || 'Mèrit ' + m.codi)}</span><span class="alge">${estatPill(m.estat)}</span><b>${CARRERA.puntsMerit(m) ? f2(CARRERA.puntsMerit(m)) : '<span class="hint">—</span>'}</b></li>`).join('')}</ul></details>` : ''}
       <div class="algtip">${ic('info')}<span><b>Al·legacions:</b> si corregeixes un mèrit al <a href="#/curriculum">currículum</a> (per exemple, hi afegeixes el document i passa d'AII a correcte) o n'hi afegeixes de nous, a la resolució definitiva es tornaran a valorar.</span></div></section>`;
   }
   if (s.estat === 'RES' && s.puntsDef != null) {
