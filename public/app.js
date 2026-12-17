@@ -328,7 +328,7 @@ async function estatsInici() {
   if (tr) { const a = tr.inscripcions.filter(i => i.estat === 'Activa').length; st.trasllat = a ? ['ok', pl(a, 'inscripció activa', 'inscripcions actives')] : ['muted', 'Sense inscripció']; }
   if (cp) { const camp = (cp.campanyes || []).find(c => c.oberta), tramit = (cp.sollicituds || []).find(x => x.estat === 'REG' || x.estat === 'PROV'), feta = camp && (cp.sollicituds || []).some(x => x.campanya === camp.id && x.estat !== 'REN');
     st.carrera = camp && !feta ? ['warn', 'Inscripcions obertes'] : tramit ? ['info', tramit.estat === 'PROV' ? 'Resolució provisional' : 'Sol·licitud pendent'] : camp ? ['ok', 'Sol·licitud presentada'] : (cp.sollicituds || []).some(x => x.estat === 'RES' && x.dataResolucio >= new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10)) ? ['ok', 'Resolució definitiva'] : ['muted', 'Inscripcions tancades']; }
-  const obert = { carrera: !!(cp?.campanyes || []).find(c => c.oberta), conv: !!cv?.convocatories.some(c => c.estat === 'Termini obert'), formacio: !!(fm?.cataleg || []).some(a => FORMA.estat(a, avui) === 'Inscripció oberta') };
+  const obert = { carrera: !!(cp?.campanyes || []).find(c => c.oberta) };
   document.querySelectorAll('.tob[data-tob]').forEach(el => { el.hidden = !obert[el.dataset.tob]; });
   document.querySelectorAll('.lst[data-st]').forEach(el => { const v = st[el.dataset.st]; el.className = 'lst' + (v ? ' ' + v[0] : ''); el.textContent = v ? v[1] : ''; });
 }
