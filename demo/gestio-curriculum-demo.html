@@ -1196,6 +1196,38 @@ html{background:#f3f6fa}
 }
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.gvbar i{transition:none}.gvhi,.gvdown{animation:none}}
 .cpgb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cpgb .btn{margin:0}
+/* Taula de factors i ajustos d'espai de la guia */
+.gvs{min-height:0;padding:14px 0 22px}
+.gvs>p{margin-bottom:14px}
+.gvtw{overflow-x:auto;border-radius:14px;border:1px solid var(--line);background:#fff}
+.gvt{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
+.gvt th,.gvt td{padding:10px 12px;border-bottom:1px solid #eef2f6;text-align:center;vertical-align:middle}
+.gvt thead th{font-size:12.5px;color:#334155;background:#f8fafc;position:relative}
+.gvt tbody th{text-align:left;color:var(--navy);font-weight:700;background:#fdf6f2;width:20%}
+.gvt .gvtd{font-size:12.5px;color:var(--muted);text-align:left}
+.gvt .gvtd ul{margin:2px 0 0;padding-left:16px}.gvt .gvtd b{color:#334155}
+.gvt .gvtd.min{background:#ecf7df;border:2px solid #b45309}.gvt .gvtd.min ul{color:#1e3a1e;font-weight:600}
+.gvt td b{font-size:17px;color:#1e293b}
+.gvt .c-dip{background:#fff4e8}.gvt .c-tit{background:#e9f6f8}.gvt .c-ges{background:#fdf6d8}
+.gvt .meu{box-shadow:inset 3px 0 0 var(--orange),inset -3px 0 0 var(--orange)}
+.gvt thead .meu span{display:block;margin:4px auto 0;width:max-content;padding:1px 8px;border-radius:99px;background:var(--orange);color:#fff;font-size:10.5px;text-transform:uppercase}
+.gvt tr.rv{transform:none;transition:opacity .5s ease;transition-delay:calc(var(--i,0)*.1s)}
+.gvcal{grid-template-columns:repeat(5,1fr)}
+@media (max-width:560px){.gvcal{grid-template-columns:1fr}}
+@media (min-width:561px){.gvcal::before{left:10%;right:10%}}
+.gvsecs{min-width:0}.gvt .gvtd:not(.min){background:#fff}
+@media (max-width:560px){
+  .gvt{min-width:0;font-size:13px}.gvt th,.gvt td{padding:8px}
+  .gvt.te [class*="c-"]:not(.meu){display:none}
+  .gvtw:has(.te)::after{content:"Al mòbil només es mostra la columna del teu grup.";display:block;padding:8px 10px;font-size:11.5px;color:var(--muted)}
+}
+.gvt .gvtd b{font-size:13.5px}
+@media (max-width:560px){
+  .gvt.te{table-layout:fixed}.gvt.te tbody th{width:30%}.gvt.te thead th:first-child{width:30%}.gvt.te .meu{width:28%}
+  .gvt td b{font-size:14px}.gvt .gvtd b{font-size:12.5px}.gvt .gvtd{font-size:11.5px;word-break:break-word}
+  .gvt thead .meu{font-size:11px}
+}
+@media (max-width:560px){.gvt thead th{white-space:normal;overflow-wrap:anywhere}}
 
 </style>
 </head>
@@ -2092,7 +2124,7 @@ html{background:#f3f6fa}
     d.apartat('No es valoren');
     d.text("Congressos i meetings, conferències, seminaris, jornades no acreditades, xerrades i taules rodones; estades formatives; cursos per preparar un títol d'idiomes (sí que es valora el títol); carnets professionals; cursos organitzats i acreditats per departaments o serveis sanitaris.");
     d.apartat('Resultat de cada nivell');
-    d.fitxa([['Atorgat', 'Compleix els anys de serveis i la puntuació.'], ['Denegat', 'No arriba al mínim de crèdits.'], ['Exclòs', 'No arriba als anys de serveis que demana el nivell.']]);
+    d.fitxa([['Atorgat', 'Compleix els anys de serveis i la puntuació.'], ['Denegat', 'No arriba al mínim de crèdits de formació continuada o a la puntuació global mínima del nivell.'], ['Exclòs', 'No arriba als anys de serveis que demana el nivell, o ja té el nivell que sol·licita.']]);
     return d.pdf();
   }
   const api = { curriculumPDF, guiaCarreraPDF };
@@ -3223,6 +3255,20 @@ function descarregaGuia(btn) {
   a.href = url; a.download = 'guia-carrera-professional.pdf'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000); toast('Guia descarregada');
 }
+/* Taula de factors per grup professional (es ressalta la columna del grup de l'usuari) */
+function taulaFactors() {
+  const g = (CP && CP.info && CP.info.grupProfessional) || '', meu = g === 'Infermeria' ? 0 : g === 'Facultatius' ? 1 : g ? 2 : -1;
+  const cols = [['Diplomats sanitaris', 'dip'], ['Titulats superiors sanitaris', 'tit'], ['Gestió i serveis · FP sanitària', 'ges']];
+  const files = [
+    ['Formació', '<ul><li>mínim 5 crèdits (2023)</li><li>mínim 6 crèdits (2024)</li><li>mínim 7 crèdits (2025)</li></ul>', ['20', '20', '20'], 'min'],
+    ['Docència', '', ['10', '10', ['5', 2]]], ['Recerca', '', ['10', '20', null]],
+    ['Activitat professional', '<b>DPO</b><ul><li>Qualitat assistencial</li></ul>', ['55', '55', '55']],
+    ['Activitat professional', "<b>Qüestionari de competències</b><ul><li>Interrelació amb l'usuari</li><li>Treball en equip</li></ul>", ['20 (CIT)', '20 (CIT)', '20 (CIT-V)']],
+    ["Compromís amb l'organització", '<b>Qüestionari de competències</b>', ['20 (CIT)', '20 (CIT)', '20 (CIT-V)']]];
+  return `<div class="gvtw rv"><table class="gvt${meu >= 0 ? ' te' : ''}"><thead><tr><th>Factor</th><th></th>${cols.map(([t, c], k) => `<th class="c-${c}${k === meu ? ' meu' : ''}">${t}${k === meu ? '<span>El teu grup</span>' : ''}</th>`).join('')}</tr></thead>
+    <tbody>${files.map(([f, d, v, x], r) => `<tr class="rv" style="--i:${r}"><th>${f}</th><td class="gvtd${x ? ' ' + x : ''}">${d}</td>${v.map((c, k) => c === null ? '' : `<td class="c-${cols[k][1]}${k === meu ? ' meu' : ''}"${Array.isArray(c) ? ` rowspan="${c[1]}"` : ''}><b>${Array.isArray(c) ? c[0] : c}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="hint">CIT: qüestionari de competències. CIT-V: la versió per al grup de gestió i serveis i FP sanitària. Docència i recerca sumen 5 en conjunt per a aquest grup.</p>`;
+}
 const guiaVisual = () => { location.hash = '#/carrera/guia'; };
 /* Pàgina de la guia: explicació visual que es va revelant mentre l'usuari fa scroll */
 function cpGuia(app) {
@@ -3236,9 +3282,7 @@ function cpGuia(app) {
       `<div class="gvniv">${niv.map(([n, a, g, d, t], k) => `<div class="rv" style="--i:${k}"><span class="gvn">Nivell ${n}</span><b>${a} anys</b><small>o més de serveis prestats</small>
         <div class="gvbar"><i style="--w:${a / 25 * 100}%"></i></div><dl><dt>Gestió i serveis / FP sanitària</dt><dd>${g}</dd><dt>Diplomats sanitaris</dt><dd>${d}</dd><dt>Titulats superiors sanitaris</dt><dd>${t}</dd></dl></div>`).join('')}</div>
       <div class="gvmin rv"><b class="gvcount" data-n="7">0</b><span>crèdits mínims de <b>formació continuada</b><br><small>És l'únic factor que té un mínim propi (6 a la campanya 2025)</small></span></div>`],
-    ['fac', 'users', 'Què es valora', 'La puntuació global surt de quatre factors. Cadascun té un màxim.',
-      `<div class="gvfac">${[['#2563eb', 'Formació', 20, 'Inclou la formació continuada (mínim 7)'], ['#7c3aed', 'Docència i recerca', 40, 'De 5 a 40 segons el grup professional'], ['#ea7a14', 'Activitat professional', 75, 'DPO (qualitat assistencial) i qüestionari de competències'], ['#0f766e', "Compromís amb l'organització", 20, 'Qüestionari de competències']]
-        .map(([c, t, m, d], k) => `<div class="rv" style="--i:${k};--c:${c}"><b>${t}</b><span>fins a <b class="gvcount" data-n="${m}">0</b></span><div class="gvbar"><i style="--w:${m / 75 * 100}%"></i></div><small>${d}</small></div>`).join('')}</div>`],
+    ['fac', 'users', 'Què es valora', 'La puntuació global surt de quatre factors. El màxim de cada factor depèn una mica del teu grup professional:', taulaFactors()],
     ['fc', 'clip', 'Com es compten els crèdits de formació continuada', 'Només compten les activitats <b>validades (C)</b>. Cada hora val segons la modalitat:',
       `<div class="gvcr">${[['0.08', 'crèdits / hora', 'Presencial i videoconferència'], ['0.06', 'crèdits / hora', "Online, només amb certificat d'aprofitament"], ['10', 'crèdits màxim', 'Temàtica transversal'], ['20', 'crèdits màxim', 'Total de formació']]
         .map(([n, u, d], k) => `<div class="rv" style="--i:${k}"><b class="gvcount" data-n="${n}">0</b><span>${u}</span><small>${d}</small></div>`).join('')}</div>
@@ -3249,10 +3293,10 @@ function cpGuia(app) {
         <li>Idiomes (transversal): català D <b>2</b> · anglès, francès o alemany B1-B2 <b>2</b>, C1-C2 <b>3</b>.</li></ul>
       <div class="gvno rv"><b>${ic('x')} No es valoren</b> congressos, conferències, seminaris, jornades no acreditades, estades formatives, cursos per preparar un títol d'idiomes i carnets professionals.</div>`],
     ['cal', 'clock', 'Calendari', 'El procés dura gairebé un any. Aquestes són les dates clau:',
-      `<div class="gvcal">${[['Desembre', 'Sol·licitud', 'Del 1 al 31', 'hi'], ['Fins al 30 de juny', 'Lliurar documentació', 'Dels mèrits PVA/PCL, en PDF', ''], ['Octubre', 'Provisional', "+10 dies d'al·legacions", ''], ['Novembre', 'Definitiva', 'Nivells resolts', '']]
+      `<div class="gvcal">${[['Abans de sol·licitar', 'Actualitzar el currículum', 'Revisa que hi tens tots els mèrits', ''], ['Desembre', 'Sol·licitud', 'Del 1 al 31', 'hi'], ['Fins al 30 de juny', 'Lliurar documentació', 'Dels mèrits PVA/PCL, en PDF', ''], ['Octubre', 'Provisional', "+10 dies d'al·legacions", ''], ['Novembre', 'Definitiva', 'Nivells resolts', '']]
         .map(([m, t, d, c], k) => `<div class="rv ${c}" style="--i:${k}"><span>${m}</span><b>${t}</b><small>${d}</small></div>`).join('')}</div>`],
     ['res', 'check', 'El resultat de cada nivell', 'A la provisional i a la definitiva, cada nivell surt amb un d\'aquests tres resultats:',
-      `<div class="gvres">${[['Atorgat', 'Té els anys de serveis i la puntuació.'], ['Denegat', 'No arriba al mínim de crèdits.'], ['Exclòs', 'No té els anys de serveis que demana el nivell.']]
+      `<div class="gvres">${[['Atorgat', 'Té els anys de serveis i la puntuació.'], ['Denegat', 'No arriba al mínim de crèdits de formació continuada o a la puntuació global mínima del nivell.'], ['Exclòs', 'No té els anys de serveis que demana el nivell, o ja té el nivell que sol·licita.']]
         .map(([r, d], k) => `<div class="rv" style="--i:${k}">${resPill(r)}<small>${d}</small></div>`).join('')}</div>`]];
   app.innerHTML = `<div id="gvpage"><div class="gvprog"><i></i></div>
   <section class="gvhero"><div><span class="beye">Documents relacionats</span><h1>Guia informativa de la carrera professional</h1>

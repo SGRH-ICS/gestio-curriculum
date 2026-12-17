@@ -820,6 +820,20 @@ function descarregaGuia(btn) {
   a.href = url; a.download = 'guia-carrera-professional.pdf'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000); toast('Guia descarregada');
 }
+/* Taula de factors per grup professional (es ressalta la columna del grup de l'usuari) */
+function taulaFactors() {
+  const g = (CP && CP.info && CP.info.grupProfessional) || '', meu = g === 'Infermeria' ? 0 : g === 'Facultatius' ? 1 : g ? 2 : -1;
+  const cols = [['Diplomats sanitaris', 'dip'], ['Titulats superiors sanitaris', 'tit'], ['Gestió i serveis · FP sanitària', 'ges']];
+  const files = [
+    ['Formació', '<ul><li>mínim 5 crèdits (2023)</li><li>mínim 6 crèdits (2024)</li><li>mínim 7 crèdits (2025)</li></ul>', ['20', '20', '20'], 'min'],
+    ['Docència', '', ['10', '10', ['5', 2]]], ['Recerca', '', ['10', '20', null]],
+    ['Activitat professional', '<b>DPO</b><ul><li>Qualitat assistencial</li></ul>', ['55', '55', '55']],
+    ['Activitat professional', "<b>Qüestionari de competències</b><ul><li>Interrelació amb l'usuari</li><li>Treball en equip</li></ul>", ['20 (CIT)', '20 (CIT)', '20 (CIT-V)']],
+    ["Compromís amb l'organització", '<b>Qüestionari de competències</b>', ['20 (CIT)', '20 (CIT)', '20 (CIT-V)']]];
+  return `<div class="gvtw rv"><table class="gvt${meu >= 0 ? ' te' : ''}"><thead><tr><th>Factor</th><th></th>${cols.map(([t, c], k) => `<th class="c-${c}${k === meu ? ' meu' : ''}">${t}${k === meu ? '<span>El teu grup</span>' : ''}</th>`).join('')}</tr></thead>
+    <tbody>${files.map(([f, d, v, x], r) => `<tr class="rv" style="--i:${r}"><th>${f}</th><td class="gvtd${x ? ' ' + x : ''}">${d}</td>${v.map((c, k) => c === null ? '' : `<td class="c-${cols[k][1]}${k === meu ? ' meu' : ''}"${Array.isArray(c) ? ` rowspan="${c[1]}"` : ''}><b>${Array.isArray(c) ? c[0] : c}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="hint">CIT: qüestionari de competències. CIT-V: la versió per al grup de gestió i serveis i FP sanitària. Docència i recerca sumen 5 en conjunt per a aquest grup.</p>`;
+}
 const guiaVisual = () => { location.hash = '#/carrera/guia'; };
 /* Pàgina de la guia: explicació visual que es va revelant mentre l'usuari fa scroll */
 function cpGuia(app) {
@@ -833,9 +847,7 @@ function cpGuia(app) {
       `<div class="gvniv">${niv.map(([n, a, g, d, t], k) => `<div class="rv" style="--i:${k}"><span class="gvn">Nivell ${n}</span><b>${a} anys</b><small>o més de serveis prestats</small>
         <div class="gvbar"><i style="--w:${a / 25 * 100}%"></i></div><dl><dt>Gestió i serveis / FP sanitària</dt><dd>${g}</dd><dt>Diplomats sanitaris</dt><dd>${d}</dd><dt>Titulats superiors sanitaris</dt><dd>${t}</dd></dl></div>`).join('')}</div>
       <div class="gvmin rv"><b class="gvcount" data-n="7">0</b><span>crèdits mínims de <b>formació continuada</b><br><small>És l'únic factor que té un mínim propi (6 a la campanya 2025)</small></span></div>`],
-    ['fac', 'users', 'Què es valora', 'La puntuació global surt de quatre factors. Cadascun té un màxim.',
-      `<div class="gvfac">${[['#2563eb', 'Formació', 20, 'Inclou la formació continuada (mínim 7)'], ['#7c3aed', 'Docència i recerca', 40, 'De 5 a 40 segons el grup professional'], ['#ea7a14', 'Activitat professional', 75, 'DPO (qualitat assistencial) i qüestionari de competències'], ['#0f766e', "Compromís amb l'organització", 20, 'Qüestionari de competències']]
-        .map(([c, t, m, d], k) => `<div class="rv" style="--i:${k};--c:${c}"><b>${t}</b><span>fins a <b class="gvcount" data-n="${m}">0</b></span><div class="gvbar"><i style="--w:${m / 75 * 100}%"></i></div><small>${d}</small></div>`).join('')}</div>`],
+    ['fac', 'users', 'Què es valora', 'La puntuació global surt de quatre factors. El màxim de cada factor depèn una mica del teu grup professional:', taulaFactors()],
     ['fc', 'clip', 'Com es compten els crèdits de formació continuada', 'Només compten les activitats <b>validades (C)</b>. Cada hora val segons la modalitat:',
       `<div class="gvcr">${[['0.08', 'crèdits / hora', 'Presencial i videoconferència'], ['0.06', 'crèdits / hora', "Online, només amb certificat d'aprofitament"], ['10', 'crèdits màxim', 'Temàtica transversal'], ['20', 'crèdits màxim', 'Total de formació']]
         .map(([n, u, d], k) => `<div class="rv" style="--i:${k}"><b class="gvcount" data-n="${n}">0</b><span>${u}</span><small>${d}</small></div>`).join('')}</div>
@@ -846,10 +858,10 @@ function cpGuia(app) {
         <li>Idiomes (transversal): català D <b>2</b> · anglès, francès o alemany B1-B2 <b>2</b>, C1-C2 <b>3</b>.</li></ul>
       <div class="gvno rv"><b>${ic('x')} No es valoren</b> congressos, conferències, seminaris, jornades no acreditades, estades formatives, cursos per preparar un títol d'idiomes i carnets professionals.</div>`],
     ['cal', 'clock', 'Calendari', 'El procés dura gairebé un any. Aquestes són les dates clau:',
-      `<div class="gvcal">${[['Desembre', 'Sol·licitud', 'Del 1 al 31', 'hi'], ['Fins al 30 de juny', 'Lliurar documentació', 'Dels mèrits PVA/PCL, en PDF', ''], ['Octubre', 'Provisional', "+10 dies d'al·legacions", ''], ['Novembre', 'Definitiva', 'Nivells resolts', '']]
+      `<div class="gvcal">${[['Abans de sol·licitar', 'Actualitzar el currículum', 'Revisa que hi tens tots els mèrits', ''], ['Desembre', 'Sol·licitud', 'Del 1 al 31', 'hi'], ['Fins al 30 de juny', 'Lliurar documentació', 'Dels mèrits PVA/PCL, en PDF', ''], ['Octubre', 'Provisional', "+10 dies d'al·legacions", ''], ['Novembre', 'Definitiva', 'Nivells resolts', '']]
         .map(([m, t, d, c], k) => `<div class="rv ${c}" style="--i:${k}"><span>${m}</span><b>${t}</b><small>${d}</small></div>`).join('')}</div>`],
     ['res', 'check', 'El resultat de cada nivell', 'A la provisional i a la definitiva, cada nivell surt amb un d\'aquests tres resultats:',
-      `<div class="gvres">${[['Atorgat', 'Té els anys de serveis i la puntuació.'], ['Denegat', 'No arriba al mínim de crèdits.'], ['Exclòs', 'No té els anys de serveis que demana el nivell.']]
+      `<div class="gvres">${[['Atorgat', 'Té els anys de serveis i la puntuació.'], ['Denegat', 'No arriba al mínim de crèdits de formació continuada o a la puntuació global mínima del nivell.'], ['Exclòs', 'No té els anys de serveis que demana el nivell, o ja té el nivell que sol·licita.']]
         .map(([r, d], k) => `<div class="rv" style="--i:${k}">${resPill(r)}<small>${d}</small></div>`).join('')}</div>`]];
   app.innerHTML = `<div id="gvpage"><div class="gvprog"><i></i></div>
   <section class="gvhero"><div><span class="beye">Documents relacionats</span><h1>Guia informativa de la carrera professional</h1>

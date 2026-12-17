@@ -1186,3 +1186,35 @@ html{background:#f3f6fa}
 }
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.gvbar i{transition:none}.gvhi,.gvdown{animation:none}}
 .cpgb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cpgb .btn{margin:0}
+/* Taula de factors i ajustos d'espai de la guia */
+.gvs{min-height:0;padding:14px 0 22px}
+.gvs>p{margin-bottom:14px}
+.gvtw{overflow-x:auto;border-radius:14px;border:1px solid var(--line);background:#fff}
+.gvt{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
+.gvt th,.gvt td{padding:10px 12px;border-bottom:1px solid #eef2f6;text-align:center;vertical-align:middle}
+.gvt thead th{font-size:12.5px;color:#334155;background:#f8fafc;position:relative}
+.gvt tbody th{text-align:left;color:var(--navy);font-weight:700;background:#fdf6f2;width:20%}
+.gvt .gvtd{font-size:12.5px;color:var(--muted);text-align:left}
+.gvt .gvtd ul{margin:2px 0 0;padding-left:16px}.gvt .gvtd b{color:#334155}
+.gvt .gvtd.min{background:#ecf7df;border:2px solid #b45309}.gvt .gvtd.min ul{color:#1e3a1e;font-weight:600}
+.gvt td b{font-size:17px;color:#1e293b}
+.gvt .c-dip{background:#fff4e8}.gvt .c-tit{background:#e9f6f8}.gvt .c-ges{background:#fdf6d8}
+.gvt .meu{box-shadow:inset 3px 0 0 var(--orange),inset -3px 0 0 var(--orange)}
+.gvt thead .meu span{display:block;margin:4px auto 0;width:max-content;padding:1px 8px;border-radius:99px;background:var(--orange);color:#fff;font-size:10.5px;text-transform:uppercase}
+.gvt tr.rv{transform:none;transition:opacity .5s ease;transition-delay:calc(var(--i,0)*.1s)}
+.gvcal{grid-template-columns:repeat(5,1fr)}
+@media (max-width:560px){.gvcal{grid-template-columns:1fr}}
+@media (min-width:561px){.gvcal::before{left:10%;right:10%}}
+.gvsecs{min-width:0}.gvt .gvtd:not(.min){background:#fff}
+@media (max-width:560px){
+  .gvt{min-width:0;font-size:13px}.gvt th,.gvt td{padding:8px}
+  .gvt.te [class*="c-"]:not(.meu){display:none}
+  .gvtw:has(.te)::after{content:"Al mòbil només es mostra la columna del teu grup.";display:block;padding:8px 10px;font-size:11.5px;color:var(--muted)}
+}
+.gvt .gvtd b{font-size:13.5px}
+@media (max-width:560px){
+  .gvt.te{table-layout:fixed}.gvt.te tbody th{width:30%}.gvt.te thead th:first-child{width:30%}.gvt.te .meu{width:28%}
+  .gvt td b{font-size:14px}.gvt .gvtd b{font-size:12.5px}.gvt .gvtd{font-size:11.5px;word-break:break-word}
+  .gvt thead .meu{font-size:11px}
+}
+@media (max-width:560px){.gvt thead th{white-space:normal;overflow-wrap:anywhere}}

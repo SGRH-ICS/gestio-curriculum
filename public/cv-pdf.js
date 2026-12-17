@@ -148,7 +148,7 @@
     d.apartat('No es valoren');
     d.text("Congressos i meetings, conferències, seminaris, jornades no acreditades, xerrades i taules rodones; estades formatives; cursos per preparar un títol d'idiomes (sí que es valora el títol); carnets professionals; cursos organitzats i acreditats per departaments o serveis sanitaris.");
     d.apartat('Resultat de cada nivell');
-    d.fitxa([['Atorgat', 'Compleix els anys de serveis i la puntuació.'], ['Denegat', 'No arriba al mínim de crèdits.'], ['Exclòs', 'No arriba als anys de serveis que demana el nivell.']]);
+    d.fitxa([['Atorgat', 'Compleix els anys de serveis i la puntuació.'], ['Denegat', 'No arriba al mínim de crèdits de formació continuada o a la puntuació global mínima del nivell.'], ['Exclòs', 'No arriba als anys de serveis que demana el nivell, o ja té el nivell que sol·licita.']]);
     return d.pdf();
   }
   const api = { curriculumPDF, guiaCarreraPDF };
