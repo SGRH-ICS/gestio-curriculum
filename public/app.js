@@ -624,8 +624,9 @@ async function formMerit(codi) {
   };
   const tria = file => {
     if (!file) return;
-    if (!/\.(pdf|jpe?g|png)$/i.test(file.name)) return toast('Només PDF, JPG o PNG');
-    if (file.size > 5 * 1024 * 1024) return toast('El document supera els 5 MB');
+    const tipusOk = /^(application\/pdf|image\/jpe?g|image\/png)$/i.test(file.type || '') || /\.(pdf|jpe?g|png)$/i.test(file.name);
+    if (!tipusOk) return toast(`«${file.name}» no és un PDF, JPG o PNG`);
+    if (file.size > 5 * 1024 * 1024) return toast(`«${file.name}» fa ${(file.size / 1048576).toFixed(1)} MB: el màxim és 5 MB`);
     fitxer = file; pintaDoc();
   };
   pintaDoc();
@@ -660,7 +661,7 @@ async function formMerit(codi) {
     if (falta.length) return avisa('Falta omplir: ' + falta.map(x => x[1]).join(', ') + '.', falta.map(x => x[0]));
     if (d.data_fi && d.data_fi < d.data_inici) return avisa("La data final no pot ser anterior a la d'inici.", ['data_fi']);
     if (!fitxer && treuDoc) d.treu_document = true;
-    if (fitxer) d.document = { nom: fitxer.name, dades: await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => ko(new Error("No s'ha pogut llegir el document.")); r.readAsDataURL(fitxer); }) };
+    if (fitxer) d.document = { nom: /\.(pdf|jpe?g|png)$/i.test(fitxer.name) ? fitxer.name : fitxer.name + ({ 'application/pdf': '.pdf', 'image/png': '.png' }[fitxer.type] || '.jpg'), dades: await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => ko(new Error("No s'ha pogut llegir el document.")); r.readAsDataURL(fitxer); }) };
     const r = await api('/api/merits' + (codi ? '/' + codi : ''), { method: codi ? 'PUT' : 'POST', body: d });
     closeModal(); toast({ C: 'Desat · estat C (correcte)', 'PVA/PCL': 'Desat · pendent de validar i classificar', PVA: 'Desat · pendent de validar', AII: 'Desat · falta el document acreditatiu', DUP: 'Atenció: ja existeix una dada igual (duplicat)' }[r.estat] || 'Desat');
     vCurriculum(ap);
