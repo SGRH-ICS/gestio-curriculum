@@ -141,17 +141,33 @@
   }
   /* Només per al prototip: fa avançar la sol·licitud a la fase següent, com ho faria RRHH.
      Pendent → Resolució provisional (amb el resultat de cada nivell) → Resolució definitiva (els nivells passen a «Nivells resolts»). */
-  function simulaResolucio(state, id, dataFixa) {
+  /* Punts d'un mèrit (simplificat per al prototip): crèdits, o hores ÷ 10. Només compten els que no estan en AII ni DUP. */
+  const compta = m => m.estat !== 'AII' && m.estat !== 'DUP';
+  const puntsMerit = m => compta(m) ? Math.round((Number(m.credits) || (Number(m.hores) || 0) / 10) * 100) / 100 : 0;
+  const puntsDe = ms => Math.round((ms || []).reduce((a, m) => a + puntsMerit(m), 0) * 100) / 100;
+  const foto = ms => (ms || []).filter(m => m.estat !== 'DUP').map(m => ({ codi: m.codi, apartat: m.apartat, nom: m.nom, hores: m.hores, credits: m.credits, estat: m.estat }));
+  /* merits: el currículum actual. A la provisional es valoren els mèrits tal com estan en aquell moment;
+     a la definitiva es tornen a valorar (com si fossin al·legacions) i es guarden els canvis. */
+  function simulaResolucio(state, id, dataFixa, merits) {
     const s = state.sollicituds.find(x => x.id === id);
     if (!s) throw err('Sol·licitud no trobada.');
     const data = dataFixa || new Date().toISOString().slice(0, 10);
     s.fases = s.fases || [{ estat: 'REG', data: String(s.data).slice(0, 10) }];
     if (s.estat === 'REG') {
-      const punts = Math.round(s.merits.filter(m => m.estat !== 'AII').reduce((a, m) => a + (Number(m.credits) || (Number(m.hores) || 0) / 10), 0) * 100) / 100;
+      if (merits) s.merits = foto(merits);
+      s.meritsProv = s.merits;
+      const punts = puntsDe(s.merits);
       s.provisional = s.nivells.map(n => ({ nivell: n, ...resultatNivell(state, n), puntuacio: punts }));
       s.estat = 'PROV'; s.dataProvisional = data; s.fases.push({ estat: 'PROV', data });
     } else if (s.estat === 'PROV') {
-      for (const r of s.provisional || []) state.nivells.unshift({ campanya: s.campanyaNom, sollicitud: s.id, grup: s.grup, nivell: r.nivell, estat: r.estat, motiu: r.motiu, data, homologacio: 'No', puntuacio: r.puntuacio });
+      const abans = s.meritsProv || s.merits;
+      if (merits) s.merits = foto(merits);
+      const punts = puntsDe(s.merits), pAbans = puntsDe(abans);
+      s.alegacions = s.merits.map(m => { const a = abans.find(x => x.codi === m.codi); const dif = Math.round((puntsMerit(m) - (a ? puntsMerit(a) : 0)) * 100) / 100;
+        return (!a || a.estat !== m.estat || dif) ? { codi: m.codi, nom: m.nom, apartat: m.apartat, abans: a ? a.estat : null, ara: m.estat, punts: dif } : null; }).filter(Boolean);
+      for (const a of abans) if (!s.merits.some(m => m.codi === a.codi) && puntsMerit(a)) s.alegacions.push({ codi: a.codi, nom: a.nom, apartat: a.apartat, abans: a.estat, ara: null, punts: -puntsMerit(a) });
+      s.puntsProv = pAbans; s.puntsDef = punts;
+      for (const r of s.provisional || []) state.nivells.unshift({ campanya: s.campanyaNom, sollicitud: s.id, grup: s.grup, nivell: r.nivell, estat: r.estat, motiu: r.motiu, data, homologacio: 'No', puntuacio: punts, puntuacioProv: r.puntuacio });
       s.estat = 'RES'; s.dataResolucio = data; s.fases.push({ estat: 'RES', data });
     } else throw err('Aquesta sol·licitud ja no té cap fase pendent.');
     return s;
@@ -165,18 +181,18 @@
     return { ok: true };
   }
   /* Fa avançar soles les sol·licituds segons el calendari: provisional a l'octubre, definitiva al novembre. */
-  function actualitzaFases(state, data) {
+  function actualitzaFases(state, data, merits) {
     const d = iso(data || avui()); let canvi = false;
     for (const s of state.sollicituds) {
       const cal = calendari(s);
-      if (s.estat === 'REG' && d >= cal.provisional) { simulaResolucio(state, s.id, cal.provisional); canvi = true; }
-      if (s.estat === 'PROV' && d >= cal.definitiva) { simulaResolucio(state, s.id, cal.definitiva); canvi = true; }
+      if (s.estat === 'REG' && d >= cal.provisional) { simulaResolucio(state, s.id, cal.provisional, merits); canvi = true; }
+      if (s.estat === 'PROV' && d >= cal.definitiva) { simulaResolucio(state, s.id, cal.definitiva, merits); canvi = true; }
     }
     return canvi;
   }
   const ultimNivell = state => state.nivells.filter(n => atorgat(n.estat)).sort((a, b) => b.nivell - a.nivell)[0] || null;
 
   const CAMPANYES = campanyes();
-  const api = { CAMPANYES, campanyes, calendari, RESULTATS, resultatNivell, actualitzaFases, atorgat, GRUPS, NIVELLS, ESTATS_SOL, seed, serveisPrestats, diesTram, compleix, novaSollicitud, renuncia, simulaResolucio, elimina, ultimNivell };
+  const api = { CAMPANYES, campanyes, calendari, RESULTATS, resultatNivell, actualitzaFases, atorgat, GRUPS, NIVELLS, ESTATS_SOL, seed, serveisPrestats, diesTram, compleix, novaSollicitud, renuncia, simulaResolucio, elimina, puntsDe, puntsMerit, ultimNivell };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CARRERA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

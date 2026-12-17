@@ -423,7 +423,8 @@ async function api(req, res, url) {
     const fila = db.prepare('SELECT dades FROM carrera WHERE usuari_id=?').get(u.id);
     const state = fila ? JSON.parse(fila.dades) : CARRERA.seed(u);
     const desa = () => db.prepare('INSERT INTO carrera(usuari_id, dades) VALUES (?,?) ON CONFLICT(usuari_id) DO UPDATE SET dades=excluded.dades').run(u.id, JSON.stringify(state));
-    if (CARRERA.actualitzaFases(state)) desa();
+    const meritsCV = () => db.prepare('SELECT codi, apartat, nom, hores, credits, estat FROM merits WHERE usuari_id=?').all(u.id);
+    if (CARRERA.actualitzaFases(state, null, meritsCV())) desa();
     if (!fila) desa();
     const resposta = () => ({ ...state, campanyes: CARRERA.campanyes(), grups: CARRERA.GRUPS, nivellsReq: CARRERA.NIVELLS });
     try {
@@ -437,7 +438,7 @@ async function api(req, res, url) {
       if (md && m === 'DELETE') { const r = CARRERA.elimina(state, md[1]); desa(); return send(res, 200, r); }
       const ms = p.match(/^\/api\/carrera\/sollicituds\/([\w-]+)\/(renuncia|resoldre)$/);
       if (ms && m === 'POST') {
-        const sol = ms[2] === 'renuncia' ? CARRERA.renuncia(state, ms[1]) : CARRERA.simulaResolucio(state, ms[1]);
+        const sol = ms[2] === 'renuncia' ? CARRERA.renuncia(state, ms[1]) : CARRERA.simulaResolucio(state, ms[1], null, meritsCV());
         desa(); return send(res, 200, sol);
       }
     } catch (e) { if (e.status) return err(res, e.status, e.message); throw e; }

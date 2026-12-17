@@ -242,14 +242,15 @@ async function rutes(db, u, p, url, b, method, desa) {
     db.carrera = db.carrera || {};
     if (!db.carrera[u.id]) { db.carrera[u.id] = CARRERA.seed(u); desa(); }
     const st = db.carrera[u.id];
-    if (CARRERA.actualitzaFases(st)) desa();
+    const meritsCV = () => db.merits.filter(m => m.usuari === u.id);
+    if (CARRERA.actualitzaFases(st, null, meritsCV())) desa();
     const resp = () => ({ ...st, campanyes: CARRERA.campanyes(), grups: CARRERA.GRUPS, nivellsReq: CARRERA.NIVELLS });
     if (p === '/api/carrera' && method === 'GET') return resp();
     if (p === '/api/carrera/sollicituds' && method === 'POST') { const s = CARRERA.novaSollicitud(st, b, u, db.merits.filter(m => m.usuari === u.id)); desa(); return s; }
     const md = p.match(/^\/api\/carrera\/sollicituds\/([\w-]+)$/);
     if (md && method === 'DELETE') { const r = CARRERA.elimina(st, md[1]); desa(); return r; }
     const ms = p.match(/^\/api\/carrera\/sollicituds\/([\w-]+)\/(renuncia|resoldre)$/);
-    if (ms) { const s = ms[2] === 'renuncia' ? CARRERA.renuncia(st, ms[1]) : CARRERA.simulaResolucio(st, ms[1]); desa(); return s; }
+    if (ms) { const s = ms[2] === 'renuncia' ? CARRERA.renuncia(st, ms[1]) : CARRERA.simulaResolucio(st, ms[1], null, meritsCV()); desa(); return s; }
   }
   if (p === '/api/cataleg') return { apartats: APARTATS_DEMO, estats: ESTATS_DEMO, nivells: NIVELLS_DEMO };
   const mine = db.merits.filter(m => m.usuari === u.id);

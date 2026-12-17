@@ -889,6 +889,28 @@ async function renunciar(id) {
   try { await api(`/api/carrera/sollicituds/${id}/renuncia`, { method: 'POST' }); toast('Has renunciat a la sol·licitud'); vCarrera(location.hash.includes('/estat') ? 'estat' : 'historic'); } catch (er) { toast(er.message); }
 }
 
+/* ---- Mèrits valorats i al·legacions ---- */
+const f2 = n => (Number(n) || 0).toFixed(2);
+function blocMerits(s) {
+  if (s.estat === 'PROV') {
+    const ms = s.meritsProv || s.merits || [], compten = ms.filter(m => CARRERA.puntsMerit(m) > 0), noCompten = ms.length - compten.length;
+    return `<section class="alg"><div class="algh"><div><h3>${ic('clip')} Mèrits valorats a la provisional</h3>
+      <p>S'han vinculat els mèrits del teu currículum tal com estaven el ${fmtD(s.dataProvisional)}: <b>${compten.length}</b> sumen punts${noCompten ? ` i <b>${noCompten}</b> no compten (estat AII)` : ''}.</p></div>
+      <div class="algp"><span>Puntuació provisional</span><b>${f2(CARRERA.puntsDe(ms))}</b></div></div>
+      <div class="algtip">${ic('info')}<span><b>Al·legacions:</b> si corregeixes un mèrit al <a href="#/curriculum">currículum</a> (per exemple, hi afegeixes el document i passa d'AII a correcte) o n'hi afegeixes de nous, a la resolució definitiva es tornaran a valorar.</span></div></section>`;
+  }
+  if (s.estat === 'RES' && s.puntsDef != null) {
+    const dif = Math.round((s.puntsDef - s.puntsProv) * 100) / 100, al = s.alegacions || [];
+    return `<section class="alg"><div class="algh"><div><h3>${ic('clip')} Al·legacions i puntuació definitiva</h3>
+      <p>${al.length ? `Respecte a la provisional han canviat <b>${al.length}</b> ${al.length === 1 ? 'mèrit' : 'mèrits'}.` : 'No hi ha hagut canvis en els mèrits respecte a la provisional.'}</p></div>
+      <div class="algp"><span>Provisional → definitiva</span><b>${f2(s.puntsProv)} → ${f2(s.puntsDef)}</b>${dif ? `<em class="${dif > 0 ? 'up' : 'down'}">${dif > 0 ? '+' : ''}${f2(dif)} punts</em>` : ''}</div></div>
+      ${al.length ? `<ul class="algl">${al.map(x => `<li><span class="algn">${esc(x.nom || 'Mèrit ' + x.codi)}</span>
+        <span class="alge">${x.abans ? estatPill(x.abans) : '<span class="hint">nou</span>'} → ${x.ara ? estatPill(x.ara) : '<span class="hint">esborrat</span>'}</span>
+        <b class="${x.punts > 0 ? 'up' : x.punts < 0 ? 'down' : ''}">${x.punts > 0 ? '+' : ''}${f2(x.punts)}</b></li>`).join('')}</ul>` : ''}</section>`;
+  }
+  return '';
+}
+
 /* ---- Estat i seguiment de la sol·licitud ---- */
 function cpEstat(app, titol) {
   const id = location.hash.split('/')[3], s = (id && CP.sollicituds.find(x => x.id === id)) || solActual();
@@ -910,6 +932,7 @@ function cpEstat(app, titol) {
   ${solStepper(s)}
   ${res ? `<h2 class="sec" style="margin-top:22px">${s.estat === 'PROV' ? 'Resultat provisional' : 'Resultat definitiu'}</h2>
     <div class="stres">${res.map(r => `<div class="${CARRERA.atorgat(r.estat) ? 'ok' : r.estat === 'Exclòs' ? 'ex' : 'ko'}"><b>Nivell ${r.nivell}</b>${resPill(r.estat)}${r.motiu ? `<small>${esc(r.motiu)}</small>` : ''}<small>Puntuació: ${Number(r.puntuacio).toFixed(2)}</small></div>`).join('')}</div>` : ''}
+  ${blocMerits(s)}
   <div class="actions" style="flex-wrap:wrap;margin-top:22px">
     <button class="btn" onclick="justificant('${s.id}')">${ic('zoom')} Veure el justificant</button>
     ${s.estat === 'REG' || s.estat === 'PROV' ? `<button class="btn" style="color:var(--bad)" onclick="renunciar('${s.id}')">${ic('x')} Renunciar</button>` : ''}
