@@ -1337,6 +1337,11 @@ body:not([data-mod=inici]) .rapp::before{content:'';width:9px;height:9px;border-
 body[data-mod=conv] .qhero{background:linear-gradient(120deg,var(--md),var(--m));box-shadow:0 18px 40px -22px var(--ms)}
 body[data-mod=conv] :is(.ins,.con) .qic{background:var(--ml);color:var(--md)}
 @media (max-width:640px){body[data-mod] :is(#app,#modal) nav.cvtabs a.on{background:var(--orange);border-color:var(--orange);color:#fff}body[data-mod] :is(#app,#modal) nav.cvtabs a.on .c{background:#fff;color:var(--orange-dark);border-color:#fff}}
+/* Inici: una mica més de presència del color de cada apartat */
+.mcard a.lnk{background:linear-gradient(105deg,color-mix(in srgb,var(--c) 7%,#fff) 0,#fff 70%);border-color:color-mix(in srgb,var(--c) 22%,#e3ebf3);border-left:5px solid var(--c)}
+.mcard a.lnk:hover{background:linear-gradient(105deg,color-mix(in srgb,var(--c) 11%,#fff) 0,#fff 75%)}
+.mcard a.lnk .lic{background:color-mix(in srgb,var(--c) 17%,#fff)}
+.mcard a.lnk .ltx b{color:color-mix(in srgb,var(--c) 30%,var(--ink))}
 
 </style>
 </head>
