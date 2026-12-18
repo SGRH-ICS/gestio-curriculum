@@ -121,18 +121,17 @@ function rutaHTML(crumb) {
 function header(title, menu, crumb) {
   const logged = !!ME;
   $('#header').innerHTML = `
-  <div class="hbar">
-    <div class="brand"><div class="mark">RH</div><span>Portal RRHH</span></div>
-    <h1>${title}</h1>
-    <div class="hicons">${logged ? `
-      <button title="Inici" onclick="location.hash='#/inici'">${ic('home')}</button>
-      <button title="Ajuda" onclick="ajuda()">${ic('book')}</button>
-      <button title="Comunicar una incidència" onclick="incidencia()">${ic('mail')}</button>
-      <button title="Tancar la sessió" onclick="logout()">${ic('out')}</button>` : ''}</div>
-  </div>
-  <div class="userbar"><nav class="crumb" aria-label="Ruta">${logged ? rutaHTML(crumb) : ''}</nav>
-    ${logged ? `${appsMenu()}<span class="who"><span class="av">${esc(ME.nom[0] + ME.cognom1[0])}</span>${esc((ME.cognom1 + ' ' + ME.cognom2).trim().toUpperCase() + ', ' + ME.nom.toUpperCase())}</span>`
-             : `<span class="who" style="font-weight:500;color:var(--muted)">${ic('user', '').replace('<svg', '<svg width="16" height="16"')} Desconnectat: <a href="#/login">Iniciar sessió</a></span>`}
+  <div class="hd1">
+    <a class="brand" href="${logged ? '#/inici' : '#/login'}" title="Inici"><span class="mark">RH</span><span class="bt">Portal RRHH</span></a>
+    <h1 class="sr">${title}</h1>
+    <nav class="crumb" aria-label="Ruta">${logged ? rutaHTML(crumb) : ''}</nav>
+    <div class="hd1r">${logged ? `${appsMenu()}
+      <div class="hicons">
+        <button title="Ajuda" onclick="ajuda()">${ic('book')}</button>
+        <button title="Comunicar una incidència" onclick="incidencia()">${ic('mail')}</button>
+        <button title="Tancar la sessió" onclick="logout()">${ic('out')}</button></div>
+      <span class="who" title="${esc(ME.nom + ' ' + ME.cognom1)}"><span class="av">${esc(ME.nom[0] + ME.cognom1[0])}</span><span class="wn">${esc(ME.nom + ' ' + ME.cognom1)}</span></span>`
+      : `<span class="who off">${ic('user', '').replace('<svg', '<svg width="16" height="16"')} Desconnectat · <a href="#/login">Iniciar sessió</a></span>`}</div>
   </div>`;
 }
 /* Element de menú: [text, enllaç, actiu, submenú]. Submenú: {t, h} | {t, sub:[...]} | {t, dis:true} */
