@@ -91,7 +91,7 @@ function pwField(name, label, opts = '') {
 /* =================== Capçalera =================== */
 let ME = null, CAT = null;
 /* Desplegable de la dreta per canviar d'aplicació (el mateix que hi ha a l'Inici) */
-const APP_COLOR = { conv: '#c8961e', borsa: '#16a34a', trasllat: '#8b5cf6', carrera: '#2563eb', formacio: '#db2777', curriculum: '#ea7a0c' };
+const APP_COLOR = { conv: '#0d9488', borsa: '#16a34a', trasllat: '#b4233c', carrera: '#2563eb', formacio: '#db2777', curriculum: '#ea7a0c' };
 const APPS = [
   ['curriculum', 'edit', 'Gestió de currículum', '#/curriculum/fc', 'Mèrits, formació i certificats'],
   ['carrera', 'award', 'Carrera professional', '#/carrera', 'Expedient, sol·licituds i nivells'],
@@ -303,7 +303,7 @@ function vInici() {
   $('#app').innerHTML = `
   <h1 class="page-title">Hola, ${esc(ME.nom)}</h1><p class="page-sub">Què vols fer avui?</p>
   <div class="menus">
-    ${card('briefcase', 'Selecció i provisió', [lk('#/conv', 'clip', 'Convocatòries de selecció', 'Inscriu-te als processos selectius oberts', '#c8961e'), lk('#/borsa', 'briefcase', 'Selecció temporal', 'Borsa de treball: sol·licitud i preferències', '#16a34a'), lk('#/trasllat', 'map', 'Trasllat obert i permanent', 'Demana canvi de destí fins a 5 centres', '#8b5cf6')])}
+    ${card('briefcase', 'Selecció i provisió', [lk('#/conv', 'clip', 'Convocatòries de selecció', 'Inscriu-te als processos selectius oberts', '#0d9488'), lk('#/borsa', 'briefcase', 'Selecció temporal', 'Borsa de treball: sol·licitud i preferències', '#16a34a'), lk('#/trasllat', 'map', 'Trasllat obert i permanent', 'Demana canvi de destí fins a 5 centres', '#b4233c')])}
     ${card('award', 'Desenvolupament', [lk('#/carrera', 'award', 'Carrera professional', 'Expedient, sol·licituds i nivells', '#2563eb'), lk('#/formacio', 'book', 'Formació', "Oferta d'activitats formatives internes", '#db2777')])}
     ${card('edit', 'Gestió curricular', [lk('#/curriculum/fc', 'edit', 'Gestió de currículum', 'Mèrits, formació, docència i certificats', '#ea7a0c')])}
   </div>

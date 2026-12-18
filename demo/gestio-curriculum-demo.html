@@ -1309,9 +1309,9 @@ tr.obre{cursor:pointer}tr.obre:hover td{background:#f5f9fd}
 
 /* ===== Color propi de cada apartat: dins d'un apartat tot és del seu color (gairebé duotò) ===== */
 /* --m principal · --m2 clar (degradat capçalera) · --md fosc (text, botons) · --mn molt fosc (barra de ruta) · --ml fons suau · --mb vores */
-body[data-mod=conv]{--m:#c8961e;--m2:#e2b84a;--md:#8a6410;--mn:#5c430c;--ml:#fdf8ea;--mb:#efdca6;--ms:rgba(200,150,30,.45);--mr:rgba(200,150,30,.18)}
+body[data-mod=conv]{--m:#0d9488;--m2:#2bb5a8;--md:#0f6b63;--mn:#0b3b37;--ml:#effcfa;--mb:#b2ece4;--ms:rgba(13,148,136,.42);--mr:rgba(13,148,136,.16)}
 body[data-mod=borsa]{--m:#16a34a;--m2:#34c46a;--md:#166534;--mn:#0f3f22;--ml:#effcf3;--mb:#b9eccb;--ms:rgba(22,163,74,.42);--mr:rgba(22,163,74,.16)}
-body[data-mod=trasllat]{--m:#8b5cf6;--m2:#a98bfa;--md:#6d28d9;--mn:#3f1d7a;--ml:#f6f3ff;--mb:#ddd3fd;--ms:rgba(139,92,246,.42);--mr:rgba(139,92,246,.16)}
+body[data-mod=trasllat]{--m:#b4233c;--m2:#d4485e;--md:#8c1a2e;--mn:#4c0e19;--ml:#fdf3f4;--mb:#f4c6cd;--ms:rgba(180,35,60,.42);--mr:rgba(180,35,60,.15)}
 body[data-mod=carrera]{--m:#2563eb;--m2:#4f8af5;--md:#1e40af;--mn:#16295f;--ml:#f0f5ff;--mb:#c3d6fb;--ms:rgba(37,99,235,.42);--mr:rgba(37,99,235,.16)}
 body[data-mod=formacio]{--m:#db2777;--m2:#ef5a9c;--md:#9d174d;--mn:#5e0f31;--ml:#fdf2f8;--mb:#f9c9df;--ms:rgba(219,39,119,.4);--mr:rgba(219,39,119,.15)}
 body[data-mod=curriculum]{--m:#ea7a0c;--m2:#f9a03f;--md:#b4530a;--mn:#5a2c08;--ml:#fff7ee;--mb:#fbd7ad;--ms:rgba(234,122,12,.45);--mr:rgba(234,122,12,.16)}
@@ -2736,7 +2736,7 @@ function pwField(name, label, opts = '') {
 /* =================== Capçalera =================== */
 let ME = null, CAT = null;
 /* Desplegable de la dreta per canviar d'aplicació (el mateix que hi ha a l'Inici) */
-const APP_COLOR = { conv: '#c8961e', borsa: '#16a34a', trasllat: '#8b5cf6', carrera: '#2563eb', formacio: '#db2777', curriculum: '#ea7a0c' };
+const APP_COLOR = { conv: '#0d9488', borsa: '#16a34a', trasllat: '#b4233c', carrera: '#2563eb', formacio: '#db2777', curriculum: '#ea7a0c' };
 const APPS = [
   ['curriculum', 'edit', 'Gestió de currículum', '#/curriculum/fc', 'Mèrits, formació i certificats'],
   ['carrera', 'award', 'Carrera professional', '#/carrera', 'Expedient, sol·licituds i nivells'],
@@ -2948,7 +2948,7 @@ function vInici() {
   $('#app').innerHTML = `
   <h1 class="page-title">Hola, ${esc(ME.nom)}</h1><p class="page-sub">Què vols fer avui?</p>
   <div class="menus">
-    ${card('briefcase', 'Selecció i provisió', [lk('#/conv', 'clip', 'Convocatòries de selecció', 'Inscriu-te als processos selectius oberts', '#c8961e'), lk('#/borsa', 'briefcase', 'Selecció temporal', 'Borsa de treball: sol·licitud i preferències', '#16a34a'), lk('#/trasllat', 'map', 'Trasllat obert i permanent', 'Demana canvi de destí fins a 5 centres', '#8b5cf6')])}
+    ${card('briefcase', 'Selecció i provisió', [lk('#/conv', 'clip', 'Convocatòries de selecció', 'Inscriu-te als processos selectius oberts', '#0d9488'), lk('#/borsa', 'briefcase', 'Selecció temporal', 'Borsa de treball: sol·licitud i preferències', '#16a34a'), lk('#/trasllat', 'map', 'Trasllat obert i permanent', 'Demana canvi de destí fins a 5 centres', '#b4233c')])}
     ${card('award', 'Desenvolupament', [lk('#/carrera', 'award', 'Carrera professional', 'Expedient, sol·licituds i nivells', '#2563eb'), lk('#/formacio', 'book', 'Formació', "Oferta d'activitats formatives internes", '#db2777')])}
     ${card('edit', 'Gestió curricular', [lk('#/curriculum/fc', 'edit', 'Gestió de currículum', 'Mèrits, formació, docència i certificats', '#ea7a0c')])}
   </div>
