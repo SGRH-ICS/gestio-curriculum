@@ -2390,7 +2390,7 @@ const fmtD = d => d ? new Date(d.slice(0, 10) + 'T00:00').toLocaleDateString('ca
 const fmtDT = d => d ? new Date(d.replace(' ', 'T') + 'Z').toLocaleString('ca-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
 
 const I = { // icones SVG (traç)
-  home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',
+  home: '<path d="M3.5 10.2a2 2 0 0 1 .72-1.54l6.5-5.4a2 2 0 0 1 2.56 0l6.5 5.4a2 2 0 0 1 .72 1.54V19a2 2 0 0 1-2 2h-3.5v-5.5a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1V21H5.5a2 2 0 0 1-2-2z"/>',
   book: '<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   out: '<path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 17l5-5-5-5M15 12H3"/>',
