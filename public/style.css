@@ -1294,13 +1294,33 @@ tr.obre{cursor:pointer}tr.obre:hover td{background:#f5f9fd}
 .ctres .btn[disabled]{opacity:.5;cursor:not-allowed}
 @media(max-width:800px){.ctmot,.ctof{grid-template-columns:1fr}.ctmt{columns:1}.cthero{flex-direction:column;align-items:flex-start}.ctres{flex-direction:column;align-items:stretch}.ctres .btn{justify-content:center}}
 
-/* ===== Color propi de cada apartat (el mateix que a Inici), aplicat de forma subtil ===== */
-body[data-mod=carrera] :is(#app,#modal){--orange:#7c3aed;--orange-2:#a78bfa;--orange-dark:#6d28d9;--title:#6d28d9;--acl:#f7f4ff;--acb:#e4dcfd;--act:#5b21b6;--acs:rgba(124,58,237,.45);--acr:rgba(124,58,237,.16);--acp:#ede9fe}
-body[data-mod=curriculum] :is(#app,#modal){--orange:#db2777;--orange-2:#f472b6;--orange-dark:#be185d;--title:#be185d;--acl:#fdf2f8;--acb:#fbcfe8;--act:#9d174d;--acs:rgba(219,39,119,.42);--acr:rgba(219,39,119,.15);--acp:#fce7f3}
-body[data-mod=formacio] :is(#app,#modal){--orange:#16a34a;--orange-2:#4ade80;--orange-dark:#15803d;--title:#15803d;--acl:#f0fdf4;--acb:#bbf7d0;--act:#166534;--acs:rgba(22,163,74,.42);--acr:rgba(22,163,74,.15);--acp:#dcfce7}
-body[data-mod=trasllat] :is(#app,#modal){--orange:#0f766e;--orange-2:#2dd4bf;--orange-dark:#115e59;--title:#0f766e;--acl:#f0fdfa;--acb:#ccfbf1;--act:#134e4a;--acs:rgba(15,118,110,.42);--acr:rgba(15,118,110,.15);--acp:#ccfbf1}
-body:is([data-mod=carrera],[data-mod=curriculum],[data-mod=formacio],[data-mod=trasllat]) :is(#app,#modal){--link:var(--orange-dark)}
-body[data-mod=borsa] :is(#app,#modal){--title:#d9770a}
-body[data-mod=conv] :is(#app,#modal){--title:#0e5a85}
-:is(#app,#modal) .tabs a.on{color:var(--orange-dark)}
-body:is([data-mod=conv],[data-mod=inici],[data-mod=dades],[data-mod=clau]) :is(#app,#modal) .tabs a.on{color:var(--navy)}
+/* ===== Color propi de cada apartat (el mateix que a Inici) ===== */
+body{--m:var(--orange);--md:var(--orange-dark);--ml:#fff8ef;--mb:#fde3bf}
+body[data-mod=carrera]{--m:#9333ea;--md:#6b21a8;--ml:#faf5ff;--mb:#e9d5ff;--ms:rgba(147,51,234,.42);--mr:rgba(147,51,234,.16)}
+body[data-mod=curriculum]{--mbar:#6366f1;--m:#4f46e5;--md:#3730a3;--ml:#eef2ff;--mb:#c7d2fe;--ms:rgba(79,70,229,.42);--mr:rgba(79,70,229,.16)}
+body[data-mod=formacio]{--m:#16a34a;--md:#166534;--ml:#f0fdf4;--mb:#bbf7d0;--ms:rgba(22,163,74,.42);--mr:rgba(22,163,74,.16)}
+body[data-mod=trasllat]{--mbar:#14b8a6;--m:#0f766e;--md:#134e4a;--ml:#f0fdfa;--mb:#99f6e4;--ms:rgba(15,118,110,.42);--mr:rgba(15,118,110,.16)}
+body[data-mod=borsa]{--m:#ea7a0c;--md:#b45309;--ml:#fff7ed;--mb:#fed7aa;--ms:rgba(234,122,12,.45);--mr:rgba(234,122,12,.16)}
+body[data-mod=conv]{--m:#2563eb;--md:#1e40af;--ml:#eff6ff;--mb:#bfdbfe;--ms:rgba(37,99,235,.42);--mr:rgba(37,99,235,.16)}
+body[data-mod=conv] .qhero{background:linear-gradient(120deg,#1e40af,#2563eb 60%,#3b82f6);box-shadow:0 18px 40px -22px rgba(37,99,235,.8)}
+body[data-mod=conv] .ins .qic{background:#dbeafe;color:#1d4ed8}body[data-mod=conv] .con .qic{background:#e0e7ff;color:#1e40af}
+body[data-mod=conv] :is(#app,#modal){--link:#1d4ed8}
+/* Dins de l'apartat, els accents taronja passen al color de l'apartat (la capçalera es manté igual) */
+body:is([data-mod=carrera],[data-mod=curriculum],[data-mod=formacio],[data-mod=trasllat]) :is(#app,#modal){--orange:var(--m);--orange-2:color-mix(in srgb,var(--m) 55%,#fff);--orange-dark:var(--md);--acl:var(--ml);--acb:var(--mb);--act:var(--md);--acs:var(--ms);--acr:var(--mr);--acp:var(--mb);--link:var(--md)}
+body:is([data-mod=carrera],[data-mod=curriculum],[data-mod=formacio],[data-mod=trasllat],[data-mod=borsa],[data-mod=conv]) :is(#app,#modal){--title:var(--md)}
+/* Es nota a quin apartat ets: fons tenyit, franja sota el menú, títol amb marca i capçaleres de taula */
+body:is([data-mod=carrera],[data-mod=curriculum],[data-mod=formacio],[data-mod=trasllat],[data-mod=borsa],[data-mod=conv]){min-height:100vh;background:linear-gradient(180deg,color-mix(in srgb,var(--m) 11%,#f3f6fa) 0,color-mix(in srgb,var(--m) 4%,#f3f6fa) 480px,#f3f6fa 900px)}
+body:is([data-mod=carrera],[data-mod=curriculum],[data-mod=formacio],[data-mod=trasllat],[data-mod=borsa],[data-mod=conv]) .header .userbar{box-shadow:0 -4px 0 var(--mbar,var(--m)) inset}
+.rapp{display:inline-flex;align-items:center;gap:7px}
+body:not([data-mod=inici]) .rapp::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--mbar,var(--m));box-shadow:0 0 0 3px color-mix(in srgb,var(--mbar,var(--m)) 35%,transparent)}
+body:is([data-mod=carrera],[data-mod=curriculum],[data-mod=formacio],[data-mod=trasllat],[data-mod=borsa],[data-mod=conv]) #app .page-title::before{content:'';display:inline-block;width:7px;height:.82em;border-radius:4px;background:var(--m);margin-right:12px;vertical-align:-.04em}
+body:is([data-mod=carrera],[data-mod=curriculum],[data-mod=formacio],[data-mod=trasllat],[data-mod=borsa],[data-mod=conv]) :is(#app,#modal) thead th:not(.gvt th){background:color-mix(in srgb,var(--md) 88%,#000)}
+body:is([data-mod=carrera],[data-mod=curriculum],[data-mod=formacio],[data-mod=trasllat],[data-mod=borsa],[data-mod=conv]) :is(#app,#modal) thead th.sort:hover{background:var(--md)}
+body:is([data-mod=carrera],[data-mod=curriculum],[data-mod=formacio],[data-mod=trasllat],[data-mod=borsa],[data-mod=conv]) :is(#app,#modal) :is(label.l,h2.sec){color:var(--md)}
+body:is([data-mod=carrera],[data-mod=curriculum],[data-mod=formacio],[data-mod=trasllat],[data-mod=borsa],[data-mod=conv]) :is(#app,#modal) .tabs a.on{color:var(--md);border-color:var(--m);background:linear-gradient(180deg,transparent,var(--ml))}
+body:is([data-mod=carrera],[data-mod=curriculum],[data-mod=formacio],[data-mod=trasllat],[data-mod=borsa],[data-mod=conv]) :is(#app,#modal) .tabs a.on .c{background:var(--m);border-color:var(--m)}
+body:is([data-mod=carrera],[data-mod=curriculum],[data-mod=formacio],[data-mod=trasllat]) :is(#app,#modal) .btn.primary{background:var(--md);border-color:var(--md)}
+body:is([data-mod=carrera],[data-mod=curriculum],[data-mod=formacio],[data-mod=trasllat]) :is(#app,#modal) .btn.primary:hover{background:color-mix(in srgb,var(--md) 80%,#000)}
+body:is([data-mod=carrera],[data-mod=curriculum],[data-mod=formacio],[data-mod=trasllat],[data-mod=borsa],[data-mod=conv]) :is(#app,#modal) .in:focus{border-color:var(--m);box-shadow:0 0 0 4px var(--mr)}
+body[data-mod=borsa] :is(#app,#modal) .btabs a.on svg{color:var(--m)}
+@media (max-width:640px){body[data-mod] :is(#app,#modal) nav.cvtabs a.on{background:var(--m);border-color:var(--m);color:#fff}body[data-mod] :is(#app,#modal) nav.cvtabs a.on .c{background:#fff;color:var(--md);border-color:#fff}}

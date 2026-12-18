@@ -115,7 +115,7 @@ function rutaHTML(crumb) {
   const pg = location.hash.split('/')[1] || 'inici', app = APPS.find(a => a[0] === pg) || COMPTE.find(a => a[0] === pg);
   const parts = String(crumb || '').split(' › ').map(t => t.trim()).filter(t => t && !['Inici', 'Professional', 'Candidats', 'Alumne', 'Què vols fer?'].includes(t) && (!app || t !== app[2]));
   if (pg === 'inici') return `<span class="rt">${ic('home')} Inici</span>`;
-  return `<a href="#/inici" class="rt">${ic('home')} Inici</a>${app ? `<i>›</i><a href="${app[3]}">${app[2]}</a>` : ''}${parts.map(t => `<i>›</i><span>${esc(t)}</span>`).join('')}`;
+  return `<a href="#/inici" class="rt">${ic('home')} Inici</a>${app ? `<i>›</i><a href="${app[3]}" class="rapp">${app[2]}</a>` : ''}${parts.map(t => `<i>›</i><span>${esc(t)}</span>`).join('')}`;
 }
 function header(title, menu, crumb) {
   const logged = !!ME;
@@ -302,9 +302,9 @@ function vInici() {
   $('#app').innerHTML = `
   <h1 class="page-title">Hola, ${esc(ME.nom)}</h1><p class="page-sub">Què vols fer avui?</p>
   <div class="menus">
-    ${card('briefcase', 'Selecció i provisió', [lk('#/conv', 'clip', 'Convocatòries de selecció', 'Inscriu-te als processos selectius oberts', '#0e5a85'), lk('#/borsa', 'briefcase', 'Selecció temporal', 'Borsa de treball: sol·licitud i preferències', '#e07b12'), lk('#/trasllat', 'map', 'Trasllat obert i permanent', 'Demana canvi de destí fins a 5 centres', '#0f766e')])}
-    ${card('award', 'Desenvolupament', [lk('#/carrera', 'award', 'Carrera professional', 'Expedient, sol·licituds i nivells', '#7c3aed'), lk('#/formacio', 'book', 'Formació', "Oferta d'activitats formatives internes", '#16a34a')])}
-    ${card('edit', 'Gestió curricular', [lk('#/curriculum/fc', 'edit', 'Gestió de currículum', 'Mèrits, formació, docència i certificats', '#db2777')])}
+    ${card('briefcase', 'Selecció i provisió', [lk('#/conv', 'clip', 'Convocatòries de selecció', 'Inscriu-te als processos selectius oberts', '#2563eb'), lk('#/borsa', 'briefcase', 'Selecció temporal', 'Borsa de treball: sol·licitud i preferències', '#e07b12'), lk('#/trasllat', 'map', 'Trasllat obert i permanent', 'Demana canvi de destí fins a 5 centres', '#0f766e')])}
+    ${card('award', 'Desenvolupament', [lk('#/carrera', 'award', 'Carrera professional', 'Expedient, sol·licituds i nivells', '#9333ea'), lk('#/formacio', 'book', 'Formació', "Oferta d'activitats formatives internes", '#16a34a')])}
+    ${card('edit', 'Gestió curricular', [lk('#/curriculum/fc', 'edit', 'Gestió de currículum', 'Mèrits, formació, docència i certificats', '#4f46e5')])}
   </div>
   <div class="prox"><span class="ph">${ic('clock')} Properament</span>${["Qüestionaris d'avaluació", 'Descàrrega de certificats de formació (autoformatius)', 'Detall puntuació valoració definitiva de mèrits fase 1'].map(t => `<span class="pi" title="Encara no disponible en aquest prototip">${t}</span>`).join('')}
   </div>
