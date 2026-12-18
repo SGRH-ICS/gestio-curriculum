@@ -91,6 +91,7 @@ function pwField(name, label, opts = '') {
 /* =================== Capçalera =================== */
 let ME = null, CAT = null;
 /* Desplegable de la dreta per canviar d'aplicació (el mateix que hi ha a l'Inici) */
+const APP_COLOR = { conv: '#c8961e', borsa: '#16a34a', trasllat: '#8b5cf6', carrera: '#2563eb', formacio: '#db2777', curriculum: '#ea7a0c' };
 const APPS = [
   ['curriculum', 'edit', 'Gestió de currículum', '#/curriculum/fc', 'Mèrits, formació i certificats'],
   ['carrera', 'award', 'Carrera professional', '#/carrera', 'Expedient, sol·licituds i nivells'],
@@ -105,7 +106,7 @@ function appsMenu() {
   return `<div class="dd apps"><button type="button" class="appbtn" onclick="this.parentNode.classList.toggle('open')" aria-haspopup="true">
       <svg class="gicon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2.2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="3.75" fill="var(--orange)"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2" fill="currentColor"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2" fill="currentColor"/></svg><span>Aplicacions</span><b class="car">▾</b></button>
     <div class="appm"><div class="apph">Canvia d'aplicació</div>
-      <div class="appg">${APPS.map(a => `<a href="${a[3]}" class="${a[0] === pg ? 'on' : ''}"><span class="aic">${ic(a[1])}</span><span><b>${a[2]}</b><small>${a[0] === pg ? 'Ets aquí' : a[4]}</small></span></a>`).join('')}</div>
+      <div class="appg">${APPS.map(a => `<a href="${a[3]}" class="${a[0] === pg ? 'on' : ''}" style="--c:${APP_COLOR[a[0]]}"><span class="aic">${ic(a[1])}</span><span><b>${a[2]}</b><small>${a[0] === pg ? 'Ets aquí' : a[4]}</small></span></a>`).join('')}</div>
       <div class="apph">El meu compte</div>
       <div class="appc"><a href="#/inici" class="${pg === 'inici' ? 'on' : ''}">${ic('home')} Inici</a>${COMPTE.map(a => `<a href="${a[3]}" class="${a[0] === pg ? 'on' : ''}">${ic(a[1])} ${a[2]}</a>`).join('')}<a href="javascript:logout()" class="out">${ic('out')} Tancar la sessió</a></div>
     </div></div>`;
@@ -302,9 +303,9 @@ function vInici() {
   $('#app').innerHTML = `
   <h1 class="page-title">Hola, ${esc(ME.nom)}</h1><p class="page-sub">Què vols fer avui?</p>
   <div class="menus">
-    ${card('briefcase', 'Selecció i provisió', [lk('#/conv', 'clip', 'Convocatòries de selecció', 'Inscriu-te als processos selectius oberts', '#2563eb'), lk('#/borsa', 'briefcase', 'Selecció temporal', 'Borsa de treball: sol·licitud i preferències', '#e07b12'), lk('#/trasllat', 'map', 'Trasllat obert i permanent', 'Demana canvi de destí fins a 5 centres', '#0f766e')])}
-    ${card('award', 'Desenvolupament', [lk('#/carrera', 'award', 'Carrera professional', 'Expedient, sol·licituds i nivells', '#9333ea'), lk('#/formacio', 'book', 'Formació', "Oferta d'activitats formatives internes", '#16a34a')])}
-    ${card('edit', 'Gestió curricular', [lk('#/curriculum/fc', 'edit', 'Gestió de currículum', 'Mèrits, formació, docència i certificats', '#4f46e5')])}
+    ${card('briefcase', 'Selecció i provisió', [lk('#/conv', 'clip', 'Convocatòries de selecció', 'Inscriu-te als processos selectius oberts', '#c8961e'), lk('#/borsa', 'briefcase', 'Selecció temporal', 'Borsa de treball: sol·licitud i preferències', '#16a34a'), lk('#/trasllat', 'map', 'Trasllat obert i permanent', 'Demana canvi de destí fins a 5 centres', '#8b5cf6')])}
+    ${card('award', 'Desenvolupament', [lk('#/carrera', 'award', 'Carrera professional', 'Expedient, sol·licituds i nivells', '#2563eb'), lk('#/formacio', 'book', 'Formació', "Oferta d'activitats formatives internes", '#db2777')])}
+    ${card('edit', 'Gestió curricular', [lk('#/curriculum/fc', 'edit', 'Gestió de currículum', 'Mèrits, formació, docència i certificats', '#ea7a0c')])}
   </div>
   <div class="prox"><span class="ph">${ic('clock')} Properament</span>${["Qüestionaris d'avaluació", 'Descàrrega de certificats de formació (autoformatius)', 'Detall puntuació valoració definitiva de mèrits fase 1'].map(t => `<span class="pi" title="Encara no disponible en aquest prototip">${t}</span>`).join('')}
   </div>
